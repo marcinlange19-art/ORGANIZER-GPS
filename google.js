@@ -180,12 +180,22 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
       return;
     }
     const query = fold(raw);
-    const localCities = [...new Set([...Object.keys(S.cities), ...S.jobs.map(j => j.city)])]
-      .filter(Boolean)
-      .filter(c => fold(c).includes(query))
-      .slice(0, 3);
+    const localMap = new Map();
+    Object.keys(S.cities || {}).forEach(c => {
+      if (c) localMap.set(normCity(c), { city: normCity(c), postal: '' });
+    });
+    (S.jobs || []).forEach(j => {
+      if (!j.city) return;
+      const nc = normCity(j.city);
+      const prev = localMap.get(nc) || { city: nc, postal: '' };
+      if (j.postal && !prev.postal) prev.postal = j.postal;
+      localMap.set(nc, prev);
+    });
+    const localCities = [...localMap.values()]
+      .filter(x => fold(x.city).includes(query) || (x.postal && fold(x.postal).includes(query)))
+      .slice(0, 4);
 
-    let html = localCities.map(c => `<div data-t=local data-v="${esc(c)}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(c)}</b> <small style="color:var(--m)">(z bazy)</small></div>`).join('');
+    let html = localCities.map(x => `<div data-t=local data-v="${esc(x.city)}" data-p="${esc(x.postal || '')}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(x.city)}</b> ${x.postal ? `<span style="background:#334155;color:#e2e8f0;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(x.postal)}</span>` : ''} <small style="color:var(--m)">(z bazy)</small></div>`).join('');
 
     if (S.cfg.url && S.cfg.token && raw.length >= 3) {
       setStat('⏳ Szukam w Google…');
@@ -229,16 +239,18 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     e.preventDefault();
     if (row.dataset.t === 'local') {
       const city = normCity(row.dataset.v);
-      inp.value = city;
+      const postal = row.dataset.p || '';
+      inp.value = city + (postal ? ' ' + postal : '');
       box.style.display = 'none';
-      setStat('✔ Miasto: ' + city, true);
-      onSelect({ city, addr: '', formatted: city, lat: null, lng: null, postal: '' });
+      setStat('✔ Miasto: ' + city + (postal ? ' (' + postal + ')' : ''), true);
+      onSelect({ city, addr: '', formatted: inp.value, lat: null, lng: null, postal });
     } else if (row.dataset.t === 'geo') {
       const r = box._g && box._g[+row.dataset.i];
       if (r) {
         const st = (r.street ? (r.street + (r.number ? ' ' + r.number : '')) : '').trim();
         const cleanCity = normCity(r.city || r.formatted.split(',')[0].trim());
-        const disp = cleanCity + (st ? ', ' + st : '');
+        const postalPart = r.postal ? ' ' + r.postal : '';
+        const disp = cleanCity + postalPart + (st ? ', ' + st : '');
         inp.value = disp || r.formatted;
         box.style.display = 'none';
         setStat('✔ Google: ' + r.formatted, true);

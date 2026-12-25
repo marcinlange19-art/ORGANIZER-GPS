@@ -52,11 +52,27 @@ function bub(lbl,r,th,pace){const tot=r.d+r.p,mx=th[2],col=tot<th[0]?'#be123c':t
 function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6),k=Math.max(wdc(w0,w1),1)/Math.max(wdc(m0,m1),1),G=[10000,15000,20000];
  return`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0">${bub('Dziś',sumR(t,t),[500,1000,1500])}${bub('Tydzień',sumR(w0,w1),G.map(x=>Math.round(x*k)),wdc(w0,t)/Math.max(wdc(w0,w1),1))}${bub('Miesiąc',sumR(m0,m1),G,wdc(m0,t)/Math.max(wdc(m0,m1),1))}</div>`}
 
+function returnInfo(s,js,baseName){
+ if(!js.length)return'';
+ const last=js[js.length-1];
+ const hasEnd=last.status==='Wykonane'&&last.end;
+ if(!last.start&&!hasEnd)return`🏠 Powrót do ${esc(baseName)}`;
+ try{
+  const endH=hasEnd?tm(last.end):tm(last.start)+(+last.h||1)+.25;
+  const backH=(typeof bb==='function'&&last.city)?(+bb(last.city,s)||0):0;
+  if(!Number.isFinite(endH))return`🏠 Powrót do ${esc(baseName)}`;
+  return`🏠 Powrót do ${esc(baseName)} ok. ${hm(endH+backH)}`;
+ }catch(_){
+  return`🏠 Powrót do ${esc(baseName)}`;
+ }
+}
+
 function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to),hl=hol1(s),p=c?L.tot/c:0,col=!c?'#475569':p>1?'var(--r)':p>.7?'var(--y)':'var(--g)';
  const sh=getShift(s),isOv=S.etat.days&&S.etat.days[s];
  const shBadge=S.etat&&S.etat.active?`<button data-a=shov data-i="${s}" style="padding:2px 7px;font-size:11px;min-height:auto;line-height:1.2;background:${sh==='morn'?'#0284c7':sh==='aft'?'#8b5cf6':sh==='sat_morn'?'#d97706':'#10b981'};color:#fff;border-radius:6px;margin-left:4px">${sh==='morn'?'☀️ I zm':sh==='aft'?'🌙 II zm':sh==='sat_morn'?'💼 Sobota':'🏖️ Wolne'}${isOv?' ✏️':''}</button>`:'';
  const plJobs=js.filter(j=>j.status==='Zaplanowane');
- if(S.cfg.url&&S.cfg.token&&!WARMING[s]){
+ const baseName=S.base||'Bydgoszcz';
+ if(S.cfg.url&&S.cfg.token&&typeof WARMING!=='undefined'&&!WARMING[s]){
   const cs=[...new Set(js.map(j=>j.city))];
   const unk=cs.some(a=>cs.some(b=>a<b&&!S.pairs[a+'>'+b]&&!S.pairs[b+'>'+a]));
   if(cs.length>=2&&unk){
@@ -65,10 +81,10 @@ function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.star
   }
  }
  return`${cp?'<div data-a=opd data-i="'+s+'" style="cursor:pointer">':''}<h3>${tag?tag+' · ':''}${lab(s)} ${shBadge} ${js.length?`<button data-a=druk data-i="${s}" style="padding:2px 9px;font-size:13px;min-height:32px">🖨 Drukuj</button> `:''}${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)} z ${fh(c)} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}
-${cp?'':bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small><div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div></div>`).join('')}${cp?bl.map(b=>'<div class=chip>⛔ '+esc(b.note||'Blokada')+'</div>').join('')+js.map(j=>'<div class=chip>'+(j.start||'')+' '+esc(j.city)+' · '+esc(j.ord)+(j.status==='Wykonane'?' ✔':'')+'</div>').join('')+'</div>':js.map(card).join('')+(js.length||bl.length?'':'<small>Wolny dzień</small>')+`<div class=row>${plJobs.length>=2?`<button class=p data-a=sched_day data-i="${s}">⚡ Ułóż godziny dnia</button>`:''}${grp(s).length?`<button data-a=ordd data-i="${s}">🧭 Ułóż kolejność w mieście</button>`:''}<button data-a=addd data-i="${s}">➕ Zlecenie na ten dzień</button><button data-a=blkd data-i="${s}">⛔ Blokada</button><button data-a=opd data-i="${s}">Zwiń</button></div>`}`}
+${cp?'':bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small><div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div></div>`).join('')}${cp?bl.map(b=>'<div class=chip>⛔ '+esc(b.note||'Blokada')+'</div>').join('')+js.map(j=>'<div class=chip>'+(j.start||'')+' '+esc(j.city)+' · '+esc(j.ord)+(j.status==='Wykonane'?' ✔':'')+'</div>').join('')+'</div>':js.map(card).join('')+(js.length?`<small style="color:var(--m);display:block;margin:4px 0 6px">${returnInfo(s,js,baseName)}</small>`:'')+(js.length||bl.length?'':'<small>Wolny dzień</small>')+`<div class=row>${plJobs.length>=2?`<button class=p data-a=sched_day data-i="${s}">⚡ Ułóż godziny dnia</button>`:''}${grp(s).length?`<button class=p data-a=ordd data-i="${s}">🧭 Ułóż kolejność w mieście</button>`:''}<button class=p data-a=addd data-i="${s}">➕ Zlecenie na ten dzień</button><button class=p data-a=blkd data-i="${s}">⛔ Blokada</button><button data-a=opd data-i="${s}">Zwiń</button></div>`}`}
 
 function ekranKalendarz(t,w,old){let h='';
- {const m=add(mon(t),W*7);h=`<div class=row><button data-a=wprev>◀</button><button data-a=wnow>Dziś</button><button data-a=wnext>▶</button><button class=p data-a=badd>⛔ Blokada</button><button data-a=add>➕ Zlecenie</button></div><h3>${ml(m)}${ml(m)!==ml(add(m,6))?' / '+ml(add(m,6)):''}</h3><small>${lab(m)} – ${lab(add(m,6))}</small><br>${wsum(m)}<div class=wk>${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<div class="${d===OPEN?'dx':''}" style="${d===t?'outline:2px solid var(--a);border-radius:12px;padding:3px':''}">${d===OPEN?'<div class=oc>'+day(d,'',true)+'</div><div class=of>'+day(d,'',false)+'</div>':day(d,'',true)}</div>`}).join('')}</div>${OPEN>=m&&OPEN<=add(m,6)?'<div class=opanel>'+day(OPEN,'',false)+'</div>':''}`}
+ {const m=add(mon(t),W*7);h=`<div class=row><button data-a=wprev>◀</button><button data-a=wnow>Dziś</button><button data-a=wnext>▶</button><button class=p data-a=badd>⛔ Blokada</button><button class=p data-a=add>➕ Zlecenie</button></div><h3>${ml(m)}${ml(m)!==ml(add(m,6))?' / '+ml(add(m,6)):''}</h3><small>${lab(m)} – ${lab(add(m,6))}</small><br>${wsum(m)}<div class=wk>${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<div class="${d===OPEN?'dx':''}" style="${d===t?'outline:2px solid var(--a);border-radius:12px;padding:3px':''}">${d===OPEN?'<div class=oc>'+day(d,'',true)+'</div><div class=of>'+day(d,'',false)+'</div>':day(d,'',true)}</div>`}).join('')}</div>${OPEN>=m&&OPEN<=add(m,6)?'<div class=opanel>'+day(OPEN,'',false)+'</div>':''}`}
  return h;
 }
 

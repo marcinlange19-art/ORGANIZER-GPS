@@ -124,8 +124,15 @@ function bindUsuwanie(o){
   }
   const sel=boxes.filter(b=>b.checked);
   if(sel.length&&!await askC('Usunąć zaznaczone pozycje: '+sel.length+'?','Tak, usuń'))return;
-  sel.forEach(b=>b.closest('label').nextElementSibling.remove());
-  boxes.forEach(b=>b.closest('label').remove());
+  sel.forEach(b=>{
+   const lbl=b.closest('label');
+   if(!lbl)return;
+   let el=lbl.nextElementSibling;
+   while(el&&!el.classList?.contains('row2'))el=el.nextElementSibling;
+   if(el)el.remove();
+   lbl.remove();
+  });
+  boxes.forEach(b=>{if(b.isConnected)b.remove()});
   btn.textContent='🗑 Usuń';
   if(sel.length)o.querySelector('#ok').click();
  };

@@ -1,8 +1,32 @@
 // Zakładka Ustawienia i instrukcja
+function getBlocksList(){
+ if(Array.isArray(S.blocks))return S.blocks;
+ if(S.blocks&&typeof S.blocks==='object')return Object.entries(S.blocks).map(([k,v])=>Object.assign({id:k},v));
+ return[];
+}
+function fmtBlockItem(b,idx){
+ const id=esc(b.id!=null?b.id:idx);
+ const d=esc(b.date||b.day||'');
+ const tmTxt=esc(b.from||b.start||b.od||'')+(b.to||b.end||b.doo?'–'+esc(b.to||b.end||b.doo):'');
+ const desc=esc(b.note||b.title||b.name||b.what||'Blokada');
+ return`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #1e293b;cursor:pointer">
+  <input type=checkbox class=blk_chk data-bid="${id}" style="width:20px;height:20px;margin:2px 0 0 0;flex:0 0 auto">
+  <span style="font-size:14px;line-height:1.4"><b>${d||'bez daty'}</b> ${tmTxt?`<span class=m>${tmTxt}</span>`:''}<br><small>${desc}</small></span>
+ </label>`;
+}
 function ekranUstawienia(t,w,old){let h='';
+ const blocks=getBlocksList();
  h=`<small>ORGANIZER GPS · wersja ${APP_VERSION}</small>
 <h3>Zleceniodawcy (Kontrahenci)</h3><div class=row style="margin:0 0 8px"><input id=newo placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
-<details data-k=ords ${SO.ords?'open':''}><summary>Lista zleceniodawców (${S.ords.length})</summary>${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b> ${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}</details>
+<details data-k=ords ${SO.ords?'open':''}><summary>Lista zleceniodawców (${S.ords.length})</summary>${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}</details>
+<details data-k=blocks ${SO.blocks?'open':''}><summary>⛔ Blokady czasu (${blocks.length})</summary>
+<div style="margin-top:8px">
+ ${blocks.length?`<div id=blk_list>${blocks.map((b,idx)=>fmtBlockItem(b,idx)).join('')}</div>
+ <div class=row style="margin-top:10px">
+  <button data-a=blk_all>Zaznacz wszystkie</button>
+  <button class=d data-a=blk_del>🗑 Usuń zaznaczone (<span id=blk_cnt>0</span>)</button>
+ </div>`:'<small>Brak zapisanych blokad czasu.</small>'}
+</div></details>
 <details data-k=etat ${SO.etat?'open':''}><summary>🏭 Praca na etacie / Dwie zmiany (${S.etat&&S.etat.active?'WŁĄCZONE':'wyłączone'})</summary>
 <div style="margin-top:8px">
  <label style="display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;margin-bottom:10px">
@@ -45,7 +69,8 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>Sama data (bez godziny):</b> Zostaw pole godziny puste – program sam podpowie optymalny czas rozpoczęcia montażu.<br>
 • <b>Klienci sobotni:</b> Wybranie soboty jako daty początkowej sprawdza tę sobotę oraz kolejne wolne soboty w 5-tygodniowym oknie.<br>
 • <b>Szukaj innych propozycji (pętli):</b> Przeszukuje 5 tygodni wprzód i proponuje najbardziej opłacalne dni w oparciu o pętle i inne zlecenia w okolicy.<br>
-• <b>Licznik w poczekalni:</b> Pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br><br>
+• <b>Licznik w poczekalni:</b> Pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br>
+• <b>Dojazd płatny przez klienta:</b> Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br><br>
 
 <b>🏭 Praca na etacie / Dwie zmiany:</b><br>
 • <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu (np. Brzoza) → montaż u klienta → zjazd do Bydgoszczy.<br>
@@ -64,7 +89,8 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>🧭 Ułóż kolejność w mieście:</b> Układa najkrótszą trasę między adresami w jednym mieście. Pokazuje podgląd ze zmianami i ostrzeżeniami przed zatwierdzeniem.<br>
 • <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę.<br>
 • <b>🔒 Godzina umówiona:</b> Zabezpiecza godzinę przed automatycznym przesunięciem przez algorytm.<br>
-• <b>Żółty kafelek „Musisz wyjechać o…”:</b> Precyzyjnie wylicza godzinę wyjazdu z bazy lub od poprzedniego klienta z bezpiecznym zapasem.<br><br>
+• <b>Żółty kafelek „Musisz wyjechać o…”:</b> Precyzyjnie wylicza godzinę wyjazdu z bazy lub od poprzedniego klienta z bezpiecznym zapasem.<br>
+• <b>Powrót do bazy w kalendarzu:</b> W rozwiniętym dniu ze zleceniami pod listą wyświetla się przypomnienie o powrocie do bazy.<br><br>
 
 <b>🏷️ Kolory propozycji przy szukaniu terminu:</b><br>
 • <b style="color:var(--g)">Zielony:</b> Najbardziej opłacalny termin (to samo miasto lub korzystna pętla).<br>
@@ -73,6 +99,7 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>⛔ Blokady czasu (sprawy prywatne / lekarz):</b><br>
 • Rezerwują czas w kalendarzu (od–do). Blokada traktuje Cię jakbyś był w domu i dolicza dojazdy przed i po niej.<br>
+• W Ustawieniach możesz rozwinąć listę blokad, odznaczyć ptaszkiem te do usunięcia i zatwierdzić.<br>
 • Zabezpieczenie: godzina zakończenia blokady musi być późniejsza niż godzina rozpoczęcia.<br><br>
 
 <b>🗓 Okno „Nowy układ dnia” (kolizje):</b><br>
@@ -82,7 +109,12 @@ function ekranUstawienia(t,w,old){let h='';
 <b>📋 Zlecenia – filtry, wyszukiwanie i zmiany hurtem:</b><br>
 • Wyszukiwarka na bieżąco filtruje listę po kontrahencie, mieście, ulicy, telefonie czy uwagach.<br>
 • Ukrycie zleceń przez wyszukiwarkę automatycznie usuwa je z zaznaczonych – nigdy przypadkowo nie usuniesz ani nie zmienisz niewidocznych zleceń.<br>
-• „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem.<br><br>
+• „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem.<br>
+• <b>Przywracanie anulowanych:</b> Przy anulowanych zleceniach dostępny jest przycisk „Umów”, a po zapisaniu nowego terminu status wraca na „Zaplanowane”. Na kafelkach widoczna jest data i dzień tygodnia.<br><br>
+
+<b>🏢 Kontrahenci, cennik i magazyn:</b><br>
+• Wyszukiwanie adresów obsługuje również kody pocztowe oraz czytelniej prezentuje kod przy wyborze miejscowości.<br>
+• Przy usuwaniu pozycji z cennika lub magazynu program bezpiecznie wskazuje i usuwa powiązany wiersz.<br><br>
 
 <b>🖨 Wydruki i dokumenty:</b><br>
 • Przycisk „🖨 Drukuj” przy nagłówku dnia generuje przejrzystą tabelę zleceń z kontaktami, kwotami i adresami gotową do druku lub zapisu do PDF.<br><br>
@@ -104,7 +136,7 @@ function ekranUstawienia(t,w,old){let h='';
 </small>
 <hr style="border:0;border-top:1px solid #334155;margin:12px 0">
 <small>Pliki ręczne na tym urządzeniu (folder Pobrane):</small>
-<div class=row style="margin-top:6px"><button data-a=exp>⬇ Zapisz kopię (plik)</button><button data-a=imp>⬆ Wczytaj kopię (plik)</button><button class=d data-a=reset>Wyczyść zlecenia i blokady</button></div>
+<div class=row style="margin-top:6px"><button data-a=exp>⬇ Zapisz kopię (plik)</button><button data-a=imp>⬆ Wczytaj kopię (plik)</button></div>
 <input id=file type=file accept=.json hidden></details>`;
  return h;
 }
@@ -112,7 +144,31 @@ function ekranUstawienia(t,w,old){let h='';
 function poUstawieniach(){
   $('#et_place')&&attachGeoBox($('#et_place'),$('#et_geostat'),g=>{if(g.city)$('#et_place').value=g.city},S.etat?.workplace||'Brzoza');
   const mSel=$('#et_mode');if(mSel)mSel.onchange=()=>{const cw=$('#et_cycle_wrap');if(cw)cw.style.display=mSel.value==='manual'?'none':''};
+  const updCnt=()=>{const c=$('#blk_cnt');if(c)c.textContent=document.querySelectorAll('.blk_chk:checked').length};
+  document.querySelectorAll('.blk_chk').forEach(x=>x.addEventListener('change',updCnt));
+  updCnt();
  }
+
+AKCJE.blk_all=async()=>{
+ const chks=[...document.querySelectorAll('.blk_chk')];
+ if(!chks.length)return;
+ const allChecked=chks.every(x=>x.checked);
+ chks.forEach(x=>x.checked=!allChecked);
+ const c=$('#blk_cnt');if(c)c.textContent=document.querySelectorAll('.blk_chk:checked').length;
+};
+
+AKCJE.blk_del=async()=>{
+ const ids=[...document.querySelectorAll('.blk_chk:checked')].map(x=>x.dataset.bid);
+ if(!ids.length)return toast('Najpierw zaznacz blokady do usunięcia');
+ if(!await askC('Usunąć zaznaczone blokady: '+ids.length+'?','Tak, usuń'))return;
+ const idSet=new Set(ids);
+ if(Array.isArray(S.blocks)){
+  S.blocks=S.blocks.filter((b,idx)=>!idSet.has(String(b.id!=null?b.id:idx)));
+ }else if(S.blocks&&typeof S.blocks==='object'){
+  ids.forEach(k=>delete S.blocks[k]);
+ }
+ save();render();toast('Usunięto blokady: '+ids.length);
+};
 
 AKCJE.etsv=async({b,a,i,j})=>{
   S.etat=S.etat||{};

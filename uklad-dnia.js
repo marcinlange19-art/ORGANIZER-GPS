@@ -40,7 +40,7 @@ async function orderDay(s){
  if(!gs.length)return toast('Brak 2 zleceń w tym samym mieście z adresami');
  toast('Sprawdzanie tras w Google…');
  
- const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e)})).sort((x,y)=>x.s-y.s);
+ const dayBlocks=S.blocks.filter(b=>s>=b.from&&b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e)})).sort((x,y)=>x.s-y.s);
  const tb=typeof TB!=='undefined'?TB:10/60;
  const proposals=[];
 
@@ -161,7 +161,15 @@ async function orderDayFull(s){
     else if(dayBlocks.some(b=>start<b.e+tv(S.base,j.city)-1e-9&&start+h+tv(j.city,S.base)>b.s+1e-9))warn='koliduje z blokadą';
    }else{
     start=ceil5(Math.max(early,j.wf?tm(j.wf):0));
-    dayBlocks.forEach(b=>{if(start<b.e+tv(S.base,j.city)-1e-9&&start+h+tv(j.city,S.base)>b.s+1e-9){start=ceil5(b.e+tv(S.base,j.city));trav=tv(S.base,j.city);prev=S.base}});
+    let movedByBlock=false;
+    dayBlocks.forEach(b=>{
+     if(start<b.e+tv(S.base,j.city)-1e-9&&start+h+tv(j.city,S.base)>b.s+1e-9){
+      start=ceil5(b.e+tv(S.base,j.city));
+      prev=S.base;
+      movedByBlock=true;
+     }
+    });
+    if(movedByBlock)trav=first?bt(j.city,s):tv(prev,j.city);
    }
    if(j.wt&&start+h>tm(j.wt)+1e-9)warn=warn||'poza godzinami klienta (do '+j.wt+')';
    if(warn)penalty+=10000;
@@ -319,16 +327,17 @@ function draftList(s,draft){
 const hasProblem=(s,draft)=>{const l=draftList(s,draft);return withJobs(l,()=>l.some(x=>x.date===s&&jobProblem(x)))};
 // Propozycja godzin: zlecenie „anchor” stoi, reszta po kolei, najwcześniej od swojej dotychczasowej godziny
 function proposeHours(list,rows,anchorId){
- const rest=rows.filter(x=>x.id!==anchorId&&x.start).sort(byStart),old=new Map(rest.map(x=>[x,x.start]));
+ const rest=rows.filter(x=>x.id!==anchorId&&x.start).sort(byStart),old=new Map(rest.map(x=>[x.id,x.start]));
  rest.forEach(x=>x.start='');
  withJobs(list,()=>rest.forEach(x=>{
-  for(let t=tm(old.get(x));t<23.9;t=ceil5(t+1/12)){x.start=hm(t);if(!jobProblem(x))return}
-  x.start=old.get(x);
+  const base=old.get(x.id);
+  for(let t=tm(base);t<23.9;t=ceil5(t+1/12)){x.start=hm(t);if(!jobProblem(x))return}
+  x.start=base;
  }));
 }
 async function dayWindow(s,draft){
  const list=draftList(s,draft),rows=list.filter(x=>x.date===s&&x.status==='Zaplanowane');
- const orig=new Map(rows.map(x=>[x.id,x.id===draft?.id?x.start:x.start]));
+ const orig=new Map(rows.map(x=>[x.id,x.start]));
  proposeHours(list,rows,draft?.id);
  rows.sort(byStart);
  const other={};
