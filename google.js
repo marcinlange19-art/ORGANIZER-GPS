@@ -1,0 +1,388 @@
+// Dysk Google, mapy i czasy przejazdów
+async function gcall(bodyData) {
+  const config = S.cfg;
+  if (!config.url || !config.token) {
+    throw new Error('uzupełnij adres i token w Ustawieniach');
+  }
+  const response = await fetch(config.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token: config.token, ...bodyData })
+  });
+  const data = await response.json();
+  if (!data.ok) {
+    throw new Error(data.error || 'błąd');
+  }
+  return data;
+}
+
+async function gFetchPair(originCity, destinationCity) {
+  if (!S.cfg.url || !S.cfg.token || !originCity || !destinationCity || originCity === destinationCity) {
+    return null;
+  }
+  const pairKey = originCity + '>' + destinationCity;
+  if (isRealPair(originCity, destinationCity)) {
+    return S.pairs[pairKey].min;
+  }
+  try {
+    const data = await gcall({
+      action: 'matrix',
+      origins: [originCity],
+      destinations: [destinationCity]
+    });
+    const item = data.items && data.items[0];
+    if (item && item.status === 'OK') {
+      S.pairs[pairKey] = { min: +item.min, km: +item.km };
+      if (originCity === S.base) {
+        S.cities[destinationCity] = +item.min;
+      }
+      save(false);
+      return +item.min;
+    }
+  } catch (_) {}
+  S.pairs[pairKey] = { min: BASE, km: 0, err: true };
+  return null;
+}
+
+async function warmPairs(city, list) {
+  if (!S.cfg.url || !S.cfg.token) return;
+  const uniqueCities = new Set([S.base, wp(), city]);
+  list.forEach(item => {
+    jobsOf(item.s).forEach(job => uniqueCities.add(job.city));
+  });
+  const cityList = [...uniqueCities].filter(Boolean);
+  const neededPairs = {};
+
+  cityList.forEach(a => {
+    cityList.forEach(b => {
+      if (a < b && !isRealPair(a, b)) {
+        (neededPairs[a] = neededPairs[a] || []).push(b);
+      }
+    });
+  });
+
+  const keys = Object.keys(neededPairs);
+  if (!keys.length) return;
+
+  await Promise.all(keys.map(async origin => {
+    try {
+      const data = await gcall({
+        action: 'matrix',
+        origins: [origin],
+        destinations: neededPairs[origin]
+      });
+      data.items.forEach(item => {
+        const dest = neededPairs[origin][item.d];
+        if (item.status === 'OK') {
+          S.pairs[origin + '>' + dest] = { min: +item.min, km: +item.km };
+          if (origin === S.base) {
+            S.cities[dest] = +item.min;
+          }
+        } else {
+          S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
+        }
+      });
+    } catch (_) {
+      neededPairs[origin].forEach(dest => {
+        if (!S.pairs[origin + '>' + dest]) {
+          S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
+        }
+      });
+    }
+  }));
+  save(false);
+}
+
+const WARMING = {};
+
+async function ensureDayPairs(dateStr, extraCity) {
+  if (!S.cfg.url || !S.cfg.token || !dateStr) return;
+  const dayJobs = jobsOf(dateStr);
+  const extras = Array.isArray(extraCity) ? extraCity : (extraCity ? [extraCity] : []);
+  const cities = [...new Set(dayJobs.map(j => j.city).concat(extras, startLoc(dateStr), endLoc(dateStr), S.base))].filter(Boolean);
+  if (cities.length < 2) return;
+
+  const neededPairs = {};
+  cities.forEach(a => {
+    cities.forEach(b => {
+      if (a < b && !S.pairs[a + '>' + b] && !S.pairs[b + '>' + a]) {
+        (neededPairs[a] = neededPairs[a] || []).push(b);
+      }
+    });
+  });
+
+  const keys = Object.keys(neededPairs);
+  if (!keys.length) return;
+
+  let changed = false;
+  await Promise.all(keys.map(async origin => {
+    try {
+      const data = await gcall({
+        action: 'matrix',
+        origins: [origin],
+        destinations: neededPairs[origin]
+      });
+      if (data.ok && data.items) {
+        data.items.forEach(item => {
+          const dest = neededPairs[origin][item.d];
+          if (item.status === 'OK') {
+            S.pairs[origin + '>' + dest] = { min: +item.min, km: +item.km };
+            if (origin === S.base) {
+              S.cities[dest] = +item.min;
+            }
+            if (dest === S.base) {
+              S.cities[origin] = +item.min;
+            }
+            changed = true;
+          } else {
+            S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
+            changed = true;
+          }
+        });
+      }
+    } catch (_) {
+      neededPairs[origin].forEach(dest => {
+        if (!S.pairs[origin + '>' + dest]) {
+          S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
+          changed = true;
+        }
+      });
+    }
+  }));
+
+  if (changed) {
+    save(false);
+    render();
+  }
+}
+
+function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
+  let timer = null;
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#0b1220;border:1px solid #475569;border-radius:10px;margin:-6px 0 8px;max-height:240px;overflow:auto;display:none;position:relative;z-index:50';
+  inp.insertAdjacentElement('afterend', box);
+
+  const setStat = (txt, ok) => {
+    if (!statusEl) return;
+    if (!txt) {
+      statusEl.innerHTML = '';
+      return;
+    }
+    statusEl.innerHTML = `<small style="color:${ok ? 'var(--g)' : 'var(--m)'};display:block;margin:-4px 0 6px">${esc(txt)}</small>`;
+  };
+
+  if (initVal) setStat('✔ ' + initVal, true);
+
+  const search = async () => {
+    const raw = inp.value.trim();
+    if (raw.length < 2) {
+      box.style.display = 'none';
+      return;
+    }
+    const query = fold(raw);
+    const localCities = [...new Set([...Object.keys(S.cities), ...S.jobs.map(j => j.city)])]
+      .filter(Boolean)
+      .filter(c => fold(c).includes(query))
+      .slice(0, 3);
+
+    let html = localCities.map(c => `<div data-t=local data-v="${esc(c)}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(c)}</b> <small style="color:var(--m)">(z bazy)</small></div>`).join('');
+
+    if (S.cfg.url && S.cfg.token && raw.length >= 3) {
+      setStat('⏳ Szukam w Google…');
+      try {
+        const data = await gcall({ action: 'geocode', address: raw });
+        setStat('');
+        if (data.ok && data.results && data.results.length) {
+          html += data.results.map((r, idx) => `<div data-t=geo data-i="${idx}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">📍 <b>${esc(r.city || r.formatted)}</b> ${r.postal ? `<span style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(r.postal)}</span>` : ''} ${r.street ? `<br><small style="color:var(--t)">${esc(r.street + (r.number ? ' ' + r.number : ''))}</small>` : ''}<br><small style="color:var(--m)">${esc(r.formatted)}</small></div>`).join('');
+          box._g = data.results;
+        }
+      } catch (_) {
+        setStat('');
+      }
+    }
+    if (html) {
+      box.innerHTML = html;
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
+  };
+
+  inp.addEventListener('input', () => {
+    setStat('');
+    if (onManualInput) onManualInput();
+    clearTimeout(timer);
+    timer = setTimeout(search, 350);
+  });
+
+  inp.addEventListener('focus', () => {
+    if (inp.value.trim().length >= 2) search();
+  });
+
+  inp.addEventListener('blur', () => setTimeout(() => {
+    box.style.display = 'none';
+  }, 350));
+
+  const selectItem = e => {
+    const row = e.target.closest('[data-t]');
+    if (!row) return;
+    e.preventDefault();
+    if (row.dataset.t === 'local') {
+      const city = normCity(row.dataset.v);
+      inp.value = city;
+      box.style.display = 'none';
+      setStat('✔ Miasto: ' + city, true);
+      onSelect({ city, addr: '', formatted: city, lat: null, lng: null, postal: '' });
+    } else if (row.dataset.t === 'geo') {
+      const r = box._g && box._g[+row.dataset.i];
+      if (r) {
+        const st = (r.street ? (r.street + (r.number ? ' ' + r.number : '')) : '').trim();
+        const cleanCity = normCity(r.city || r.formatted.split(',')[0].trim());
+        const disp = cleanCity + (st ? ', ' + st : '');
+        inp.value = disp || r.formatted;
+        box.style.display = 'none';
+        setStat('✔ Google: ' + r.formatted, true);
+        onSelect({ city: cleanCity, addr: st, postal: r.postal || '', lat: r.lat, lng: r.lng, formatted: r.formatted });
+      }
+    }
+    inp.dispatchEvent(new Event('change'));
+  };
+
+  box.addEventListener('pointerdown', selectItem);
+}
+
+AKCJE.gunlock = async ({ b, a, i, j }) => {
+  if (await askC('Zmiana adresu lub tokenu może zepsuć połączenie z Google.\nOdblokować edycję?', 'Tak, odblokuj')) {
+    ['gurl', 'gtok', 'gbase'].forEach(x => $('#' + x).disabled = false);
+    document.querySelector('[data-a=gsave]').disabled = false;
+  }
+};
+
+AKCJE.gsave = async ({ b, a, i, j }) => {
+  if (!await askC('Zapisać nowe dane połączenia z Google?', 'Tak, zapisz')) return;
+  S.cfg = { url: $('#gurl').value.trim(), token: $('#gtok').value.trim() };
+  S.base = normCity($('#gbase').value.trim() || 'Bydgoszcz');
+  save();
+  render();
+  toast('Zapisano ustawienia Google');
+};
+
+AKCJE.gtest = async ({ b, a, i, j }) => {
+  try {
+    await gcall({ action: 'ping' });
+    toast('✔ Połączenie z Google działa');
+  } catch (x) {
+    toast('✖ ' + x.message);
+  }
+};
+
+AKCJE.csave = async ({ b, a, i, j }) => {
+  if (!S.cfg.url || !S.cfg.token) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
+  if (!S.jobs.length && !await askC('Twoja obecna baza nie ma żadnych zleceń.\nNa pewno chcesz wysłać pustą bazę na Dysk Google?', 'Tak, wyślij', 'Anuluj')) return;
+  toast('Wysyłanie na Dysk Google…');
+  try {
+    const res = await gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: S });
+    if (res.ok) {
+      S.cloudVer = res.version;
+      S.cloudSyncedAt = new Date().toISOString();
+      S.cloudDirty = false;
+      save(false);
+      render();
+      toast('✔ Wysłano bazę na Dysk Google');
+    }
+  } catch (err) {
+    if (err.message === 'conflict') {
+      try {
+        const curCloud = await gcall({ action: 'load' });
+        const cloudDate = curCloud.ok && curCloud.version !== '0' ? new Date(+curCloud.version).toLocaleString('pl-PL') : 'inna wersja';
+        const cModal = modal(`<h3>⚠️ Konflikt wersji na Dysku Google</h3>
+<p style="font-size:14px;line-height:1.5">Na Twoim Dysku Google jest inna wersja bazy:<br><b>${esc(cloudDate)}</b>.<br><br>Wybierz, co chcesz zrobić:</p>
+<div class=row style="flex-direction:column;gap:8px;margin-top:12px">
+ <button id=c_load style="background:#0284c7;color:#fff;text-align:left;padding:12px">⬇️ <b>Pobierz z Dysku</b> (bezpieczne – wczyta dane z chmury do telefonu/laptopa)</button>
+ <button id=c_save style="background:#be123c;color:#fff;text-align:left;padding:12px">⬆️ <b>Nadpisz Dysk</b> (zastąpi plik na Dysku danymi z tego urządzenia)</button>
+ <button id=c_cancel style="background:#334155;color:#fff;text-align:left;padding:12px">❌ <b>Anuluj</b> (nie rób nic, zamknij okno)</button>
+</div>`);
+        cModal.querySelector('#c_cancel').onclick = cModal.close;
+        cModal.querySelector('#c_load').onclick = () => {
+          cModal.close();
+          if (curCloud.ok && curCloud.data) {
+            dl('petla-kopia-przed-pobraniem');
+            const curCfg = S.cfg, curBase = S.base, curEtat = S.etat;
+            S = curCloud.data;
+            S.cloudVer = curCloud.version;
+            S.cloudSyncedAt = new Date().toISOString();
+            S.cloudDirty = false;
+            S.cfg = S.cfg && S.cfg.token ? S.cfg : curCfg;
+            S.base = S.base || curBase;
+            S.etat = S.etat || curEtat;
+            S.pairs = S.pairs || {};
+            S.cities = S.cities || {};
+            S.blocks = S.blocks || [];
+            S.jobs = S.jobs || [];
+            S.ords = S.ords || [];
+            save(false);
+            render();
+            toast('✔ Pobrano bazę z Dysku Google');
+          }
+        };
+        cModal.querySelector('#c_save').onclick = async () => {
+          cModal.close();
+          toast('Nadpisywanie Dysku Google…');
+          try {
+            const fRes = await gcall({ action: 'save', baseVersion: curCloud.version || '0', data: S });
+            if (fRes.ok) {
+              S.cloudVer = fRes.version;
+              S.cloudSyncedAt = new Date().toISOString();
+              S.cloudDirty = false;
+              save(false);
+              render();
+              toast('✔ Nadpisano bazę na Dysku Google');
+            }
+          } catch (e3) {
+            toast('✖ Błąd nadpisywania Dysku: ' + e3.message);
+          }
+        };
+      } catch (e2) {
+        toast('✖ Błąd: ' + e2.message);
+      }
+    } else {
+      toast('✖ Błąd zapisu: ' + err.message);
+    }
+  }
+};
+
+AKCJE.cload = async ({ b, a, i, j }) => {
+  if (!S.cfg.url || !S.cfg.token) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
+  toast('Sprawdzanie Dysku Google…');
+  try {
+    const d = await gcall({ action: 'load' });
+    if (!d.ok) throw new Error(d.error || 'błąd');
+    if (!d.data) {
+      return toast('Folder „Petla” na Dysku jest jeszcze pusty – najpierw kliknij „Wyślij na Dysk”');
+    }
+    const cloudDate = d.version !== '0' ? new Date(+d.version).toLocaleString('pl-PL') : 'nieznana data';
+    const numJobs = d.data.jobs ? d.data.jobs.length : 0;
+    const msg = 'Pobranie danych z Dysku Google ZASTĄPI obecne zlecenia i kalendarz.\n\nWersja na Dysku: ' + cloudDate + '\nLiczba zleceń w chmurze: ' + numJobs + '\n\nPrzed pobraniem automatycznie pobiorę plik kopii obecnych danych.\nKontynuować?';
+    if (await askC(msg, 'Tak, pobierz', 'Anuluj')) {
+      dl('petla-kopia-przed-pobraniem');
+      const curCfg = S.cfg, curBase = S.base, curEtat = S.etat;
+      S = d.data;
+      S.cloudVer = d.version;
+      S.cloudSyncedAt = new Date().toISOString();
+      S.cloudDirty = false;
+      S.cfg = S.cfg && S.cfg.token ? S.cfg : curCfg;
+      S.base = S.base || curBase;
+      S.etat = S.etat || curEtat;
+      S.pairs = S.pairs || {};
+      S.cities = S.cities || {};
+      S.blocks = S.blocks || [];
+      S.jobs = S.jobs || [];
+      S.ords = S.ords || [];
+      save(false);
+      render();
+      toast('✔ Pobrano bazę z Dysku Google');
+    }
+  } catch (err) {
+    toast('✖ Błąd pobierania: ' + err.message);
+  }
+};

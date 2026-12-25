@@ -1,0 +1,102 @@
+// Zakładka Kalendarz: dni, blokady, zmiany, wykonanie
+function blockForm(b){b=b||{};const o=modal(`<h3>⛔ Blokada czasu</h3><label>Od dnia</label><input id=f type=date value="${b.from||iso(new Date())}"><label>Do dnia</label><input id=t type=date value="${b.to||''}">
+<label>Od godziny (puste = cały dzień)</label><input id=s type=time value="${b.s||''}"><label>Do godziny</label><input id=e type=time value="${b.e||''}"><label>Opis</label><input id=n value="${esc(b.note)}">
+<div class=row><button id=x>Anuluj</button><button class=p id=ok>Zapisz</button></div>`);
+ o.querySelector('#ok').onclick=async()=>{
+  const n={...b,from:v(o,'f'),to:v(o,'t'),s:v(o,'s'),e:v(o,'e'),note:v(o,'n')};
+  if(!n.from)return toast('Wpisz datę');
+  if(!n.to||n.to<n.from)n.to=n.from;
+  if(!!n.s!==!!n.e)return toast('Wpisz obie godziny albo żadnej');
+  if(n.s&&n.e&&n.e<=n.s)return toast('Godzina zakończenia musi być późniejsza niż rozpoczęcia');
+  if(n.id)S.blocks=S.blocks.map(x=>x.id===n.id?n:x);
+  else{n.id='b'+Date.now();S.blocks.push(n)}
+  save();o.close();render();checkPlan(n.from,n.to);
+ };
+}
+
+// Naprawa białego ekranu przy zmianach: data-zm zamiast data-v
+function shiftModal(s){
+ const cur=getShift(s),isOv=S.etat.days&&S.etat.days[s];
+ const mDep=S.etat.mornDepart||'14:00',sDep=S.etat.satDepart||'14:00',aArr=S.etat.targetArrival||'13:45';
+ const o=modal(`<h3>⚙️ Zmiana w dniu ${lab(s)}</h3>
+<small>Ustal, jak pracujesz w ten dzień:</small>
+<div class=row style="flex-direction:column;gap:8px;margin-top:12px">
+ <button type=button data-zm=morn style="background:${cur==='morn'?'var(--a)':'#334155'};text-align:left">☀️ I zmiana (rano · wyjazd po ${mDep})</button>
+ <button type=button data-zm=aft style="background:${cur==='aft'?'var(--p)':'#334155'};text-align:left">🌙 II zmiana (popołudnie · zjazd na bramę na ${aArr})</button>
+ <button type=button data-zm=off style="background:${!cur&&isOv?'var(--g)':'#334155'};text-align:left">🏖️ Wolne od etatu / urlop (cały dzień na montaże)</button>
+ <button type=button data-zm=sat_morn style="background:${cur==='sat_morn'?'#d97706':'#334155'};text-align:left">💼 Pracująca sobota na etacie (wyjazd po ${sDep})</button>
+ ${isOv?`<button type=button data-zm=reset style="background:#475569;text-align:left">🔄 Przywróć domyślny cykl</button>`:''}
+</div>
+<div class=row><button id=x>Anuluj</button></div>`);
+ o.querySelectorAll('[data-zm]').forEach(b=>{b.onclick=()=>{
+  const mode=b.dataset.zm;
+  if(mode==='reset')delete S.etat.days[s];
+  else S.etat.days[s]=mode;
+  save();o.close();render();toast('Zaktualizowano grafik dla '+lab(s));checkPlan(s,s);
+ }});
+}
+
+function doneForm(j){const o=modal(`<h3>✔ Wykonane</h3><p>${esc(j.ord)} · ${esc(j.city)}</p><label>Godzina zakończenia (zmień, jeśli inna niż w planie)</label><input id=end type=time value="${j.start?hm(tm(j.start)+ +j.h):''}"><div class=row><button id=x>Anuluj</button><button class=p id=ok>Zatwierdź</button></div>`);
+ o.querySelector('#ok').onclick=async()=>{const end=v(o,'end'),pv={...j};let sh=0;if(end&&j.start){const d=Math.round((tm(end)-(tm(j.start)+ +j.h))*60);if(d>0){const l=jobsOf(j.date,j.id).filter(x=>x.status==='Zaplanowane'&&!isFix(x)&&x.start&&tm(x.start)>=tm(j.start));if(l.length&&await askC('Kolejne zlecenia tego dnia ('+l.length+') przesunąć o '+d+' min?','Tak, przesuń','Nie')){l.forEach(x=>x.start=hm(tm(x.start)+d/60));sh=1}}j.end=end}
+  j.status='Wykonane';stk(pv,j);save();o.close();render();if(sh)toast('Kolejne zlecenia przesunięte');checkPlan(j.date,j.date)}}
+
+const rvj=j=>(+j.price||0)+(+j.trav||0);
+
+function sumR(a,b){let d=0,p=0;S.jobs.forEach(j=>{if(j.date>=a&&j.date<=b){if(j.status==='Wykonane')d+=rvj(j);else if(j.status==='Zaplanowane')p+=rvj(j)}});return{d,p}}
+
+const wdc=(a,b)=>{let n=0;for(let s=a;s<=b;s=add(s,1)){const w=dt(s).getDay();if(w>0&&w<6&&!hol1(s))n++}return n};
+
+function bub(lbl,r,th,pace){const tot=r.d+r.p,mx=th[2],col=tot<th[0]?'#be123c':tot<th[1]?'#f59e0b':tot<th[2]?'#059669':'#065f46',dp=Math.min(r.d/mx,1)*100,pp=Math.min(tot/mx,1)*100,ang=pace==null?null:Math.min(th[1]*pace/mx,1)*360;
+ return`<div style="text-align:center;min-width:120px"><div style="position:relative;width:112px;height:112px;border-radius:50%;background:conic-gradient(${col} 0 ${dp}%,${col}88 ${dp}% ${pp}%,#334155 ${pp}% 100%);display:flex;align-items:center;justify-content:center;margin:auto"><div style="width:84px;height:84px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:18px">${Math.round(tot)}</b><small>zł</small></div>${ang==null?'':`<div style="position:absolute;inset:0;transform:rotate(${ang}deg)"><i style="position:absolute;left:50%;top:-4px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px"></i></div>`}</div><b>${lbl}</b></div>`}
+
+function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6),k=Math.max(wdc(w0,w1),1)/Math.max(wdc(m0,m1),1),G=[10000,15000,20000];
+ return`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0">${bub('Dziś',sumR(t,t),[500,1000,1500])}${bub('Tydzień',sumR(w0,w1),G.map(x=>Math.round(x*k)),wdc(w0,t)/Math.max(wdc(w0,w1),1))}${bub('Miesiąc',sumR(m0,m1),G,wdc(m0,t)/Math.max(wdc(m0,m1),1))}</div>`}
+
+function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to),hl=hol1(s),p=c?L.tot/c:0,col=!c?'#475569':p>1?'var(--r)':p>.7?'var(--y)':'var(--g)';
+ const sh=getShift(s),isOv=S.etat.days&&S.etat.days[s];
+ const shBadge=S.etat&&S.etat.active?`<button data-a=shov data-i="${s}" style="padding:2px 7px;font-size:11px;min-height:auto;line-height:1.2;background:${sh==='morn'?'#0284c7':sh==='aft'?'#8b5cf6':sh==='sat_morn'?'#d97706':'#10b981'};color:#fff;border-radius:6px;margin-left:4px">${sh==='morn'?'☀️ I zm':sh==='aft'?'🌙 II zm':sh==='sat_morn'?'💼 Sobota':'🏖️ Wolne'}${isOv?' ✏️':''}</button>`:'';
+ const plJobs=js.filter(j=>j.status==='Zaplanowane');
+ if(S.cfg.url&&S.cfg.token&&!WARMING[s]){
+  const cs=[...new Set(js.map(j=>j.city))];
+  const unk=cs.some(a=>cs.some(b=>a<b&&!S.pairs[a+'>'+b]&&!S.pairs[b+'>'+a]));
+  if(cs.length>=2&&unk){
+   WARMING[s]=true;
+   ensureDayPairs(s).finally(()=>{delete WARMING[s]});
+  }
+ }
+ return`${cp?'<div data-a=opd data-i="'+s+'" style="cursor:pointer">':''}<h3>${tag?tag+' · ':''}${lab(s)} ${shBadge} ${js.length?`<button data-a=druk data-i="${s}" style="padding:2px 9px;font-size:13px;min-height:32px">🖨 Drukuj</button> `:''}${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)} z ${fh(c)} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}
+${cp?'':bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small><div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div></div>`).join('')}${cp?bl.map(b=>'<div class=chip>⛔ '+esc(b.note||'Blokada')+'</div>').join('')+js.map(j=>'<div class=chip>'+(j.start||'')+' '+esc(j.city)+' · '+esc(j.ord)+(j.status==='Wykonane'?' ✔':'')+'</div>').join('')+'</div>':js.map(card).join('')+(js.length||bl.length?'':'<small>Wolny dzień</small>')+`<div class=row>${plJobs.length>=2?`<button class=p data-a=sched_day data-i="${s}">⚡ Ułóż godziny dnia</button>`:''}${grp(s).length?`<button data-a=ordd data-i="${s}">🧭 Ułóż kolejność w mieście</button>`:''}<button data-a=addd data-i="${s}">➕ Zlecenie na ten dzień</button><button data-a=blkd data-i="${s}">⛔ Blokada</button><button data-a=opd data-i="${s}">Zwiń</button></div>`}`}
+
+function ekranKalendarz(t,w,old){let h='';
+ {const m=add(mon(t),W*7);h=`<div class=row><button data-a=wprev>◀</button><button data-a=wnow>Dziś</button><button data-a=wnext>▶</button><button class=p data-a=badd>⛔ Blokada</button><button data-a=add>➕ Zlecenie</button></div><h3>${ml(m)}${ml(m)!==ml(add(m,6))?' / '+ml(add(m,6)):''}</h3><small>${lab(m)} – ${lab(add(m,6))}</small><br>${wsum(m)}<div class=wk>${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<div class="${d===OPEN?'dx':''}" style="${d===t?'outline:2px solid var(--a);border-radius:12px;padding:3px':''}">${d===OPEN?'<div class=oc>'+day(d,'',true)+'</div><div class=of>'+day(d,'',false)+'</div>':day(d,'',true)}</div>`}).join('')}</div>${OPEN>=m&&OPEN<=add(m,6)?'<div class=opanel>'+day(OPEN,'',false)+'</div>':''}`}
+ return h;
+}
+
+AKCJE.badd=async({b,a,i,j})=>{blockForm();};
+
+AKCJE.shov=async({b,a,i,j})=>{shiftModal(i);};
+
+AKCJE.done=async({b,a,i,j})=>{doneForm(j);};
+
+AKCJE.wprev=async({b,a,i,j})=>{W--;OPEN='';render()};
+
+AKCJE.wnext=async({b,a,i,j})=>{W++;OPEN='';render()};
+
+AKCJE.wnow=async({b,a,i,j})=>{W=0;OPEN=iso(new Date());render()};
+
+AKCJE.bed=async({b,a,i,j})=>{blockForm(S.blocks.find(x=>x.id===i));};
+
+AKCJE.bdel=async({b,a,i,j})=>{if(await askC('Usunąć tę blokadę?','Tak, usuń')){S.blocks=S.blocks.filter(x=>x.id!==i);save();render()}};
+
+AKCJE.opd=async({b,a,i,j})=>{OPEN=OPEN===i?'':i;render()};
+
+AKCJE.blkd=async({b,a,i,j})=>{blockForm({from:i,to:i});};
+
+// Wydruk listy zleceń z jednego dnia
+AKCJE.druk=async({i})=>{
+ let box=$('#wydruk');if(!box){box=document.createElement('div');box.id='wydruk';document.body.appendChild(box)}
+ const js=jobsOf(i).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+ const sum=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);
+ box.innerHTML=`<h2>Zlecenia: ${lab(i)}.${i.slice(0,4)}</h2><table><tr><th>Godzina</th><th>Kontrahent, adres</th><th>Co zrobić</th><th>Kontakt</th><th>Kwota</th></tr>${js.map(j=>`<tr><td><b>${j.start||''}</b>${j.status==='Wykonane'?' ✔':''}</td><td><b>${esc(j.ord)}</b><br>${esc(j.formatted||[j.city,j.addr].filter(Boolean).join(', '))}</td><td>${esc(j.what||'')}${j.dev?'<br>📦 '+esc(j.dev)+' × '+(j.qty||1):''}${j.note?'<br>'+esc(j.note):''}</td><td>${[[j.person,j.phone],[j.person2,j.phone2]].map(p=>esc(p.filter(Boolean).join(' '))).filter(Boolean).join('<br>')}</td><td>${(+j.price||0)+(+j.trav||0)||''}</td></tr>`).join('')}</table><p>Razem: ${Math.round(sum)} zł</p>`;
+ window.print();
+};

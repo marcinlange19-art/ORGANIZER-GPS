@@ -1,4 +1,5 @@
-const APP_VERSION='v3.19',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+// Zapis danych, pomocniki, kopie do pliku
+const APP_VERSION='v3.44',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -6,11 +7,21 @@ const save=(dirty=true)=>{if(dirty)S.cloudDirty=true;localStorage.setItem(K,JSON
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fh=h=>{const m=Math.round(h*60),a=m/60|0,b=m%60;return a?a+' h'+(b?' '+b+' min':''):b+' min'},fhi=h=>{const m=Math.round(h*60);return(m/60|0)+':'+String(m%60).padStart(2,'0')};
-const ph=t=>{t=String(t||'').trim().toLowerCase().replace(',','.');let m;if(m=t.match(/^(\d+):(\d{1,2})$/))return +m[1]+ +m[2]/60;if(m=t.match(/^(\d+(?:\.\d+)?)\s*(?:h|godz\w*)\s*(\d+)?\s*(?:m|min\w*)?$/))return +m[1]+(+m[2]||0)/60;if(m=t.match(/^(\d+(?:\.\d+)?)\s*(?:m|min\w*)$/))return +m[1]/60;if(/^\d+(\.\d+)?$/.test(t)){const x=+t;return x>12?x/60:x}return 1};
+
+const ph=t=>{
+ t=String(t||'').trim().toLowerCase().replace(',','.');
+ if(!t)return null;
+ let m;
+ if(m=t.match(/^(\d+):(\d{1,2})$/)){const val=+m[1]+ +m[2]/60;return val>0?val:null}
+ if(m=t.match(/^(\d+(?:\.\d+)?)\s*(?:h|godz\w*)\s*(\d+)?\s*(?:m|min\w*)?$/)){const val=+m[1]+(+m[2]||0)/60;return val>0?val:null}
+ if(m=t.match(/^(\d+(?:\.\d+)?)\s*(?:m|min\w*)$/)){const val=+m[1]/60;return val>0?val:null}
+ if(/^\d+(\.\d+)?$/.test(t)){const x=+t;if(x<=0)return null;return x>12?x/60:x}
+ return null;
+};
+
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 OPEN=iso(new Date());S.pairs=S.pairs||{};S.cfg=S.cfg||{};S.base=S.base||'Bydgoszcz';
 
-// --- Moduł Etatu: konfiguracja domyślna z elastycznymi godzinami i trybem ---
 S.etat=S.etat||{};
 S.etat.active=!!S.etat.active;
 S.etat.mode=S.etat.mode||'cycle';
@@ -25,7 +36,6 @@ S.etat.days=S.etat.days||{};
 const dt=s=>new Date(s+'T12:00:00'),add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const DN=['Nd','Pn','Wt','Śr','Cz','Pt','So'],lab=s=>DN[dt(s).getDay()]+' '+s.slice(8)+'.'+s.slice(5,7);
 const hm=h=>{const m=Math.round(h*60);return pad(m/60|0)+':'+pad(m%60)},tm=x=>{const[h,m]=x.split(':');return +h+m/60};
-// Eliminacja błędu zmiennoprzecinkowego (Ś6): bezpieczne zaokrąglenie do 5 minut w górę
 const ceil5=h=>Math.ceil((Math.round(h*60)-1e-5)/5)*5/60;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
@@ -33,20 +43,13 @@ const HC={};function hol(y){if(HC[y])return HC[y];const a=y%19,b=y/100|0,c=y%100
 [[y+'-01-01','Nowy Rok'],[y+'-01-06','Trzech Króli'],[E,'Wielkanoc'],[add(E,1),'Poniedziałek Wielkanocny'],[y+'-05-01','1 maja'],[y+'-05-03','3 maja'],[add(E,49),'Zielone Świątki'],[add(E,60),'Boże Ciało'],[y+'-08-15','15 sierpnia'],[y+'-11-01','Wszystkich Świętych'],[y+'-11-11','11 listopada'],[y>=2025?y+'-12-24':'','Wigilia'],[y+'-12-25','Boże Narodzenie'],[y+'-12-26','Drugi dzień świąt']].forEach(([k,v])=>{if(k)o[k]=v});return HC[y]=o}
 const hol1=s=>hol(+s.slice(0,4))[s];
 const pr=(ord,what)=>{const od=S.ords.find(x=>x.n===ord),it=od&&(od.prices||[]).find(p=>p.n===what);return it?{h:it.h,p:Math.round(it.p*(1-(od.disc||0)/100)*100)/100}:null};
-function learn(n){const od=S.ords.find(x=>x.n===n.ord);if(od&&n.what&&n.price>0&&!(od.prices||[]).some(p=>p.n===n.what)){od.prices=od.prices||[];od.prices.push({n:n.what,p:Math.round(n.price/(1-Math.min(od.disc||0,99)/100)*100)/100,h:n.h})}}
-function stk(p,n){const g=x=>S.ords.find(o=>o.n===x.ord);
- if(p&&p.used){const o=g(p);if(o&&o.stock&&p.dev in o.stock)o.stock[p.dev]+=+p.qty||1;n.used=false}
- if(n.status==='Wykonane'&&n.dev){const o=g(n);if(o&&o.stock&&n.dev in o.stock){o.stock[n.dev]-=+n.qty||1;n.used=true}}}
-const short=j=>{const o=S.ords.find(x=>x.n===j.ord);if(!j.dev||j.status!=='Zaplanowane'||!o||!o.stock||!(j.dev in o.stock))return false;
- return S.jobs.filter(x=>x.ord===j.ord&&x.dev===j.dev&&x.status==='Zaplanowane'&&x.date<=j.date).reduce((a,x)=>a+(+x.qty||1),0)>o.stock[j.dev]};
-const stockSum=o=>o.stock&&Object.keys(o.stock).length?'<br><small>📦 '+Object.entries(o.stock).map(([k,n])=>esc(k)+': '+(n<=0?'<b style="color:var(--r)">'+n+'</b>':n)).join(' · ')+'</small>':'';
+
 const dayRev=(s,ex)=>jobsOf(s,ex).reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);
 const ml=s=>dt(s).toLocaleDateString('pl-PL',{month:'long',year:'numeric'}),mon=s=>add(s,-((dt(s).getDay()+6)%7));
 function wsum(m){let z=0,h=0,d=0;for(let i=0;i<7;i++){const s=add(m,i),js=jobsOf(s);if(js.length){d++;z+=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);h+=load(s).tot}}return`<small>Tydzień: <b>${Math.round(z)} zł</b> · ${fh(h)} · dni z pracą: ${d}${h?' · '+Math.round(z/h)+' zł/h':''}</small>`}
 const pcol=x=>x<500?['#be123c','#fff']:x<1000?['#f59e0b','#1c1100']:x<1500?['#059669','#fff']:['#065f46','#fff'];
 function rev(js,L){const m=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);if(!m)return'';const[b,f]=pcol(m);return`<span style="background:${b};color:${f};padding:3px 9px;border-radius:8px;font-weight:800">${Math.round(m)} zł · ${L.tot?Math.round(m/L.tot):0} zł/h</span> `}
 
-// --- Normalizacja nazw miejscowości ---
 function normCity(t){
  if(!t)return'';
  let s=String(t).trim();
@@ -61,6 +64,73 @@ function normCity(t){
 }
 
 const isSolid=n=>/^solid/i.test(String(n||'').trim());
-
 const fold=t=>String(t).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base,wp(),...Object.keys(S.cities),...S.jobs.map(j=>j.city)])].filter(Boolean).sort((a,b)=>b.length-a.length);for(const c of L){const fc=fold(c);if(f.length>fc.length&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]))return{city:c,addr:t.slice(c.length).replace(/^[\s,]+/,'')}}return null};
+
+const v=(o,id)=>{const el=o.querySelector('#'+id);return el?el.value.trim():''};
+
+function askC(msg,yes='Tak',no='Anuluj'){
+ return new Promise(r=>{
+  const o=document.createElement('div');o.className='ov';o.style.zIndex=40;
+  o.innerHTML=`<div class=bx><p style="white-space:pre-line;font-weight:700">${esc(msg)}</p><div class=row>${no?`<button id=n>${esc(no)}</button>`:''}<button class=p id=y>${esc(yes)}</button></div></div>`;
+  document.body.appendChild(o);
+  let resolved=false;
+  const cleanup=val=>{if(resolved)return;resolved=true;o.remove();r(val)};
+  o._onPop=()=>cleanup(false);
+  const n=o.querySelector('#n');if(n)n.onclick=()=>cleanup(false);
+  o.querySelector('#y').onclick=()=>cleanup(true);
+ });
+}
+
+function modal(html){
+ const o=document.createElement('div');o.className='ov';o.innerHTML='<div class=bx>'+html+'</div>';document.body.appendChild(o);
+ let closed=false;
+ o.close=()=>{
+  if(closed)return;closed=true;o.remove();
+ };
+ const x=o.querySelector('#x');if(x)x.onclick=o.close;return o;
+}
+
+const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
+
+const dl=p=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=p+'-'+iso(new Date())+'.json';a.click()};
+
+AKCJE.exp=async({b,a,i,j})=>{dl('petla-kopia');};
+
+AKCJE.imp=async({b,a,i,j})=>{$('#file').click();};
+
+AKCJE.reset=async({b,a,i,j})=>{
+  if(await askC('Wyczyścić wszystkie zlecenia i blokady?\n\nTwoi kontrahenci, cenniki, magazyn i połączenie z Google zostaną nienaruszone.\nPrzed czyszczeniem automatycznie pobiorę plik kopii zapasowej.','Tak, wyczyść')){
+    dl('petla-kopia-przed-czyszczeniem');
+    S.jobs=[];S.blocks=[];save();render();toast('✔ Wyczyszczono zlecenia i blokady');
+  }
+ };
+
+document.addEventListener('change',e=>{
+ const c=e.target.dataset?.c;if(c){S.cities[c]=+e.target.value||BASE;save()}
+ if(e.target.id==='file'&&e.target.files[0]){
+  const r=new FileReader();
+  r.onload=async()=>{
+   try{
+    const d=JSON.parse(r.result);
+    if(!Array.isArray(d.jobs)||!Array.isArray(d.blocks))throw 0;
+    if(await askC('Wczytanie ZASTĄPI obecne zlecenia i kalendarz.\nUstawienia Google i etatu zostaną zachowane.\nNajpierw pobiorę kopię obecnych danych.','Tak, wczytaj')){
+     dl('petla-kopia-przed-importem');
+     const curCfg=S.cfg,curBase=S.base,curEtat=S.etat;
+     S=d;
+     S.ords=S.ords||[];
+     S.cities=S.cities||{};
+     S.pairs=S.pairs||{};
+     S.blocks=S.blocks||[];
+     S.jobs=S.jobs||[];
+     S.cfg=(curCfg&&(curCfg.url||curCfg.token))?curCfg:(d.cfg||curCfg||{});
+     S.base=curBase||d.base||'Bydgoszcz';
+     S.etat=curEtat||d.etat||{};
+     save();render();toast('Wczytano bazę');
+    }
+   }catch(x){askC('To nie jest prawidłowy plik kopii Pętli.','OK','')}
+   e.target.value='';
+  };
+  r.readAsText(e.target.files[0]);
+ }
+});

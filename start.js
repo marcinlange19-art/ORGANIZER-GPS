@@ -1,0 +1,300 @@
+// Zakładka Start: znajdź termin, dodaj i edytuj zlecenie
+function propHtml(l,city,lbl){
+ return l.map(c=>{
+  const bc=c.sameCity?'var(--g)':c.long?'var(--y)':c.isLoop?'var(--g)':'var(--a)';
+  const tag=c.sameCity?`<span style="background:var(--g);color:#020617;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:800">★ JUŻ TAM JESTEŚ</span>`:c.long?`<span style="background:var(--y);color:#1c1100;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:800">⚡ CZAS NA STYK · POWRÓT OK. ${c.backHome}</span>`:c.isSolo?`<span style="background:#334155;color:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:700">WOLNY DZIEŃ</span>`:`<span style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:700">DOBRA PĘTLA</span>`;
+  const shTag=c.sh==='morn'?`<span style="background:var(--a);color:#04121f;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:800">☀️ I ZM (od ${S.etat?.mornDepart||'14:00'})</span>`:c.sh==='aft'?`<span style="background:var(--p);color:#fff;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:800">🌙 II ZM (do ${S.etat?.targetArrival||'13:45'})</span>`:'';
+  return`<div class="card pc" style="border-left:8px solid ${bc};margin:10px 0">
+   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+    <div><b>${lab(c.s)}</b> ${shTag} ${tag}</div>
+    <div>Start: <input type=time value="${c.start}" style="width:auto;display:inline-block;margin:0;padding:6px 8px"></div>
+   </div>
+   <small style="display:block;margin-top:4px">${esc(c.why)}</small>
+   ${c.est?'<small style="color:var(--m)">~ czasy z pamięci / szacowane</small><br>':''}
+   <small style="color:var(--m)">📋 ${c.dayInfo?esc(c.dayInfo):'dzień wolny'}</small>
+   <div class=row style="margin-top:8px"><button class=p data-s="${c.s}">${lbl}</button></div>
+  </div>`}).join('')}
+
+function jobForm(j){j=j||{};
+ let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
+ const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
+ const isTravPaid=(j.trav>0||j.travPaid);
+ const o=modal(`<h3>${j.id?'Edytuj zlecenie':'Dodaj zlecenie'}</h3>
+${ordIn(j)}
+<label>Gdzie (miejscowość lub pełny adres)</label>
+<input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
+<div id=geostat></div>
+<label>Co do zrobienia</label><input id=what list=wl value="${esc(j.what)}"><datalist id=wl></datalist>
+<label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
+<label>Termin (puste = do umówienia)</label><input id=date type=date value="${j.date||''}">
+<label>Godzina rozpoczęcia (puste = podpowiem)</label><input id=start type=time value="${j.start||''}">
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.fix===false?'':'checked'} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
+<div class=row><button id=sug>💡 Podpowiedz termin</button><span id=mk></span></div>
+<div id=sres></div>
+<details><summary>Więcej szczegółów (kwota, dojazd płatny, magazyn, kontakty)</summary>
+<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number step=.01 value="${j.price||''}">
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:4px 0 6px"><input id=trav_paid type=checkbox ${isTravPaid?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Klient płaci za dojazd</b></label>
+<label>Dojazd płatny – kwota zł (opcjonalnie)</label><input id=trav type=number step=.01 value="${j.trav||''}">
+<label>Urządzenie z magazynu</label><input id=dev list=dl value="${esc(j.dev)}"><datalist id=dl></datalist>
+<label>Liczba urządzeń do zdjęcia z magazynu (szt.)</label><input id=qty type=number value="${j.qty||1}">
+<label>Notatka</label><textarea id=note rows=2>${esc(j.note)}</textarea>
+<label>Klient dostępny od (opcjonalnie)</label><input id=wf type=time value="${j.wf||''}">
+<label>Klient dostępny do</label><input id=wt type=time value="${j.wt||''}">
+<label>Osoba kontaktowa 1 (np. zlecający / szef)</label><input id=person value="${esc(j.person)}">
+<label>Telefon 1</label><input id=phone type=tel value="${esc(j.phone)}">
+<label>Osoba kontaktowa 2 (np. kierowca / montaż na miejscu)</label><input id=person2 value="${esc(j.person2)}">
+<label>Telefon 2</label><input id=phone2 type=tel value="${esc(j.phone2)}">
+${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' selected':''}>${x}</option>`).join('')}</select>`:''}
+</details>
+<div class=row><button id=x>Anuluj</button>${j.id?'<button class=d id=del>Usuń</button>':'<button id=ok2>Zapisz i dodaj następne</button>'}<button class=p id=ok>Zapisz</button></div>`);
+
+ const wl=()=>{const od=S.ords.find(x=>x.n===v(o,'ord'));o.querySelector('#wl').innerHTML=((od&&od.prices)||[]).map(p=>`<option value="${esc(p.n)}">`).join('');o.querySelector('#dl').innerHTML=Object.keys((od&&od.stock)||{}).map(k=>`<option value="${esc(k)}">`).join('')};wl();
+ bindOrd(o,()=>{wl();if(isSolid(v(o,'ord'))&&!j.id)o.querySelector('#trav_paid').checked=false;mark()});
+
+ attachGeoBox(o.querySelector('#where'),o.querySelector('#geostat'),geo=>{curGeo=geo;curGeo.city=normCity(curGeo.city);mark()},initWhere,()=>{
+  curGeo={city:'',addr:'',postal:'',lat:null,lng:null,formatted:''};
+  mark();
+ });
+
+ o.querySelector('#what').onchange=()=>{const q=pr(v(o,'ord'),v(o,'what'));if(q){o.querySelector('#h').value=fhi(q.h);o.querySelector('#price').value=q.p}};
+ const getCity=()=>{if(curGeo&&curGeo.city)return normCity(curGeo.city);const raw=v(o,'where'),sp=splitCity(raw);if(sp)return normCity(sp.city);return normCity(raw.split(',')[0].trim())};
+ const mark=()=>{const d=v(o,'date'),c=getCity(),h=ph(v(o,'h'))||1,pc=+v(o,'price')||0,m=o.querySelector('#mk');if(!d||!c){m.textContent='';return}
+ const cf=conflict(d,c,h,j.id,pc,v(o,'start'),{f:v(o,'wf'),t:v(o,'wt')});if(cf){m.innerHTML='<b style="color:var(--r)">● '+esc(cf)+'</b>';return}
+ const sl=slot(d,c,h,j.id,pc,{f:v(o,'wf'),t:v(o,'wt')},true),tp=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid),l=cands(c,h,j.id,'',pc,{f:v(o,'wf'),t:v(o,'wt')},tp,v(o,'ord')),mi=l.find(x=>x.s===d);
+ if(sl&&sl.long){m.innerHTML='<b style="color:var(--y)">● dłuższy dzień (powrót ok. '+hm(sl.backHome)+')</b>'}
+ else if(mi&&mi.sameCity){m.innerHTML='<b style="color:var(--g)">● super termin (to samo miasto)</b>'}
+ else if(mi&&mi.isLoop){m.innerHTML='<b style="color:var(--g)">● korzystna pętla</b>'}
+ else{m.innerHTML='<b style="color:var(--a)">● termin wolny</b>'}};
+ ['date','start','where','h','price'].forEach(id=>o.querySelector('#'+id).addEventListener('change',mark));mark();
+ 
+ o.querySelector('#sug').onclick=async()=>{
+  const c=getCity(),workH=ph(v(o,'h')),pc=+v(o,'price')||0,tp=o.querySelector('#trav_paid').checked,ord=v(o,'ord');
+  if(!c)return toast('Wpisz miejscowość lub adres');
+  if(!workH)return toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');
+  const r=o.querySelector('#sres');r.innerHTML='<small>Liczenie propozycji…</small>';
+  const baseList=cands(c,workH,j.id,v(o,'date'),pc,{f:v(o,'wf'),t:v(o,'wt')},tp,ord);
+  try{await warmPairs(c,baseList)}catch(_){}
+  const l=cands(c,workH,j.id,v(o,'date'),pc,{f:v(o,'wf'),t:v(o,'wt')},tp,ord);
+  r.innerHTML=l.length?propHtml(l,c,'Wybierz'):'<p>Brak wolnych terminów w najbliższych 5 tygodniach.</p>';
+  r.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{o.querySelector('#date').value=b.dataset.s;o.querySelector('#start').value=b.closest('.pc').querySelector('input').value;r.innerHTML='';mark()})};
+ if(j.id)o.querySelector('#del').onclick=async()=>{if(await askC('Usunąć to zlecenie na stałe?','Tak, usuń')){const oldD=j.date;stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==j.id);save();o.close();render();if(oldD)await checkDayRecalc(oldD)}};
+ 
+ let savingNow=false;
+ const sv=async(again)=>{
+  if(savingNow)return;savingNow=true;
+  const okBtn=o.querySelector('#ok'),ok2Btn=o.querySelector('#ok2');
+  if(okBtn)okBtn.disabled=true;if(ok2Btn)ok2Btn.disabled=false;
+  const unlock=()=>{savingNow=false;if(okBtn)okBtn.disabled=false;if(ok2Btn)ok2Btn.disabled=false};
+
+  const rawWhere=v(o,'where');let finalCity=normCity(curGeo.city),finalAddr=curGeo.addr;
+  if(!finalCity){const sp=splitCity(rawWhere);if(sp){finalCity=normCity(sp.city);finalAddr=finalAddr||sp.addr}else if(rawWhere.includes(',')){const p=rawWhere.split(',');finalCity=normCity(p[0].trim());finalAddr=p.slice(1).join(',').trim()}else{finalCity=normCity(rawWhere)}}
+  if(!v(o,'ord')||!finalCity){toast('Wpisz zleceniodawcę i miejscowość/adres');unlock();return}
+  const workH=ph(v(o,'h'));
+  if(!workH){toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');unlock();return}
+
+  const travPaid=o.querySelector('#trav_paid').checked;
+  const n={...j,ord:ordName(v(o,'ord')),city:finalCity,addr:finalAddr||'',postal:curGeo.postal||'',lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:+v(o,'price')||0,travPaid,trav:+v(o,'trav')||0,dev:v(o,'dev'),start:v(o,'start'),fix:o.querySelector('#fix').checked,qty:+v(o,'qty')||1,date:v(o,'date'),note:v(o,'note'),person:v(o,'person'),phone:v(o,'phone'),person2:v(o,'person2'),phone2:v(o,'phone2'),wf:v(o,'wf'),wt:v(o,'wt')};
+  
+  // Automatyczne ustawienie statusu na Zaplanowane po dodaniu daty
+  let curSt=j.id?o.querySelector('#st').value:(n.date?'Zaplanowane':'Do umówienia');
+  if(n.date&&curSt==='Do umówienia'){
+   if(j.id&&j.status!=='Do umówienia'){n.date='';n.start='';n.created=iso(new Date())}
+   else curSt='Zaplanowane';
+  }
+  if(!n.date&&curSt==='Zaplanowane')curSt='Do umówienia';
+  n.status=curSt;
+
+  if(n.date){await ensureDayPairs(n.date, n.city)}
+
+  if(n.date&&n.status==='Zaplanowane'){
+   const cf=conflict(n.date,n.city,n.h,n.id,n.price,n.start,{f:n.wf,t:n.wt});
+   const isSchedulingNew=!j.id||!j.date||j.city!==n.city;
+   if(!cf&&isSchedulingNew){
+    const l=cands(n.city,n.h,n.id,'',n.price,{f:n.wf,t:n.wt},n.travPaid,n.ord),b=l[0];
+    if(b&&b.s!==n.date&&b.sameCity&&await askC('W dniu '+lab(b.s)+' jesteś już w '+n.city+'!\nCzy wolisz zapisać ten termin?','Tak, zmień na '+lab(b.s),'Zostaw mój termin')){n.date=b.s;n.start=b.start}
+   }
+   if(!n.start)n.start=startOf(n.date,n.id,n.city,n.h,n.price,{f:n.wf,t:n.wt})
+  }
+  
+  if((!j.id||j.date!==n.date||j.start!==n.start||j.h!==n.h||j.city!==n.city)&&!await planForSave(n)){unlock();return}
+
+  const oldDate=j.date;
+  addOrd(n.ord);addCity(n.city);stk(j.id?j:null,n);
+  if(n.id)S.jobs=S.jobs.map(x=>x.id===n.id?n:x);else{n.id='j'+Date.now();n.created=iso(new Date());S.jobs.push(n)}
+  save();o.close();render();
+  if(oldDate&&oldDate!==n.date)await checkDayRecalc(oldDate);
+  if(again){jobForm({ord:n.ord});toast('Zapisano – dodaj następne')}};
+ 
+ o.querySelector('#ok').onclick=()=>sv();if(o.querySelector('#ok2'))o.querySelector('#ok2').onclick=()=>sv(true);
+}
+
+function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
+ let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
+ const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
+ const isTravPaid=(j.trav>0||j.travPaid)&&!isSolid(j.ord);
+ const initDate=j.date||iso(new Date());
+ const initTime=j.start||'';
+ const o=modal(`<h3>📞 Znajdź termin</h3>${ordIn(j)}
+<label>Gdzie (miejscowość lub pełny adres)</label>
+<input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
+<div id=geostat></div>
+<label>Co do zrobienia</label><input id=what value="${esc(j.what||'')}">
+<label>Kwota netto za montaż (zł - opcjonalnie)</label><input id=price type=number step=.01 placeholder="np. 450" value="${j.price||''}">
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0 10px"><input id=trav_paid type=checkbox ${isTravPaid?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Klient płaci za dojazd</b> <small style="color:var(--m)">(odznacz, jeśli dojazd na Twój koszt)</small></label>
+<label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
+<label>Pora klienta (szybki wybór)</label>
+<div class=row style="margin:0 0 10px">
+  <button type=button id=b_morn style="padding:9px 12px;font-size:14px;border:1px solid #475569">☀️ Rano</button>
+  <button type=button id=b_aft style="padding:9px 12px;font-size:14px;border:1px solid #475569">🌙 Po południu</button>
+  <button type=button id=b_all class=p style="padding:9px 12px;font-size:14px;border:1px solid #475569">📅 Cały dzień</button>
+</div>
+<label>Klient proponuje datę i godzinę (godzina opcjonalna)</label>
+<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+  <input id=want type=date style="margin:0;flex:1" value="${initDate}">
+  <input id=want_time type=time style="margin:0;width:125px" value="${initTime}">
+  <button type=button id=b_check style="white-space:nowrap;padding:10px 12px">🔍 Sprawdź</button>
+</div>
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.fix===false?'':'checked'} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
+<div id=want_res></div>
+<div class=row style="margin-top:10px"><button id=x>Zamknij</button><button class=p id=go>Szukaj innych propozycji (pętli)</button></div><div id=res></div>`);
+ 
+ const getOrd=()=>ordName(((o.querySelector('#ord')&&o.querySelector('#ord').value.trim())||(o.querySelector('#osel')&&o.querySelector('#osel').value.trim())||'').replace('__new',''));
+ bindOrd(o,()=>{if(isSolid(getOrd())&&!j.id)o.querySelector('#trav_paid').checked=false;checkWant()});
+ attachGeoBox(o.querySelector('#where'),o.querySelector('#geostat'),geo=>{curGeo=geo;curGeo.city=normCity(curGeo.city);checkWant()},initWhere,()=>{
+  curGeo={city:'',addr:'',postal:'',lat:null,lng:null,formatted:''};
+  checkWant();
+ });
+ 
+ const bm=o.querySelector('#b_morn'),ba=o.querySelector('#b_aft'),ball=o.querySelector('#b_all');
+ const setPref=p=>{
+  w2pref=p;
+  bm.classList.toggle('p',p==='morn');
+  ba.classList.toggle('p',p==='aft');
+  ball.classList.toggle('p',p===null);
+  checkWant();
+ };
+ bm.onclick=()=>setPref(w2pref==='morn'?null:'morn');
+ ba.onclick=()=>setPref(w2pref==='aft'?null:'aft');
+ ball.onclick=()=>setPref(null);
+
+ const getC=()=>{let city=normCity(curGeo.city);if(!city){const sp=splitCity(v(o,'where'));if(sp)city=normCity(sp.city);else if(v(o,'where').includes(','))city=normCity(v(o,'where').split(',')[0].trim());else city=normCity(v(o,'where'))}return city};
+ const getW2=()=>w2pref==='morn'?{f:'',t:'12:00'}:w2pref==='aft'?{f:'14:00',t:''}:{f:j.wf||'',t:j.wt||''};
+
+ const checkWant=async()=>{
+  const s=v(o,'want');if(!s){o.querySelector('#want_res').innerHTML='';return}
+  const city=getC(),ord=getOrd();
+  if(!city||!ord){
+   o.querySelector('#want_res').innerHTML='<small style="color:var(--m)">Wybierz zleceniodawcę i miejscowość, aby sprawdzić termin na ten dzień.</small>';
+   return;
+  }
+  await ensureDayPairs(s, city);
+  const h=ph(v(o,'h'))||1,pc=+v(o,'price')||(j.price||0),w2=getW2(),travPaid=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid);
+  
+  const userTime=v(o,'want_time');
+  const cf=conflict(s,city,h,j.id,pc,userTime||null,w2);
+  const sl=slot(s,city,h,j.id,pc,w2,true);
+  const js=jobsOf(s,j.id),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to);
+  const sh=getShift(s);
+  const dayJobs=js.map(x=>x.start+' '+x.city+' ('+x.ord+')').join(' → ');
+  const shTag=sh==='morn'?`<span style="background:var(--a);color:#04121f;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:800">☀️ I ZMIANA (od ${S.etat?.mornDepart||'14:00'})</span>`:sh==='aft'?`<span style="background:var(--p);color:#fff;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:800">🌙 II ZMIANA (do ${S.etat?.targetArrival||'13:45'})</span>`:'';
+  const sameCity=js.some(x=>x.city===city);
+
+  const defaultStart=sl?hm(sl.start):(sh==='morn'?(S.etat?.mornDepart||'14:00'):'08:00');
+  const proposedStart=userTime||defaultStart;
+
+  let statusBadge='';
+  if(cf){
+   statusBadge=`<b style="color:var(--r)">⚠️ Kolizja: ${esc(cf)}</b>`;
+  }else if(userTime){
+   statusBadge=`<b style="color:var(--g)">✔ Godzina ${userTime} dostępna! (powrót ok. ${sl?hm(sl.backHome):'—'})</b>`;
+  }else if(sameCity){
+   statusBadge=`<b style="color:var(--g)">★ Już masz zlecenia w tym mieście!</b>`;
+  }else if(sl&&sl.long){
+   statusBadge=`<b style="color:var(--y)">⚡ Czas na styk – powrót ok. ${hm(sl.backHome)}</b>`;
+  }else{
+   statusBadge=`<b style="color:var(--g)">✔ Dzień wolny / dostępny (powrót ok. ${hm(sl?sl.backHome:16)})</b>`;
+  }
+  
+  let html=`<div class="card" style="border-left:8px solid ${cf?'var(--r)':userTime||sameCity||(sl&&!sl.long)?'var(--g)':'var(--y)'};margin:8px 0;background:#0b1220">
+   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+    <b>${lab(s)}</b> ${shTag}
+    <div>Start: <input id=w_start type=time value="${proposedStart}" style="width:auto;display:inline-block;margin:0;padding:5px 8px"></div>
+   </div>
+   <small style="display:block;margin-top:4px">${statusBadge}</small>
+   <small style="color:var(--m);display:block;margin-top:2px">📋 W tym dniu: ${dayJobs||(bl.length?'blokada czasu':'dzień wolny')}</small>
+   <div class=row style="margin-top:8px"><button class=p id=w_save style="width:100%;font-size:15px;padding:12px">✔ Zapisz ten termin w grafiku</button></div>
+  </div>`;
+  const wr=o.querySelector('#want_res');wr.innerHTML=html;
+  wr.querySelector('#w_save').onclick=async()=>{
+   let st=wr.querySelector('#w_start').value;
+   if(!ord||!city)return toast('Wpisz zleceniodawcę i miejscowość/adres');
+   const workH=ph(v(o,'h'));
+   if(!workH)return toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');
+   if(!st)st=startOf(s,j.id,city,workH,pc,w2)||'08:00';
+   const rawWhere=v(o,'where');let addr=curGeo.addr;if(!addr&&rawWhere.includes(','))addr=rawWhere.split(',').slice(1).join(',').trim();
+   const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||'',lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:pc,travPaid,trav:travPaid?(j.trav||0):0,date:s,start:st,fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
+   await ensureDayPairs(n.date, n.city);
+   if(!await planForSave(n))return;
+   const oldDate=j.date;
+   addOrd(ord);addCity(city);
+   if(n.id)S.jobs=S.jobs.map(x=>x.id===n.id?n:x);else{n.id='j'+Date.now();n.created=iso(new Date());S.jobs.push(n)}
+   save();o.close();render();toast('Zapisano w grafiku: '+lab(n.date)+' '+n.start);
+   if(oldDate&&oldDate!==n.date)await checkDayRecalc(oldDate);
+  };
+ };
+
+ const debouncedCheckWant=()=>{clearTimeout(wantTimer);wantTimer=setTimeout(checkWant,300)};
+ o.querySelector('#b_check').onclick=checkWant;
+ o.querySelector('#want').addEventListener('input',debouncedCheckWant);
+ o.querySelector('#want').addEventListener('change',checkWant);
+ o.querySelector('#want_time').addEventListener('input',debouncedCheckWant);
+ o.querySelector('#want_time').addEventListener('change',checkWant);
+ o.querySelector('#where').addEventListener('input',()=>{debouncedCheckWant()});
+ o.querySelector('#where').addEventListener('change',checkWant);
+ o.querySelector('#h').addEventListener('change',checkWant);
+ o.querySelector('#price').addEventListener('change',checkWant);
+ o.querySelector('#trav_paid').onchange=checkWant;
+ checkWant();
+
+ o.querySelector('#go').onclick=async()=>{
+  const ord=getOrd(),rawWhere=v(o,'where');
+  let city=normCity(curGeo.city),addr=curGeo.addr;
+  if(!city){const sp=splitCity(rawWhere);if(sp){city=normCity(sp.city);addr=addr||sp.addr}else if(rawWhere.includes(',')){const p=rawWhere.split(',');city=normCity(p[0].trim());addr=p.slice(1).join(',').trim()}else{city=normCity(rawWhere)}}
+  if(!ord||!city)return toast('Wpisz zleceniodawcę i miejscowość/adres');
+  const h=ph(v(o,'h'));
+  if(!h)return toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');
+  const w2=getW2();
+  const travPaid=o.querySelector('#trav_paid').checked;
+  const pc=+v(o,'price')||(j.price||0),root=o.querySelector('#res');root.innerHTML='<small>Szukam najlepszych terminów…</small>';
+  const draft=cands(city,h,j.id,v(o,'want'),pc,w2,travPaid,ord);
+  try{await warmPairs(city,draft)}catch(_){}
+  const l=cands(city,h,j.id,v(o,'want'),pc,w2,travPaid,ord),wn=S.jobs.filter(x=>x.status==='Do umówienia'&&x.id!==j.id&&(x.city===city||loopR([x.city],city,'')<=.6)).length;
+  root.innerHTML=(wn?'<p>💡 W „Do umówienia” czeka jeszcze '+wn+' zleceń w tym kierunku – warto umówić razem.</p>':'')+(l.length?propHtml(l,city,'Zapisz w grafiku')+'<small>Zielony: to samo miasto / dobra pętla · Żółty: czas na styk / dłuższy dzień · Szary: wolny dzień. Godzinę możesz zmienić.</small>':'<p>Brak wolnych terminów w najbliższych 5 tygodniach.</p>');
+  root.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{
+   const c=l.find(x=>x.s===b.dataset.s),st=b.closest('.pc').querySelector('input').value||c.start;
+   const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||'',lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h,price:pc,travPaid,trav:travPaid?(j.trav||0):0,date:c.s,start:st,fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
+   await ensureDayPairs(n.date, n.city);
+   if(!await planForSave(n))return;
+   const oldDate=j.date;
+   addOrd(ord);addCity(city);
+   if(n.id)S.jobs=S.jobs.map(x=>x.id===n.id?n:x);else{n.id='j'+Date.now();n.created=iso(new Date());S.jobs.push(n)}
+   save();o.close();render();toast('Zapisano: '+lab(n.date)+' '+n.start);
+   if(oldDate&&oldDate!==n.date)await checkDayRecalc(oldDate);
+  });
+ };
+}
+
+function ekranStart(t,w,old){let h='';
+ h=`<div class=big><button class=p data-a=find>📞 Znajdź termin</button><button data-a=add>➕ Dodaj zlecenie</button></div>${bubbles(t)}${old.length?`<h3 style="color:var(--y)">⏳ Do zatwierdzenia (${old.length})</h3><small>Minęła data – zatwierdź jako wykonane albo cofnij do umówienia.</small>${old.map(card).join('')}`:''}<div class=cols><div>${day(t,'Dziś')}${day(add(t,1),'Jutro')}</div><div class=lap><h3>Ten tydzień</h3>${wsum(mon(t))}<h3>Do umówienia (${w.length})</h3>${w.map(card).join('')||'<small>brak</small>'}<p><small>Skróty: N – nowe zlecenie, F – znajdź termin, ◀ ▶ – tydzień w kalendarzu, Esc – zamknij okno</small></p></div></div>`;
+ return h;
+}
+
+AKCJE.add=async({b,a,i,j})=>{jobForm();};
+
+AKCJE.find=async({b,a,i,j})=>{findForm();};
+
+AKCJE.edit=async({b,a,i,j})=>{jobForm(j);};
+
+AKCJE.meet=async({b,a,i,j})=>{findForm(j);};
+
+AKCJE.addd=async({b,a,i,j})=>{jobForm({date:i});};
