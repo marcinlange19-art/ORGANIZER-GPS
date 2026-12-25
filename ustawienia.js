@@ -6,8 +6,9 @@ function getBlocksList(){
 }
 function fmtBlockItem(b,idx){
  const id=esc(b.id!=null?b.id:idx);
- const d=esc(b.date||b.day||'');
- const tmTxt=esc(b.from||b.start||b.od||'')+(b.to||b.end||b.doo?'–'+esc(b.to||b.end||b.doo):'');
+ const dd=x=>x?esc(lab(x)+'.'+x.slice(0,4)):'';
+ const d=b.from?dd(b.from)+(b.to&&b.to!==b.from?' – '+dd(b.to):''):'';
+ const tmTxt=b.s&&b.e?esc(b.s)+'–'+esc(b.e):'cały dzień';
  const desc=esc(b.note||b.title||b.name||b.what||'Blokada');
  return`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #1e293b;cursor:pointer">
   <input type=checkbox class=blk_chk data-bid="${id}" style="width:20px;height:20px;margin:2px 0 0 0;flex:0 0 auto">
@@ -110,7 +111,7 @@ function ekranUstawienia(t,w,old){let h='';
 • Wyszukiwarka na bieżąco filtruje listę po kontrahencie, mieście, ulicy, telefonie czy uwagach.<br>
 • Ukrycie zleceń przez wyszukiwarkę automatycznie usuwa je z zaznaczonych – nigdy przypadkowo nie usuniesz ani nie zmienisz niewidocznych zleceń.<br>
 • „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem.<br>
-• <b>Przywracanie anulowanych:</b> Przy anulowanych zleceniach dostępny jest przycisk „Umów”, a po zapisaniu nowego terminu status wraca na „Zaplanowane”. Na kafelkach widoczna jest data i dzień tygodnia.<br><br>
+• <b>Przywracanie anulowanych:</b> Przy anulowanych zleceniach dostępny jest przycisk „Umów”, a po zapisaniu nowego terminu status wraca na „Zaplanowane”. Zwykłe „Zapisz” (np. po dopisaniu notatki) zostawia zlecenie anulowane. Po odznaczeniu „Klient płaci za dojazd” i zapisaniu kwota dojazdu jest usuwana. „Przesuń” i „Umów” zachowują zapisaną kwotę dojazdu, także u SOLID. Na liście blokad w Ustawieniach widać dzień i godziny. Na kafelkach widoczna jest data i dzień tygodnia.<br><br>
 
 <b>🏢 Kontrahenci, cennik i magazyn:</b><br>
 • Wyszukiwanie adresów obsługuje również kody pocztowe oraz czytelniej prezentuje kod przy wyborze miejscowości.<br>
