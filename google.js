@@ -16,6 +16,37 @@ async function gcall(bodyData) {
   return data;
 }
 
+// Miejscowości o tej samej nazwie rozróżniamy punktem na mapie (S.geo), np. „Ślesin” i „Ślesin (nakielski)”
+const miejsce = c => { const p = c !== S.base && S.geo && S.geo[c]; return p ? (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5) : c; };
+const kmMiedzy = (a, b) => Math.hypot((a.lng - b.lng) * 111.3 * Math.cos(a.lat * Math.PI / 180), (a.lat - b.lat) * 111.3);
+const bezDopisku = c => String(c).replace(/ \([^)]*\)$/, '');
+const opisRegionu = r => [r.county && r.county !== r.city ? 'powiat ' + r.county : '', r.province || ''].filter(Boolean).join(', ');
+
+// Nazwa, pod którą program pamięta miejscowość z podpowiedzi Google
+function kluczMiasta(r, lista) {
+  const nazwa = normCity(r.city || r.formatted.split(',')[0].trim());
+  if (r.lat == null || r.lng == null) return nazwa;
+  const inne = (lista || []).some(x => x !== r && x.lat != null && normCity(x.city || '') === nazwa && kmMiedzy(x, r) > 4);
+  if (nazwa === S.base && !(inne && r.main === false)) return nazwa;
+  const znane = Object.keys(S.geo || {}).filter(k => bezDopisku(k) === nazwa).map(k => [k, kmMiedzy(S.geo[k], r)]).sort((a, b) => a[1] - b[1])[0];
+  if (znane && znane[1] < (inne ? 4 : 15)) return znane[0];
+  if (!(S.geo && S.geo[nazwa]) && !(inne && r.main === false)) return nazwa;
+  const dop = (r.county && r.county !== r.city ? r.county : r.province) || r.postal || 'inny';
+  let k = nazwa + ' (' + dop + ')';
+  if (S.geo && S.geo[k]) k = nazwa + ' (' + dop + ' ' + (r.postal || Math.round(kmMiedzy(S.geo[k], r)) + ' km dalej') + ')';
+  return k;
+}
+
+function zapamietajMiejsce(k, r) {
+  if (k === S.base || r.lat == null || r.lng == null || (S.geo && S.geo[k])) return;
+  S.geo = S.geo || {};
+  S.geo[k] = { lat: r.lat, lng: r.lng, ul: !!r.street, reg: opisRegionu(r) };
+  // stary czas był liczony po samej nazwie, więc pytamy od nowa
+  Object.keys(S.pairs).forEach(p => { if (p.split(/[>|]/).includes(k)) delete S.pairs[p]; });
+}
+
+let OSTATNIE = { tekst: '', wyniki: [] }; // ostatnia odpowiedź Google na wpisany adres
+
 async function gFetchPair(originCity, destinationCity) {
   if (!S.cfg.url || !S.cfg.token || !originCity || !destinationCity || originCity === destinationCity) {
     return null;
@@ -27,8 +58,8 @@ async function gFetchPair(originCity, destinationCity) {
   try {
     const data = await gcall({
       action: 'matrix',
-      origins: [originCity],
-      destinations: [destinationCity]
+      origins: [miejsce(originCity)],
+      destinations: [miejsce(destinationCity)]
     });
     const item = data.items && data.items[0];
     if (item && item.status === 'OK') {
@@ -67,8 +98,8 @@ async function warmPairs(city, list) {
     try {
       const data = await gcall({
         action: 'matrix',
-        origins: [origin],
-        destinations: neededPairs[origin]
+        origins: [miejsce(origin)],
+        destinations: neededPairs[origin].map(miejsce)
       });
       data.items.forEach(item => {
         const dest = neededPairs[origin][item.d];
@@ -110,8 +141,8 @@ async function ensureDayPairs(dateStr, extraCity) {
     try {
       const data = await gcall({
         action: 'matrix',
-        origins: [origin],
-        destinations: neededPairs[origin]
+        origins: [miejsce(origin)],
+        destinations: neededPairs[origin].map(miejsce)
       });
       if (data.ok && data.items) {
         data.items.forEach(item => {
@@ -138,7 +169,7 @@ async function ensureDayPairs(dateStr, extraCity) {
 }
 
 function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
-  let timer = null, nr = 0;
+  let timer = null, nr = 0, wybrane = null;
   const box = document.createElement('div');
   box.style.cssText = 'background:#0b1220;border:1px solid #475569;border-radius:10px;margin:-6px 0 8px;max-height:240px;overflow:auto;display:none;position:relative;z-index:50';
   inp.insertAdjacentElement('afterend', box);
@@ -199,9 +230,12 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
       setStat('Google nie znalazł „' + raw + '”. Wpisz pełną nazwę miejscowości.');
       return;
     }
-    setStat('');
+    OSTATNIE = { tekst: raw, wyniki: data.results };
+    const nazwy = data.results.map(r => normCity(r.city || ''));
+    const kilka = data.results.some((r, a) => data.results.some((x, c) => c > a && nazwy[a] === nazwy[c] && nazwy[a] && r.lat != null && kmMiedzy(r, x) > 4));
+    setStat(kilka ? '⚠️ Jest kilka miejscowości o tej nazwie. Wybierz właściwą z listy.' : '');
     box._g = data.results;
-    box.insertAdjacentHTML('beforeend', data.results.map((r, idx) => `<div data-t=geo data-i="${idx}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">📍 <b>${esc(r.city || r.formatted)}</b> ${r.postal ? `<span style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(r.postal)}</span>` : ''} ${r.street ? `<br><small style="color:var(--t)">${esc(r.street + (r.number ? ' ' + r.number : ''))}</small>` : ''}<br><small style="color:var(--m)">${esc(r.formatted)}</small></div>`).join(''));
+    box.insertAdjacentHTML('beforeend', data.results.map((r, idx) => `<div data-t=geo data-i="${idx}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">📍 <b>${esc(r.city || r.formatted)}</b> ${r.postal ? `<span style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(r.postal)}</span>` : ''} ${r.street ? `<br><small style="color:var(--t)">${esc(r.street + (r.number ? ' ' + r.number : ''))}</small>` : ''}<br><small style="color:var(--m)">${esc(r.formatted)}${opisRegionu(r) ? '<br>' + esc(opisRegionu(r)) : ''}</small></div>`).join(''));
     box.style.display = 'block';
   };
 
@@ -214,7 +248,7 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
   });
 
   inp.addEventListener('focus', () => {
-    if (inp.value.trim().length >= 2) search();
+    if (inp.value.trim().length >= 2 && inp.value !== wybrane) search();
   });
 
   inp.addEventListener('blur', () => setTimeout(() => {
@@ -234,12 +268,15 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
       inp.value = city + (postal ? ' ' + postal : '');
       box.style.display = 'none';
       setStat('✔ Miasto: ' + city + (postal ? ' (' + postal + ')' : ''), true);
-      onSelect({ city, addr: '', formatted: inp.value, lat: null, lng: null, postal });
+      const p = S.geo && S.geo[city];
+      const opis = p && p.reg && bezDopisku(city) !== city ? bezDopisku(city) + ', ' + p.reg : inp.value;
+      onSelect({ city, addr: '', formatted: opis, lat: p && !p.ul ? p.lat : null, lng: p && !p.ul ? p.lng : null, postal });
     } else if (row.dataset.t === 'geo') {
       const r = box._g && box._g[+row.dataset.i];
       if (r) {
         const st = (r.street ? (r.street + (r.number ? ' ' + r.number : '')) : '').trim();
-        const cleanCity = normCity(r.city || r.formatted.split(',')[0].trim());
+        const cleanCity = kluczMiasta(r, box._g);
+        zapamietajMiejsce(cleanCity, r);
         const postalPart = r.postal ? ' ' + r.postal : '';
         const disp = cleanCity + postalPart + (st ? ', ' + st : '');
         inp.value = disp || r.formatted;
@@ -248,6 +285,7 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
         onSelect({ city: cleanCity, addr: st, postal: r.postal || '', lat: r.lat, lng: r.lng, formatted: r.formatted });
       }
     }
+    wybrane = inp.value;
     inp.dispatchEvent(new Event('change'));
   };
 

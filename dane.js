@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.52',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.53',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -65,7 +65,12 @@ function normCity(t){
 
 const isSolid=n=>/^solid/i.test(String(n||'').trim());
 const fold=t=>String(t).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base,wp(),...Object.keys(S.cities),...S.jobs.map(j=>j.city)])].filter(Boolean).sort((a,b)=>b.length-a.length);for(const c of L){const fc=fold(c);if(f.length>fc.length&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]))return{city:c,addr:t.slice(c.length).replace(/^[\s,]+/,'')}}return null};
+const bezKodu=t=>t.replace(/^[\s,]+/,'').replace(/^\d{2}-\d{3}(?!\d)[\s,]*/,''),kodZ=t=>(String(t).match(/(?:^|[\s,])(\d{2}-\d{3})(?!\d)/)||[])[1]||'';
+const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base,wp(),...Object.keys(S.cities),...S.jobs.map(j=>j.city)])].filter(Boolean).sort((a,b)=>b.length-a.length);for(const c of L){const fc=fold(c);if(f.length>fc.length&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]))return{city:c,addr:bezKodu(t.slice(c.length))}}
+ // miejscowość jeszcze nieznana: korzystamy z tego, co Google odpowiedział na ten sam tekst
+ if(OSTATNIE.tekst===t){const w=OSTATNIE.wyniki,r=w[0],fc=r&&r.city?fold(r.city):'';
+  if(fc&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]||'')&&!w.some(x=>x.city===r.city&&kmMiedzy(x,r)>4)){const k=kluczMiasta(r,w);zapamietajMiejsce(k,r);return{city:k,addr:bezKodu(t.slice(r.city.length))}}}
+ return null};
 
 const v=(o,id)=>{const el=o.querySelector('#'+id);return el?el.value.trim():''};
 

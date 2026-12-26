@@ -132,6 +132,7 @@ function ekranUstawienia(t,w,old){let h='';
 <b>☁️ Kopia i synchronizacja:</b><br>
 • <b>Dysk Google:</b> Wysyła bazę do prywatnego folderu „Petla”. Pasek na górze przypomina o niewysłanych zmianach.<br>
 • <b>Podpowiedzi adresów:</b> Adres wybiera się po krótkim stuknięciu. Przewijanie listy palcem niczego nie wybiera. Gdy Google nic nie znajdzie albo zgłosi błąd, zobaczysz to pod polem.<br>
+• <b>Dwie miejscowości o tej samej nazwie:</b> Lista pokazuje obie z powiatem i województwem. Wybierz właściwą. Druga zapisze się z dopiskiem, np. „Ślesin (nakielski)”, a czas dojazdu liczy się do jej punktu na mapie.<br>
 • <b>Miejscowości bez zlecenia:</b> W Ustawieniach możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
 • <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów i czasy przejazdu.<br>
 • <b>Brak odpowiedzi Google:</b> Program liczy wtedy czas wpisany ręcznie przy miejscowości (gdy go nie ma, tymczasowo 45 min). Zapyta Google ponownie, gdy wróci zasięg.<br>
@@ -188,7 +189,7 @@ AKCJE.cit_del=async()=>{
  const l=[...document.querySelectorAll('.cit_chk:checked')].map(x=>x.dataset.cit);
  if(!l.length)return toast('Najpierw zaznacz miejscowości do usunięcia');
  if(!await askC('Usunąć z pamięci: '+l.join(', ')+'?\nZlecenia zostają bez zmian.','Tak, usuń'))return;
- l.forEach(c=>{delete S.cities[c];Object.keys(S.pairs).forEach(k=>{if(k.split(/[>|]/).includes(c))delete S.pairs[k]})});
+ l.forEach(c=>{delete S.cities[c];if(S.geo)delete S.geo[c];Object.keys(S.pairs).forEach(k=>{if(k.split(/[>|]/).includes(c))delete S.pairs[k]})});
  save();render();toast('Usunięto miejscowości: '+l.length);
 };
 
