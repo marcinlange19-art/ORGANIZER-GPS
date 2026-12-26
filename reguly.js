@@ -49,15 +49,18 @@ function cap(s){
  return Math.max(c,0);
 }
 
+// Czy w tym dniu da się w ogóle coś umówić (blokada z godzinami zostawia resztę dnia wolną)
+const dzienOtwarty=s=>dt(s).getDay()!==0&&!hol1(s)&&!S.blocks.some(b=>s>=b.from&&s<=b.to&&!(b.s&&b.e))&&!(getShift(s)==='aft'&&etAftArr()<=8);
+
 const cm=c=>c===S.base?0:(pm(S.base,c)??S.cities[c]??BASE),jobsOf=(s,ex)=>S.jobs.filter(j=>j.date===s&&(j.status==='Zaplanowane'||j.status==='Wykonane')&&j.id!==ex);
 
 function load(s,ex,x){const js=jobsOf(s,ex);let w=js.reduce((a,j)=>a+ +j.h+.25,0);const cs=new Set(js.map(j=>j.city));if(x){w+=x.h+.25;cs.add(x.city)}
  const tr=cs.size?tour([...cs],s)/60+TB*(cs.size+1):0;return{work:w,trav:tr,tot:w+tr,est:miss([...cs]).length>0}}
 
-function conflict(s,city,h,ex,price,start,w2){const w=dt(s).getDay();if(w==0)return'niedziela';if(hol1(s))return'święto: '+hol1(s);if(!cap(s))return'blokada na cały dzień';
+function conflict(s,city,h,ex,price,start,w2){const w=dt(s).getDay();if(w==0)return'niedziela';if(hol1(s))return'święto: '+hol1(s);if(!dzienOtwarty(s))return'blokada na cały dzień';
  if(start)return checkAt(s,city,h,ex,price,tm(start),w2);return slot(s,city,h,ex,price,w2,true)?'':'brak wolnego okna w tym dniu'}
 
-const DS=8,TB=10/60,bt=(c,s)=>{const sl=s?startLoc(s):S.base;return(pm(sl,c)??cm(c))/60+TB},bb=(c,s)=>{const el=s?endLoc(s):S.base;return(pm(c,el)??cm(c))/60+TB};
+const DS=8,TB=10/60,odM=(m,c)=>m===c?0:pm(m,c)??cm(c),bt=(c,s)=>odM(s?startLoc(s):S.base,c)/60+TB,bb=(c,s)=>odM(s?endLoc(s):S.base,c)/60+TB; // odM: minuty z domu lub zakładu do klienta
 
 const tv=(a,b)=>{if(!a||!b)return 0;if(a===b)return 10/60;const x=pm(a,b);return(x!=null?x:cm(a)+cm(b))/60+TB};
 
@@ -82,7 +85,7 @@ const miss=cs=>{
 function tour(cs,s){cs=[...new Set(cs)].slice(0,7);if(!cs.length)return 0;const sl=s?startLoc(s):S.base,el=s?endLoc(s):S.base;let best=1e9;
  const rec=(p,rem,t)=>{if(!rem.length){best=Math.min(best,t+Tt(p,el));return}rem.forEach((c,i)=>rec(c,rem.filter((_,k)=>k!==i),t+Tt(p,c)))};rec(sl,cs,0);return best}
 
-const loopR=(C,x,s)=>{const solo=(pm(startLoc(s),x)??cm(x))+(pm(x,endLoc(s))??cm(x));return solo?(tour(C.concat(x),s)-tour(C,s))/solo:0};
+const loopR=(C,x,s)=>{const solo=odM(startLoc(s),x)+odM(endLoc(s),x);return solo?(tour(C.concat(x),s)-tour(C,s))/solo:0};
 
 function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start),b:(j.status==='Wykonane'&&j.end?tm(j.end):tm(j.start)+ +j.h)+.25,city:j.city}));
  S.blocks.forEach(b=>{if(s>=b.from&&s<=b.to&&b.s&&b.e)a.push({a:tm(b.s),b:tm(b.e),city:S.base,blk:true})});return a.sort((x,y)=>x.a-y.a)}
@@ -90,7 +93,7 @@ function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start
 const nowH=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};
 
 function slot(s,city,h,ex,price,w2,allowExt=true){
- if(!cap(s))return null;const w=dt(s).getDay();if(w===0)return null;
+ if(!dzienOtwarty(s))return null;const w=dt(s).getDay();if(w===0)return null;
  const sh=getShift(s);let dayStart=8,stdEnd=16,maxEnd=19.5;
  if(sh==='morn'){dayStart=etMornDep();stdEnd=dayStart+4.5;maxEnd=allowExt?dayStart+6.5:stdEnd}
  else if(sh==='sat_morn'){dayStart=etSatDep();stdEnd=dayStart+4.5;maxEnd=allowExt?dayStart+5.0:stdEnd}
@@ -101,7 +104,7 @@ function slot(s,city,h,ex,price,w2,allowExt=true){
   st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),pv?pv.b+tv(pv.city,city):0,w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
   lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?stdEnd-bb(city,s):99);
   if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9))return{start:st,long:false,backHome:st+need+bb(city,s)}}
- if(allowExt&&sh!=='aft'&&w!==6){for(let k=0;k<=I.length;k++){const pv=I[k-1],nx=I[k],
+ if(allowExt&&sh!=='aft'&&(w!==6||sh==='sat_morn')){for(let k=0;k<=I.length;k++){const pv=I[k-1],nx=I[k],
   st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),pv?pv.b+tv(pv.city,city):0,w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
   lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?maxEnd-bb(city,s):99);
   if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9))return{start:st,long:true,backHome:st+need+bb(city,s)}}}
@@ -118,16 +121,16 @@ function checkAt(s,city,h,ex,price,st,w2){
  if(sh==='sat_morn'&&st<etSatDep()+bt(city,s)-1e-9)return'wyjazd w sobotę o '+(S.etat?.satDepart||'14:00')+' + dojazd '+Math.round(bt(city,s)*60)+' min (start najwcześniej ok. '+hm(etSatDep()+bt(city,s))+')';
  return''}
 
-function cands(city,h,ex,from,price,w2,travPaid,ord){
+function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
  const out=[],today=iso(new Date());from=from&&from>today?from:today;
  const userPickSat=dt(from).getDay()===6,solidMode=isSolid(ord);
  for(let i=0;i<35;i++){
   const s=add(from,i),w=dt(s).getDay();
   if(w===0||hol1(s))continue;
-  if(w===6&&!userPickSat&&getShift(s)!=='sat_morn')continue;
-  if(!cap(s))continue;
+  if(sob?w!==6:w===6&&!userPickSat&&getShift(s)!=='sat_morn')continue;
+  if(!dzienOtwarty(s))continue;
   const sl=slot(s,city,h,ex,price,w2,true);if(!sl)continue;
-  const js=jobsOf(s,ex),L=load(s,ex,{city,h}),dc=[...new Set(js.map(j=>j.city))],solo=(pm(startLoc(s),city)??cm(city))+(pm(city,endLoc(s))??cm(city)),why=[];
+  const js=jobsOf(s,ex),L=load(s,ex,{city,h}),dc=[...new Set(js.map(j=>j.city))],solo=odM(startLoc(s),city)+odM(endLoc(s),city),why=[];
   const sh=getShift(s);
   let sc=i*0.8,sameCity=dc.includes(city),isLoop=false;
   if(sh==='morn')why.push('I zmiana (etat) · start po '+(S.etat.mornDepart||'14:00')+' spod '+wp());
@@ -173,8 +176,9 @@ function cands(city,h,ex,from,price,w2,travPaid,ord){
   }
 
   if(sl.long){sc+=14;why.push('dłuższy dzień – powrót ok. '+hm(sl.backHome))}
-  out.push({s,sc,start:hm(sl.start),long:sl.long,backHome:sl.backHome?hm(sl.backHome):'',sameCity,isLoop,isSolo:dc.length===0,js:js.length,est:L.est,sh,why:why.join(' · '),dayInfo:js.slice().sort((a,b)=>(a.start||'')).map(j=>(j.start||'')+' '+j.city).join(' → ')})}
+  out.push({s,sc,start:hm(sl.start),long:sl.long,backHome:sl.backHome?hm(sl.backHome):'',sameCity,isLoop,isSolo:dc.length===0,js:js.length,est:L.est,sh,why:why.join(' · '),dayInfo:js.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')).map(j=>(j.start||'')+' '+j.city).join(' → ')})}
  
+ if(sob)return out; // wszystkie wolne soboty po kolei
  // Sortowanie wolnych dni według punktacji opłacalności (aby poniedziałek w Bydgoszczy wygrywał)
  const loops=out.filter(o=>o.sameCity||o.isLoop).sort((a,b)=>a.sc-b.sc);
  const solos=out.filter(o=>o.isSolo&&!o.long).sort((a,b)=>a.sc-b.sc);

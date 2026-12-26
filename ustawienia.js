@@ -77,12 +77,13 @@ function ekranUstawienia(t,w,old){let h='';
 <b>📞 Umawianie terminów („Znajdź termin”):</b><br>
 • <b>Data i godzina klienta:</b> Jeśli klient podaje konkretną godzinę (np. 10:00), wpisujesz ją obok daty. Program natychmiast sprawdza dokładnie tę godzinę: czy zdążysz dojechać i czy nie ma kolizji. „Powrót ok.” jest liczony od tej godziny. Przy godzinach klienta robota może skończyć się równo z końcem jego czasu.<br>
 • <b>Sama data (bez godziny):</b> Zostaw pole godziny puste – program sam podpowie optymalny czas rozpoczęcia montażu.<br>
-• <b>Klienci sobotni:</b> Wybranie soboty jako daty początkowej sprawdza tę sobotę oraz kolejne wolne soboty w 5-tygodniowym oknie.<br>
+• <b>Ptaszek „Tylko soboty”:</b> Jest w „Znajdź termin” i w „Dodaj zlecenie”, na początku odznaczony. Po zaznaczeniu program proponuje same wolne soboty z 5 tygodni od wpisanej daty. Zapamiętuje się przy zleceniu: na kafelku jest napis „tylko soboty”, a po „Umów” ptaszek jest już zaznaczony. Datę wpisaną ręcznie możesz mieć dowolną.<br>
 • <b>Szukaj innych propozycji (pętli):</b> Przeszukuje 5 tygodni wprzód i proponuje najbardziej opłacalne dni w oparciu o pętle i inne zlecenia w okolicy.<br>
-• <b>Licznik w poczekalni:</b> Pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br>
+• <b>„Dodaj zlecenie”:</b> Przycisk „💡 Podpowiedz termin” liczy terminy tak samo jak „Znajdź termin”.<br>
+• <b>Licznik w poczekalni:</b> W obu oknach pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br>
 • <b>Dojazd płatny przez klienta:</b> Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br>
 • <b>Godziny klienta:</b> Jeśli zlecenie ma wpisane „Klient dostępny od / do”, zaznaczony jest przycisk „Godziny klienta” i te godziny zostają. „Rano” i „Po południu” je zmieniają, a „Cały dzień” czyści.<br>
-• <b>Zmiana danych po szukaniu:</b> Gdy po wyszukaniu propozycji zmienisz np. miejscowość, czas pracy, kwotę lub datę, stara lista znika. Kliknij szukanie jeszcze raz.<br>
+• <b>Zmiana danych po szukaniu:</b> Gdy po wyszukaniu propozycji zmienisz np. miejscowość, czas pracy, kwotę lub datę, stara lista znika, w obu oknach. Kliknij szukanie jeszcze raz.<br>
 • <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też wybrać „Zapisz mimo to”.<br>
 • <b>„Umów” przy anulowanym:</b> Gdy stara data już minęła, okno otwiera się z dzisiejszą datą i bez godziny.<br><br>
 
@@ -113,7 +114,7 @@ function ekranUstawienia(t,w,old){let h='';
 • <b style="color:var(--a)">Niebieski / Szary:</b> Czysty, wolny dzień na osobny wyjazd.<br><br>
 
 <b>⛔ Blokady czasu (sprawy prywatne / lekarz):</b><br>
-• Rezerwują czas w kalendarzu (od–do). Blokada traktuje Cię jakbyś był w domu i dolicza dojazdy przed i po niej.<br>
+• Rezerwują czas w kalendarzu (od–do). Blokada traktuje Cię jakbyś był w domu i dolicza dojazdy przed i po niej. Gdy blokada ma godziny, np. 8:00–16:00, program może zaproponować wieczór, jeśli zdążysz wrócić.<br>
 • W Ustawieniach możesz rozwinąć listę blokad, odznaczyć ptaszkiem te do usunięcia i zatwierdzić.<br>
 • Zabezpieczenie: godzina zakończenia blokady musi być późniejsza niż godzina rozpoczęcia, a „Do dnia” nie może być wcześniej niż „Od dnia”. Puste „Do dnia” oznacza jeden dzień.<br><br>
 

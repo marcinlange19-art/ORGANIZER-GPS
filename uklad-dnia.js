@@ -97,14 +97,12 @@ async function orderDay(s){
    });
    start=ceil5(start);
    const newStart=hm(start);
-   const warn=jobProblem({...job,start:newStart});
-
    groupItems.push({
     job,
     newStart,
     oldStart:job.start,
     travMin:Math.round(travMin),
-    warn
+    warn:''
    });
 
    t=start+h+0.25;
@@ -112,6 +110,11 @@ async function orderDay(s){
 
   proposals.push({city:sortedG[0].city,items:groupItems});
  }
+
+ // ostrzeżenia liczone na nowych godzinach wszystkich zleceń naraz
+ const nowe=new Map(proposals.flatMap(p=>p.items.map(it=>[it.job.id,it.newStart])));
+ const lista=S.jobs.map(x=>nowe.has(x.id)?{...x,start:nowe.get(x.id)}:x);
+ withJobs(lista,()=>proposals.forEach(p=>p.items.forEach(it=>{it.warn=jobProblem(lista.find(x=>x.id===it.job.id))})));
 
  const o=modal(`<h3>🧭 Propozycja kolejności w mieście</h3>
 <small><b>${lab(s)}</b> · optymalna trasa wg Google. Nic się nie zapisze przed zatwierdzeniem:</small>
@@ -371,7 +374,7 @@ async function dayWindow(s,draft){
  rows.sort(byStart);
  const other={};
  for(const x of rows){
-  const get=()=>cands(x.city,+x.h||1,x.id,add(s,1),x.price,{f:x.wf,t:x.wt},x.travPaid,x.ord).slice(0,3);
+  const get=()=>cands(x.city,+x.h||1,x.id,add(s,1),x.price,{f:x.wf,t:x.wt},x.travPaid,x.ord,x.sob).slice(0,3);
   try{await warmPairs(x.city,get())}catch(_){}
   other[x.id]=get();
  }
