@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.62',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.63',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -23,8 +23,9 @@ const ph=t=>{
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 OPEN=iso(new Date());S.pairs=S.pairs||{};S.cfg=S.cfg||{};S.base=S.base||'Bydgoszcz';
 
-// Braki w starszych danych: punkty adresów i stałe kierunki. Pusta lista kierunków zostaje pusta
-function uzupelnij(){S.adr=S.adr||{};if(!Array.isArray(S.kier))S.kier=[{d:3,m:'Świecie'}]}
+// Braki w starszych danych: punkty adresów, stałe kierunki i plan zarobku. Pusta lista kierunków zostaje pusta
+function uzupelnij(){S.adr=S.adr||{};if(!Array.isArray(S.kier))S.kier=[{d:3,m:'Świecie'}];
+ const p=S.plan||{};S.plan={d:+p.d>0?+p.d:1000,m:+p.m>0?+p.m:15000}} // plan: d = dzień, m = miesiąc
 uzupelnij();
 
 
@@ -53,7 +54,8 @@ const pr=(ord,what)=>{const od=S.ords.find(x=>x.n===ord),it=od&&(od.prices||[]).
 const dayRev=(s,ex)=>jobsOf(s,ex).reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);
 const ml=s=>dt(s).toLocaleDateString('pl-PL',{month:'long',year:'numeric'}),mon=s=>add(s,-((dt(s).getDay()+6)%7));
 function wsum(m){let z=0,h=0,d=0;for(let i=0;i<7;i++){const s=add(m,i),js=jobsOf(s);if(js.length){d++;z+=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);h+=load(s).tot}}return`<small>Tydzień: <b>${Math.round(z)} zł</b> · ${fh(h)} · dni z pracą: ${d}${h?' · '+Math.round(z/h)+' zł/h':''}</small>`}
-const pcol=x=>x<500?['#be123c','#fff']:x<1000?['#f59e0b','#1c1100']:x<1500?['#059669','#fff']:['#065f46','#fff'];
+// Kolor kwoty dnia według planu dnia: poniżej połowy, od połowy, od planu, od półtora planu
+const pcol=x=>x<S.plan.d/2?['#be123c','#fff']:x<S.plan.d?['#f59e0b','#1c1100']:x<S.plan.d*1.5?['#059669','#fff']:['#065f46','#fff'];
 function rev(js,L){const m=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);if(!m)return'';const[b,f]=pcol(m);return`<span style="background:${b};color:${f};padding:3px 9px;border-radius:8px;font-weight:800">${Math.round(m)} zł · ${L.tot?Math.round(m/L.tot):0} zł/h</span> `}
 
 function normCity(t){

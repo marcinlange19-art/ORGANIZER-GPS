@@ -42,6 +42,10 @@ function ekranUstawienia(t,w,old){let h='';
 <input id=baza_adr autocomplete=off placeholder="np. Bydgoszcz, Grunwaldzka 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
 ${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, więc czasy liczą się od środka miejscowości. Wpisz ulicę, wybierz adres z listy i zapisz.</small>'}
 <div class=row><button class=p data-a=baza_sv>Zapisz adres firmy</button></div></div>
+<details data-k=plan ${SO.plan?'open':''}><summary>🎯 Plan zarobku (dzień ${zlote(S.plan.d)} zł, miesiąc ${zlote(S.plan.m)} zł)</summary><div style="margin-top:8px"><small>Od planu zależą kółka na Starcie i kolory kwot przy dniach. Plan tygodnia liczy się sam z miesięcznego. Zleceń i kwot to nie zmienia.</small>
+<label for=plan_d style="display:block;margin-top:10px">Plan na dzień (zł)</label><input id=plan_d type=text inputmode=numeric autocomplete=off value="${zlote(S.plan.d)}">
+<label for=plan_m>Plan na miesiąc (zł)</label><input id=plan_m type=text inputmode=numeric autocomplete=off value="${zlote(S.plan.m)}">
+<div class=row><button class=p data-a=plan_sv>Zapisz plan</button></div></div></details>
 ${sekcjaBlokady()}
 <details data-k=kier ${SO.kier?'open':''}><summary>🧭 Stałe kierunki (${kierunki().length})</summary><div style="margin-top:8px"><small>Luźna sugestia: w wybrany dzień program chętniej podpowiada zlecenia w tę stronę. Niczego nie blokuje. Pusta lista wyłącza tę zasadę.</small>
 <div id=kier_l style="margin-top:10px">${kierunki().map(wierszKier).join('')}</div>
@@ -128,9 +132,11 @@ ${sekcjaBlokady()}
 • <b>Przed czym chroni:</b> Przed kimś, kto weźmie Twój telefon i zacznie klikać. Same dane w urządzeniu nie są zaszyfrowane.<br><br>
 
 <b>🎯 Kółka na Starcie:</b><br>
-• Pełne kółko to wykonany plan: 1000 zł na dzień, 15 000 zł na miesiąc. Plan tygodnia to część miesięcznego według dni roboczych.<br>
+• Pełne kółko to wykonany plan. Teraz masz wpisane ${zlote(S.plan.d)} zł na dzień i ${zlote(S.plan.m)} zł na miesiąc. Plan tygodnia to część miesięcznego według dni roboczych.<br>
+• <b>Zmiana planu:</b> Ustawienia, „Plan zarobku”. Wpisz pełne złote i kliknij „Zapisz plan”. Zleceń i kwot to nie rusza. Plan idzie razem z danymi na Dysk i do kopii. Starsza kopia, bez planu, wczytuje się z planem 1000 i 15 000 zł.<br>
 • Jasny kolor to zlecenia wykonane, ciemniejszy to zaplanowane. Kwota w środku to jedno i drugie razem.<br>
-• <b style="color:var(--g)">Zielony:</b> idziesz zgodnie z planem. <b style="color:var(--y)">Żółty:</b> trochę brakuje. <b style="color:var(--r)">Czerwony:</b> brakuje dużo. W tygodniu i miesiącu liczy się to, ile powinno być do dziś.<br><br>
+• <b style="color:var(--g)">Zielony:</b> idziesz zgodnie z planem. <b style="color:var(--y)">Żółty:</b> trochę brakuje. <b style="color:var(--r)">Czerwony:</b> brakuje dużo. W tygodniu i miesiącu liczy się to, ile powinno być do dziś.<br>
+• <b>Kolory kwot przy dniach w kalendarzu</b> idą za planem dnia: czerwona poniżej połowy planu (${zlote(S.plan.d/2)} zł), żółta od połowy, zielona od planu (${zlote(S.plan.d)} zł), ciemnozielona od półtora planu (${zlote(S.plan.d*1.5)} zł).<br><br>
 
 <b>◀ „Wstecz” w telefonie:</b><br>
 • Zamyka otwarte okno, a z innej zakładki wraca na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
@@ -241,6 +247,15 @@ AKCJE.baza_sv=async()=>{
  const nowe=dom()!==dawne,czasy=nowe?czasyOdBazy(stara):null;
  save();render();toast(nowe?'Zapisano. Liczę czasy dojazdu z nowego adresu':'Zapisano adres firmy');
  if(czasy)await czasy;
+};
+
+// Kwota planu z pola: pełne złote, spacje i „zł” nie przeszkadzają. 0 = zły wpis
+const kwotaPlanu=t=>{t=String(t).replace(/\s|zł/gi,'');return/^\d{1,6}$/.test(t)?+t:0};
+AKCJE.plan_sv=async()=>{
+ const d=kwotaPlanu($('#plan_d').value),m=kwotaPlanu($('#plan_m').value);
+ if(!d||!m)return toast('Plan na '+(d?'miesiąc':'dzień')+': wpisz pełne złote, od 1 do 999 999');
+ if(d===S.plan.d&&m===S.plan.m)return toast('Plan bez zmian');
+ S.plan={d,m};save();render();toast('✔ Zapisano plan: dzień '+zlote(d)+' zł, miesiąc '+zlote(m)+' zł');
 };
 
 function ozywKier(w){

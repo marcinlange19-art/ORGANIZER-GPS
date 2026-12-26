@@ -52,7 +52,6 @@ function sumR(a,b){let d=0,p=0;S.jobs.forEach(j=>{if(j.date>=a&&j.date<=b){if(j.
 
 const wdc=(a,b)=>{let n=0;for(let s=a;s<=b;s=add(s,1)){const w=dt(s).getDay();if(w>0&&w<6&&!hol1(s))n++}return n};
 
-const PLAN_DNIA=1000,PLAN_MIESIACA=15000;
 const zlote=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g,'\u00a0');
 
 // Kółko: pełne = plan, jasne = wykonane, ciemniejsze = zaplanowane. „ma” to kwota, która powinna już być, od niej zależy kolor
@@ -61,9 +60,9 @@ function bub(lbl,r,plan,ma,malo){
  return`<div style="text-align:center;flex:1 1 0;min-width:0;max-width:124px"><div style="aspect-ratio:1;border-radius:50%;background:conic-gradient(${col} 0 ${dp}%,${col}77 ${dp}% ${pp}%,#334155 ${pp}% 100%);display:flex;align-items:center;justify-content:center"><div style="width:78%;height:78%;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap"><b style="font-size:18px;line-height:1.2">${zlote(suma)}</b><small style="font-size:11px">z ${zlote(plan)} zł</small></div></div><b>${lbl}</b></div>`}
 
 function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6),
- dniT=Math.max(wdc(w0,w1),1),dniM=Math.max(wdc(m0,m1),1),planT=Math.round(PLAN_MIESIACA*dniT/dniM/10)*10,
+ dniT=Math.max(wdc(w0,w1),1),dniM=Math.max(wdc(m0,m1),1),planT=Math.max(Math.round(S.plan.m*dniT/dniM/10)*10,10),
  opis=(c,n)=>`<span style="white-space:nowrap"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:5px"></i>${n}</span>`;
- return`<div style="display:flex;gap:10px;justify-content:center;margin:10px 0 4px">${bub('Dziś',sumR(t,t),PLAN_DNIA,PLAN_DNIA,.5)}${bub('Tydzień',sumR(w0,w1),planT,planT*Math.min(wdc(w0,t)/dniT,1),.7)}${bub('Miesiąc',sumR(m0,m1),PLAN_MIESIACA,PLAN_MIESIACA*Math.min(wdc(m0,t)/dniM,1),.7)}</div><small style="display:flex;gap:16px;justify-content:center;margin-bottom:10px">${opis('#22c55e','wykonane')}${opis('#22c55e77','zaplanowane')}</small>`}
+ return`<div style="display:flex;gap:10px;justify-content:center;margin:10px 0 4px">${bub('Dziś',sumR(t,t),S.plan.d,S.plan.d,.5)}${bub('Tydzień',sumR(w0,w1),planT,planT*Math.min(wdc(w0,t)/dniT,1),.7)}${bub('Miesiąc',sumR(m0,m1),S.plan.m,S.plan.m*Math.min(wdc(m0,t)/dniM,1),.7)}</div><small style="display:flex;gap:16px;justify-content:center;margin-bottom:10px">${opis('#22c55e','wykonane')}${opis('#22c55e77','zaplanowane')}</small>`}
 
 function returnInfo(s,js,baseName){
  if(!js.length)return'';
