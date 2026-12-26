@@ -122,6 +122,7 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>☁️ Kopia i synchronizacja:</b><br>
 • <b>Dysk Google:</b> Wysyła bazę do prywatnego folderu „Petla”. Pasek na górze przypomina o niewysłanych zmianach.<br>
+• <b>Brak odpowiedzi Google:</b> Program liczy wtedy czas wpisany ręcznie przy miejscowości (gdy go nie ma, tymczasowo 45 min). Zapyta Google ponownie, gdy wróci zasięg.<br>
 • <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google i etatu przed nadpisaniem.<br><br>
 
 <b>⌨️ Skróty klawiszowe (laptop):</b><br>

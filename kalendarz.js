@@ -74,7 +74,7 @@ function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.star
  const baseName=S.base||'Bydgoszcz';
  if(S.cfg.url&&S.cfg.token&&typeof WARMING!=='undefined'&&!WARMING[s]){
   const cs=[...new Set(js.map(j=>j.city))];
-  const unk=cs.some(a=>cs.some(b=>a<b&&!S.pairs[a+'>'+b]&&!S.pairs[b+'>'+a]));
+  const unk=cs.some(a=>cs.some(b=>a<b&&!isRealPair(a,b)));
   if(cs.length>=2&&unk){
    WARMING[s]=true;
    ensureDayPairs(s).finally(()=>{delete WARMING[s]});

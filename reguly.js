@@ -61,7 +61,7 @@ const tv=(a,b)=>{if(!a||!b)return 0;if(a===b)return 10/60;const x=pm(a,b);return
 
 const pk=(a,b)=>[a,b].sort().join('|');
 
-const pe=(a,b)=>S.pairs[a+'>'+b]||S.pairs[b+'>'+a]||S.pairs[pk(a,b)];
+const pe=(a,b)=>[S.pairs[a+'>'+b],S.pairs[b+'>'+a],S.pairs[pk(a,b)]].find(p=>p&&!p.err); // stare wpisy z błędem pomijamy
 
 const pm=(a,b)=>{const p=pe(a,b);return p?p.min:null};
 

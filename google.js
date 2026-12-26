@@ -22,7 +22,7 @@ async function gFetchPair(originCity, destinationCity) {
   }
   const pairKey = originCity + '>' + destinationCity;
   if (isRealPair(originCity, destinationCity)) {
-    return S.pairs[pairKey].min;
+    return pm(originCity, destinationCity);
   }
   try {
     const data = await gcall({
@@ -40,7 +40,6 @@ async function gFetchPair(originCity, destinationCity) {
       return +item.min;
     }
   } catch (_) {}
-  S.pairs[pairKey] = { min: BASE, km: 0, err: true };
   return null;
 }
 
@@ -78,17 +77,9 @@ async function warmPairs(city, list) {
           if (origin === S.base) {
             S.cities[dest] = +item.min;
           }
-        } else {
-          S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
         }
       });
-    } catch (_) {
-      neededPairs[origin].forEach(dest => {
-        if (!S.pairs[origin + '>' + dest]) {
-          S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
-        }
-      });
-    }
+    } catch (_) {}
   }));
   save(false);
 }
@@ -105,7 +96,7 @@ async function ensureDayPairs(dateStr, extraCity) {
   const neededPairs = {};
   cities.forEach(a => {
     cities.forEach(b => {
-      if (a < b && !S.pairs[a + '>' + b] && !S.pairs[b + '>' + a]) {
+      if (a < b && !isRealPair(a, b)) {
         (neededPairs[a] = neededPairs[a] || []).push(b);
       }
     });
@@ -134,20 +125,10 @@ async function ensureDayPairs(dateStr, extraCity) {
               S.cities[origin] = +item.min;
             }
             changed = true;
-          } else {
-            S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
-            changed = true;
           }
         });
       }
-    } catch (_) {
-      neededPairs[origin].forEach(dest => {
-        if (!S.pairs[origin + '>' + dest]) {
-          S.pairs[origin + '>' + dest] = { min: BASE, km: 0, err: true };
-          changed = true;
-        }
-      });
-    }
+    } catch (_) {}
   }));
 
   if (changed) {
