@@ -13,6 +13,9 @@ function placeJobs(s,list){
  return plan;
 }
 
+// Czy między końcem poprzedniej pracy (od) a początkiem roboty (st) jest blokada, na którą wracasz do domu
+const przezDom=(s,od,st)=>S.blocks.some(b=>s>=b.from&&s<=b.to&&b.s&&b.e&&tm(b.e)>od+1e-9&&tm(b.e)<=st+1e-9);
+
 const byStart=(a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99');
 
 function recalcDayHours(s){
@@ -147,12 +150,15 @@ async function orderDayFull(s){
 
  const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e)})).sort((x,y)=>x.s-y.s);
  const lastDone=jobsOf(s).filter(j=>j.status==='Wykonane').sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''))[0];
+ const zZakladu=sh==='morn'||sh==='sat_morn',stoi=j=>isFix(j)&&!!j.start;
+ // Umówione zlecenia zawsze po kolei według godzin, reszta zostaje na swoich miejscach
+ const poKolei=arr=>{const u=arr.filter(stoi).sort(byStart);return arr.map(j=>stoi(j)?u.shift():j)};
  const evalRoute=arr=>{
-  let prev=lastDone?lastDone.city:sl,cur=lastDone?doneEnd(s)+.25:(sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():0),total=0,penalty=0;
+  let prev=lastDone?lastDone.city:sl,cur=lastDone?doneEnd(s)+.25:(sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():0),total=0,penalty=0,popSt=0,ost={k:cur,m:prev};
   const sched=[];
   arr.forEach((j,idx)=>{
    const h=+j.h||1,first=idx===0&&!lastDone;
-   const from=prev,free=cur-.25;let trav=first?bt(j.city,s):tv(prev,j.city),start,warn='',homeMin=0;
+   const from=prev,free=first?cur:cur-.25;let trav=first?bt(j.city,s):tv(prev,j.city),start,warn='',homeMin=0;
    let early=cur+(first&&sh!=='morn'&&sh!=='sat_morn'?0:trav);
    if(first&&sh!=='morn'&&sh!=='sat_morn')early=8;
    if(isFix(j)&&j.start){
@@ -171,15 +177,19 @@ async function orderDayFull(s){
     });
     if(movedByBlock)trav=first?bt(j.city,s):tv(prev,j.city);
    }
-   // blokada między zleceniami: wracasz do domu i wyjeżdżasz z domu jeszcze raz
-   if(!first&&dayBlocks.some(b=>b.s>=free-1e-9&&b.e<=start+1e-9)){homeMin=Math.round(tv(from,S.base)*60);trav=tv(S.base,j.city);prev=S.base}
+   // blokada między zleceniami albo między zakładem a pierwszym zleceniem: wracasz do domu i wyjeżdżasz z domu jeszcze raz
+   if((!first||zZakladu)&&przezDom(s,free,start)){homeMin=Math.round(tv(from,S.base)*60);trav=tv(S.base,j.city);prev=S.base}
    if(j.wt&&start+h>tm(j.wt)+1e-9)warn=warn||'poza godzinami klienta (do '+j.wt+')';
    if(warn)penalty+=10000;
+   if(start<popSt-1e-9)penalty+=10000;
+   popSt=start;
    total+=Math.round(trav*60)+homeMin;
    sched.push({job:j,start:hm(start),prev,trav:Math.round(trav*60),depTime:hm(Math.max(start-trav,0)),isFirst:idx===0,warn,homeMin});
-   cur=start+h+.25;prev=j.city;
+   cur=Math.max(cur,start+h+.25);prev=j.city;
+   if(start+h+.25>=ost.k-1e-9)ost={k:start+h+.25,m:j.city};
   });
-  const back=bb(prev,s),ret=cur+back;total+=Math.round(back*60);
+  const back=bb(ost.m,s),ret=ost.k+back; // powrót od roboty, która kończy się najpóźniej
+  total+=Math.round(back*60);
   const limit=sh==='aft'?etAftArr():sh==='morn'?etMornDep()+6.5:sh==='sat_morn'?etSatDep()+5:19.5;
   if(ret>limit+1e-9)penalty+=1000+1000*(ret-limit);
   return{sched,totalTravMin:total,penalty,late:ret>limit+1e-9,retTime:hm(ret),score:total+penalty+ret};
@@ -189,7 +199,7 @@ async function orderDayFull(s){
   let best=null;
   if(arr.length<=5){
    const perm=(a,m=[])=>{
-    if(!a.length){const r=evalRoute(m);if(!best||r.score<best.res.score)best={list:m,res:r};return}
+    if(!a.length){if(poKolei(m).some((j,i)=>j!==m[i]))return;const r=evalRoute(m);if(!best||r.score<best.res.score)best={list:m,res:r};return}
     for(let i=0;i<a.length;i++){const c=a.slice(),n=c.splice(i,1);perm(c,m.concat(n))}
    };
    perm(arr);
@@ -204,15 +214,17 @@ async function orderDayFull(s){
     });
     const next=remaining.shift();greedy.push(next);currentCity=next.city;
    }
+   greedy=poKolei(greedy);
    best={list:greedy,res:evalRoute(greedy)};
    let curArr=greedy.slice(),improved=true;
    for(let step=0;step<25&&improved;step++){
     improved=false;
     for(let i=0;i<curArr.length-1;i++){
      for(let k=i+1;k<curArr.length;k++){
-      const newArr=curArr.slice();
+      let newArr=curArr.slice();
       const sub=newArr.slice(i,k+1).reverse();
       newArr.splice(i,sub.length,...sub);
+      newArr=poKolei(newArr);
       const r=evalRoute(newArr);
       if(r.score<best.res.score){best={list:newArr,res:r};curArr=newArr;improved=true}
      }
@@ -240,12 +252,12 @@ async function orderDayFull(s){
 
  const redraw=()=>{
   currentRes=evalRoute(currentList);
-  const box=o.querySelector('#sched_box');
+  const box=o.querySelector('#sched_box'),styk=i=>i<0||i+1>=currentList.length||(stoi(currentList[i])&&stoi(currentList[i+1])); // tej pary nie zamieniamy
   box.innerHTML=currentRes.sched.map((it,idx)=>`
    <div style="background:#0b1220;border-left:4px solid ${it.warn?'var(--r)':'var(--a)'};border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px">
     <div style="display:flex;flex-direction:column;gap:3px">
-     <button type=button data-mv="up" data-idx="${idx}" ${idx===0?'disabled style="opacity:0.3;padding:4px 6px;min-height:auto"':'style="padding:4px 6px;min-height:auto"'}>▲</button>
-     <button type=button data-mv="down" data-idx="${idx}" ${idx===currentList.length-1?'disabled style="opacity:0.3;padding:4px 6px;min-height:auto"':'style="padding:4px 6px;min-height:auto"'}>▼</button>
+     <button type=button data-mv="up" data-idx="${idx}" ${styk(idx-1)?'disabled style="opacity:0.3;padding:4px 6px;min-height:auto"':'style="padding:4px 6px;min-height:auto"'}>▲</button>
+     <button type=button data-mv="down" data-idx="${idx}" ${styk(idx)?'disabled style="opacity:0.3;padding:4px 6px;min-height:auto"':'style="padding:4px 6px;min-height:auto"'}>▼</button>
     </div>
     <div style="flex:1">
      ${it.isFirst?`<div style="font-size:12px;color:var(--y);font-weight:700;margin-bottom:3px">🚗 Musisz wyjechać z: ${esc(it.prev)} o ${it.depTime} (dojazd ${it.trav} min)</div>`:''}

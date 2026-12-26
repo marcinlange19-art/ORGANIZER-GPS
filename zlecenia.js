@@ -30,8 +30,10 @@ function card(j){const i=` data-i="${j.id}"`,p=j.status==='Zaplanowane',isCanc=j
   const all=jobsOf(j.date),next=all.filter(x=>x.status==='Zaplanowane').sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'))[0];
   if(next&&next.id===j.id){
    const done=all.filter(x=>x.status==='Wykonane').sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''))[0];
-   const from=done?done.city:startLoc(j.date);
-   const mins=Math.round((done?tv(from,j.city):bt(j.city,j.date))*60),buf=Math.round(TB*60);
+   const sh=getShift(j.date),skad=done?done.city:startLoc(j.date);
+   const wolny=done?doneEnd(j.date):sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():null; // od kiedy możesz jechać do domu
+   const dom=wolny!==null&&przezDom(j.date,wolny,tm(j.start)),from=dom?S.base:skad;
+   const mins=Math.round((done||dom?tv(from,j.city):bt(j.city,j.date))*60),buf=Math.round(TB*60);
    const est=from!==j.city&&!isRealPair(from,j.city);
    depInfo=`<div style="background:var(--y);color:#1c1100;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:800">🚗 Musisz wyjechać o ${hm(Math.max(tm(j.start)-mins/60,0))}<br><span style="font-weight:600;font-size:13px">z: ${esc(from)} · ${from===j.city?'na miejscu, '+mins+' min zapasu':'dojazd '+(mins-buf)+' min + '+buf+' min zapasu'}${est?' (czas szacowany)':''}</span></div>`;
   }
