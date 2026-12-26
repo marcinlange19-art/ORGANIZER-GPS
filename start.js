@@ -15,6 +15,10 @@ function propHtml(l,city,lbl){
    <div class=row style="margin-top:8px"><button class=p data-s="${c.s}">${lbl}</button></div>
   </div>`}).join('')}
 
+// czy zlecenie zajmuje miejsce w dniu (anulowane i nieumówione nie zajmują)
+const wGrafiku=j=>!!j.date&&(j.status==='Zaplanowane'||j.status==='Wykonane');
+const koniecOd=h=>hm(Math.min(Math.max(h,0),23+59/60));
+
 function jobForm(j){j=j||{};
  let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
  const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
@@ -28,6 +32,7 @@ ${ordIn(j)}
 <label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
 <label>Termin (puste = do umówienia)</label><input id=date type=date value="${j.date||''}">
 <label>Godzina rozpoczęcia (puste = podpowiem)</label><input id=start type=time value="${j.start||''}">
+${j.id?`<div id=end_wrap style="${j.status==='Wykonane'?'':'display:none'}"><label>Godzina zakończenia</label><input id=end type=time value="${j.end||''}"></div>`:''}
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.fix===false?'':'checked'} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
 <div class=row><button id=sug>💡 Podpowiedz termin</button><span id=mk></span></div>
 <div id=sres></div>
@@ -69,6 +74,20 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
  else if(mi&&mi.isLoop){m.innerHTML='<b style="color:var(--g)">● korzystna pętla</b>'}
  else{m.innerHTML='<b style="color:var(--a)">● termin wolny</b>'}};
  ['date','start','where','h','price'].forEach(id=>o.querySelector('#'+id).addEventListener('change',mark));mark();
+ // wykonane: po zmianie startu lub czasu pracy koniec przesuwa się sam
+ let byl={start:j.start||'',h:+j.h||1};
+ const syncEnd=()=>{
+  const e=o.querySelector('#end'),st=o.querySelector('#st');if(!e||!st)return;
+  const wyk=st.value==='Wykonane',start=v(o,'start'),h=ph(v(o,'h'))||byl.h;
+  o.querySelector('#end_wrap').style.display=wyk?'':'none';
+  if(wyk&&start){
+   if(!e.value){if(j.status!=='Wykonane'||start!==byl.start||h!==byl.h)e.value=koniecOd(tm(start)+h)}
+   else if(h!==byl.h||!byl.start)e.value=koniecOd(tm(start)+h);
+   else if(start!==byl.start)e.value=koniecOd(tm(e.value)+tm(start)-tm(byl.start));
+  }
+  byl={start,h};
+ };
+ ['start','h','st'].forEach(id=>o.querySelector('#'+id)?.addEventListener('change',syncEnd));
  
  o.querySelector('#sug').onclick=async()=>{
   const c=getCity(),workH=ph(v(o,'h')),pc=+v(o,'price')||0,tp=o.querySelector('#trav_paid').checked,ord=v(o,'ord');
@@ -79,8 +98,8 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   try{await warmPairs(c,baseList)}catch(_){}
   const l=cands(c,workH,j.id,v(o,'date'),pc,{f:v(o,'wf'),t:v(o,'wt')},tp,ord);
   r.innerHTML=l.length?propHtml(l,c,'Wybierz'):'<p>Brak wolnych terminów w najbliższych 5 tygodniach.</p>';
-  r.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{o.querySelector('#date').value=b.dataset.s;o.querySelector('#start').value=b.closest('.pc').querySelector('input').value;r.innerHTML='';mark()})};
- if(j.id)o.querySelector('#del').onclick=async()=>{if(await askC('Usunąć to zlecenie na stałe?','Tak, usuń')){const oldD=j.date;stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==j.id);save();o.close();render();if(oldD)await checkDayRecalc(oldD)}};
+  r.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{o.querySelector('#date').value=b.dataset.s;o.querySelector('#start').value=b.closest('.pc').querySelector('input').value;r.innerHTML='';syncEnd();mark()})};
+ if(j.id)o.querySelector('#del').onclick=async()=>{if(await askC('Usunąć to zlecenie na stałe?','Tak, usuń')){const oldD=j.date;stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==j.id);save();o.close();render();if(wGrafiku(j))await checkDayRecalc(oldD)}};
  
  let savingNow=false;
  const sv=async(again)=>{
@@ -94,6 +113,8 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   if(!v(o,'ord')||!finalCity){toast('Wpisz zleceniodawcę i miejscowość/adres');unlock();return}
   const workH=ph(v(o,'h'));
   if(!workH){toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');unlock();return}
+  if(j.id&&v(o,'st')==='Wykonane'&&!v(o,'date')){toast('Wykonane zlecenie musi mieć datę. Wpisz ją w polu „Termin”.');unlock();return}
+  syncEnd();
 
   const travPaid=o.querySelector('#trav_paid').checked;
   const n={...j,ord:ordName(v(o,'ord')),city:finalCity,addr:finalAddr||'',postal:curGeo.postal||kodZ(rawWhere),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:+v(o,'price')||0,travPaid,trav:travPaid?+v(o,'trav')||0:0,dev:v(o,'dev'),start:v(o,'start'),fix:o.querySelector('#fix').checked,qty:+v(o,'qty')||1,date:v(o,'date'),note:v(o,'note'),person:v(o,'person'),phone:v(o,'phone'),person2:v(o,'person2'),phone2:v(o,'phone2'),wf:v(o,'wf'),wt:v(o,'wt')};
@@ -110,6 +131,7 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   if(wasCanc&&n.date&&(!stEl||dateChangedFromCanc))curSt='Zaplanowane';
   if(!n.date&&curSt==='Zaplanowane')curSt='Do umówienia';
   n.status=curSt;
+  if(n.status==='Wykonane'){if(v(o,'end'))n.end=v(o,'end');else delete n.end}else delete n.end;
 
   if(n.date){await ensureDayPairs(n.date, n.city)}
 
@@ -125,22 +147,25 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   
   if((!j.id||j.date!==n.date||j.start!==n.start||j.h!==n.h||j.city!==n.city||wasCanc)&&!await planForSave(n)){unlock();return}
 
-  const oldDate=j.date;
+  const oldDate=j.date,bylWGrafiku=wGrafiku(j);
   addOrd(n.ord);addCity(n.city);stk(j.id?j:null,n);
   if(n.id)S.jobs=S.jobs.map(x=>x.id===n.id?n:x);else{n.id='j'+Date.now();n.created=iso(new Date());S.jobs.push(n)}
   save();o.close();render();
-  if(oldDate&&oldDate!==n.date)await checkDayRecalc(oldDate);
+  if(bylWGrafiku&&(oldDate!==n.date||!wGrafiku(n)))await checkDayRecalc(oldDate);
   if(again){jobForm({ord:n.ord});toast('Zapisano – dodaj następne')}};
  
  o.querySelector('#ok').onclick=()=>sv();if(o.querySelector('#ok2'))o.querySelector('#ok2').onclick=()=>sv(true);
 }
 
-function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
+function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,wantNr=0,zapisuje=false;
  let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
  const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
  const isTravPaid=(j.trav>0||j.travPaid)&&(!!j.id||!isSolid(j.ord));
- const initDate=j.date||iso(new Date());
- const initTime=j.start||'';
+ // anulowane ze starą datą otwiera się z dzisiejszą i bez godziny
+ const dzis=iso(new Date()),stare=!!(j.status&&j.status[0]==='A'&&j.date&&j.date<dzis);
+ const initDate=stare?dzis:j.date||dzis;
+ const initTime=stare?'':j.start||'';
+ const godzKl=[j.wf&&(j.wt?j.wf:'od '+j.wf),j.wt&&(j.wf?j.wt:'do '+j.wt)].filter(Boolean).join('–');
  const o=modal(`<h3>📞 Znajdź termin</h3>${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
 <input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
@@ -154,9 +179,10 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
 <label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
 <label>Pora klienta (szybki wybór)</label>
 <div class=row style="margin:0 0 10px">
+  ${godzKl?`<button type=button id=b_own class=p style="padding:9px 12px;font-size:14px;border:1px solid #475569">🔒 Godziny klienta ${esc(godzKl)}</button>`:''}
   <button type=button id=b_morn style="padding:9px 12px;font-size:14px;border:1px solid #475569">☀️ Rano</button>
   <button type=button id=b_aft style="padding:9px 12px;font-size:14px;border:1px solid #475569">🌙 Po południu</button>
-  <button type=button id=b_all class=p style="padding:9px 12px;font-size:14px;border:1px solid #475569">📅 Cały dzień</button>
+  <button type=button id=b_all${godzKl?'':' class=p'} style="padding:9px 12px;font-size:14px;border:1px solid #475569">📅 Cały dzień</button>
 </div>
 <label>Klient proponuje datę i godzinę (godzina opcjonalna)</label>
 <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
@@ -179,24 +205,34 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
   checkWant(true);
  });
  
- const bm=o.querySelector('#b_morn'),ba=o.querySelector('#b_aft'),ball=o.querySelector('#b_all');
+ const bm=o.querySelector('#b_morn'),ba=o.querySelector('#b_aft'),ball=o.querySelector('#b_all'),bo=o.querySelector('#b_own');
  const setPref=p=>{
   w2pref=p;
   bm.classList.toggle('p',p==='morn');
   ba.classList.toggle('p',p==='aft');
   ball.classList.toggle('p',p===null);
+  if(bo)bo.classList.toggle('p',p==='own');
   checkWant();
  };
- bm.onclick=()=>setPref(w2pref==='morn'?null:'morn');
- ba.onclick=()=>setPref(w2pref==='aft'?null:'aft');
+ const bazaPref=w2pref;
+ bm.onclick=()=>setPref(w2pref==='morn'?bazaPref:'morn');
+ ba.onclick=()=>setPref(w2pref==='aft'?bazaPref:'aft');
+ if(bo)bo.onclick=()=>setPref('own');
  ball.onclick=()=>setPref(null);
 
  const getC=()=>{let city=normCity(curGeo.city);if(!city){const sp=splitCity(v(o,'where'));if(sp)city=normCity(sp.city);else if(v(o,'where').includes(','))city=normCity(v(o,'where').split(',')[0].trim());else city=normCity(v(o,'where'))}return city};
- const getW2=()=>w2pref==='morn'?{f:'',t:'12:00'}:w2pref==='aft'?{f:'14:00',t:''}:{f:j.wf||'',t:j.wt||''};
+ const getW2=()=>w2pref==='morn'?{f:'',t:'12:00'}:w2pref==='aft'?{f:'14:00',t:''}:w2pref==='own'?{f:j.wf||'',t:j.wt||''}:{f:'',t:''};
  const getTravVal=tp=>tp?(+v(o,'trav')||0):0;
+ // jeden zapis naraz: drugie szybkie stuknięcie nic nie robi, po zapisie zostaje zamknięte
+ const razem=f=>async()=>{if(zapisuje)return;zapisuje=true;let ok=false;try{ok=await f()}finally{if(!ok)zapisuje=false}};
+ // propozycje są ważne tylko dla danych, z których je policzono
+ let szukNr=0,kluczListy='';
+ const klucz=()=>JSON.stringify([getOrd(),v(o,'where'),curGeo.city,curGeo.lat,ph(v(o,'h')),+v(o,'price')||0,o.querySelector('#trav_paid').checked,w2pref,v(o,'want')]);
+ const sprawdzListe=()=>{if(!kluczListy||kluczListy===klucz())return true;kluczListy='';szukNr++;o.querySelector('#res').innerHTML='<p>Zmieniłeś dane, szukaj jeszcze raz.</p>';return false};
 
  // pisze=true: nazwa jeszcze niedokończona, więc bez pytania Google o czasy
  const checkWant=async pisze=>{
+  sprawdzListe();
   const moje=++wantNr;
   const s=v(o,'want');if(!s){o.querySelector('#want_res').innerHTML='';return}
   const city=getC(),ord=getOrd();
@@ -206,7 +242,7 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
   }
   if(pisze!==true)await ensureDayPairs(s, city);
   if(moje!==wantNr)return;
-  const h=ph(v(o,'h'))||1,pc=+v(o,'price')||(j.price||0),w2=getW2(),travPaid=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid);
+  const h=ph(v(o,'h'))||1,pc=+v(o,'price')||0,w2=getW2(),travPaid=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid);
   
   const userTime=v(o,'want_time');
   const cf=conflict(s,city,h,j.id,pc,userTime||null,w2);
@@ -245,11 +281,15 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
   const wr=o.querySelector('#want_res');
   // ta sama karta zostaje na miejscu, inaczej stuknięcie w „Zapisz” trafia w próżnię
   if(wr._karta!==html||!wr.querySelector('#w_save')){wr.innerHTML=html;wr._karta=html}
-  wr.querySelector('#w_save').onclick=async()=>{
+  wr.querySelector('#w_save').onclick=razem(async()=>{
+   // karta mogła zostać narysowana przed ostatnią zmianą, więc dane bierzemy prosto z pól
+   if(v(o,'want')!==s||getC()!==city||getOrd()!==ord){toast('Dane się zmieniły. Sprawdź termin i zapisz jeszcze raz.');await checkWant();return}
+   const pc=+v(o,'price')||0,w2=getW2(),travPaid=o.querySelector('#trav_paid').checked;
    let st=wr.querySelector('#w_start').value;
    if(!ord||!city)return toast('Wpisz zleceniodawcę i miejscowość/adres');
    const workH=ph(v(o,'h'));
    if(!workH)return toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');
+   if(s<iso(new Date())&&!await askC('Popraw datę, wpisana jest wstecz: '+fmtDatePl(s)+'.\nZapisać mimo to?','Zapisz mimo to','Popraw datę'))return;
    if(!st)st=startOf(s,j.id,city,workH,pc,w2)||'08:00';
    const rawWhere=v(o,'where');let addr=curGeo.addr;
    if(!curGeo.city){const sp=splitCity(rawWhere);if(sp)addr=addr||sp.addr}
@@ -257,12 +297,13 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
    const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||kodZ(rawWhere),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:pc,travPaid,trav:getTravVal(travPaid),date:s,start:st,fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
    await ensureDayPairs(n.date, n.city);
    if(!await planForSave(n))return;
-   const oldDate=j.date;
+   const oldDate=j.date,bylWGrafiku=wGrafiku(j);
    addOrd(ord);addCity(city);
    if(n.id)S.jobs=S.jobs.map(x=>x.id===n.id?n:x);else{n.id='j'+Date.now();n.created=iso(new Date());S.jobs.push(n)}
    save();o.close();render();toast('Zapisano w grafiku: '+lab(n.date)+' '+n.start);
-   if(oldDate&&oldDate!==n.date)await checkDayRecalc(oldDate);
-  };
+   if(bylWGrafiku&&oldDate!==n.date)await checkDayRecalc(oldDate);
+   return true;
+  });
  };
 
  const debouncedCheckWant=()=>{clearTimeout(wantTimer);wantTimer=setTimeout(checkWant,300)};
@@ -274,6 +315,7 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
  o.querySelector('#where').addEventListener('change',checkWant);
  o.querySelector('#h').addEventListener('change',checkWant);
  o.querySelector('#price').addEventListener('change',checkWant);
+ ['h','price','want'].forEach(id=>o.querySelector('#'+id).addEventListener('input',sprawdzListe));
  o.querySelector('#trav_paid').onchange=()=>{syncTravWrap();checkWant()};
  syncTravWrap();
  checkWant();
@@ -287,22 +329,26 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
   if(!h)return toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');
   const w2=getW2();
   const travPaid=o.querySelector('#trav_paid').checked;
-  const pc=+v(o,'price')||(j.price||0),root=o.querySelector('#res');root.innerHTML='<small>Szukam najlepszych terminów…</small>';
+  const pc=+v(o,'price')||0,root=o.querySelector('#res');root.innerHTML='<small>Szukam najlepszych terminów…</small>';
+  const moje=++szukNr;kluczListy=klucz();
   const draft=cands(city,h,j.id,v(o,'want'),pc,w2,travPaid,ord);
   try{await warmPairs(city,draft)}catch(_){}
+  if(!sprawdzListe()||moje!==szukNr)return;
   const l=cands(city,h,j.id,v(o,'want'),pc,w2,travPaid,ord),wn=S.jobs.filter(x=>x.status==='Do umówienia'&&x.id!==j.id&&(x.city===city||loopR([x.city],city,'')<=.6)).length;
   root.innerHTML=(wn?'<p>💡 W „Do umówienia” czeka jeszcze '+wn+' zleceń w tym kierunku – warto umówić razem.</p>':'')+(l.length?propHtml(l,city,'Zapisz w grafiku')+'<small>Zielony: to samo miasto / dobra pętla · Żółty: czas na styk / dłuższy dzień · Szary: wolny dzień. Godzinę możesz zmienić.</small>':'<p>Brak wolnych terminów w najbliższych 5 tygodniach.</p>');
-  root.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{
+  root.querySelectorAll('[data-s]').forEach(b=>b.onclick=razem(async()=>{
+   if(!sprawdzListe())return;
    const c=l.find(x=>x.s===b.dataset.s),st=b.closest('.pc').querySelector('input').value||c.start;
    const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||kodZ(rawWhere),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h,price:pc,travPaid,trav:getTravVal(travPaid),date:c.s,start:st,fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
    await ensureDayPairs(n.date, n.city);
    if(!await planForSave(n))return;
-   const oldDate=j.date;
+   const oldDate=j.date,bylWGrafiku=wGrafiku(j);
    addOrd(ord);addCity(city);
    if(n.id)S.jobs=S.jobs.map(x=>x.id===n.id?n:x);else{n.id='j'+Date.now();n.created=iso(new Date());S.jobs.push(n)}
    save();o.close();render();toast('Zapisano: '+lab(n.date)+' '+n.start);
-   if(oldDate&&oldDate!==n.date)await checkDayRecalc(oldDate);
-  });
+   if(bylWGrafiku&&oldDate!==n.date)await checkDayRecalc(oldDate);
+   return true;
+  }));
  };
 }
 

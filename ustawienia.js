@@ -80,7 +80,11 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>Klienci sobotni:</b> Wybranie soboty jako daty początkowej sprawdza tę sobotę oraz kolejne wolne soboty w 5-tygodniowym oknie.<br>
 • <b>Szukaj innych propozycji (pętli):</b> Przeszukuje 5 tygodni wprzód i proponuje najbardziej opłacalne dni w oparciu o pętle i inne zlecenia w okolicy.<br>
 • <b>Licznik w poczekalni:</b> Pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br>
-• <b>Dojazd płatny przez klienta:</b> Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br><br>
+• <b>Dojazd płatny przez klienta:</b> Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br>
+• <b>Godziny klienta:</b> Jeśli zlecenie ma wpisane „Klient dostępny od / do”, zaznaczony jest przycisk „Godziny klienta” i te godziny zostają. „Rano” i „Po południu” je zmieniają, a „Cały dzień” czyści.<br>
+• <b>Zmiana danych po szukaniu:</b> Gdy po wyszukaniu propozycji zmienisz np. miejscowość, czas pracy, kwotę lub datę, stara lista znika. Kliknij szukanie jeszcze raz.<br>
+• <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też wybrać „Zapisz mimo to”.<br>
+• <b>„Umów” przy anulowanym:</b> Gdy stara data już minęła, okno otwiera się z dzisiejszą datą i bez godziny.<br><br>
 
 <b>🏭 Praca na etacie / Dwie zmiany:</b><br>
 • <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu (np. Brzoza) → montaż u klienta → zjazd do Bydgoszczy.<br>
@@ -98,7 +102,7 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>SOLID:</b> Promowane łączenie w pętlę bez pustych km. Osobny wyjazd sugerowany od 400 zł (do 50 km) lub 500 zł (> 50 km).<br>
 • <b>⚡ Ułóż godziny dnia:</b> Układa trasę całego dnia w pętlę, pozwala ręcznie przestawiać zlecenia strzałkami ⬆️/⬇️, pilnuje godzin klienta i blokad. Zapis dopiero po kliknięciu „Zatwierdź”. Blokada między zleceniami oznacza powrót do domu i ponowny wyjazd, a oba przejazdy liczą się do łącznej jazdy. Tak samo jest z blokadą po I zmianie: zakład → dom → klient. Umówione zlecenia stoją zawsze po kolei według godzin, strzałki przesuwają tylko nieumówione. Pierwsze zlecenie może być umówione przed 8:00.<br>
 • <b>🧭 Ułóż kolejność w mieście:</b> Układa najkrótszą trasę między adresami w jednym mieście. Pokazuje podgląd ze zmianami i ostrzeżeniami przed zatwierdzeniem.<br>
-• <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę.<br>
+• <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę. Pyta też po zmianie statusu na „Anulowane” w edycji. Nie pyta przy zleceniach, które już wcześniej były anulowane.<br>
 • <b>🔒 Godzina umówiona:</b> Zabezpiecza godzinę przed automatycznym przesunięciem przez algorytm.<br>
 • <b>Żółty kafelek „Musisz wyjechać o…”:</b> Precyzyjnie wylicza godzinę wyjazdu z bazy lub od poprzedniego klienta z bezpiecznym zapasem. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu.<br>
 • <b>Powrót do bazy w kalendarzu:</b> W rozwiniętym dniu ze zleceniami pod listą wyświetla się przypomnienie o powrocie do bazy.<br><br>
@@ -120,6 +124,8 @@ function ekranUstawienia(t,w,old){let h='';
 <b>📋 Zlecenia – filtry, wyszukiwanie i zmiany hurtem:</b><br>
 • Wyszukiwarka na bieżąco filtruje listę po kontrahencie, mieście, ulicy, telefonie czy uwagach.<br>
 • Ukrycie zleceń przez wyszukiwarkę automatycznie usuwa je z zaznaczonych – nigdy przypadkowo nie usuniesz ani nie zmienisz niewidocznych zleceń.<br>
+• Gdy nic nie pasuje, zobaczysz napis „Nic nie pasuje do wyszukiwania”. Przycisk „Pokaż wszystkie” czyści wyszukiwanie i filtry.<br>
+• <b>Wykonane zlecenie:</b> musi mieć datę, inaczej program go nie zapisze. W „Edytuj” ma pole „Godzina zakończenia”. Po zmianie startu lub czasu pracy przesuwa się ono samo i możesz je poprawić.<br>
 • „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem.<br>
 • <b>Przywracanie anulowanych:</b> Przy anulowanych zleceniach dostępny jest przycisk „Umów”, a po zapisaniu nowego terminu status wraca na „Zaplanowane”. Zwykłe „Zapisz” (np. po dopisaniu notatki) zostawia zlecenie anulowane. Po odznaczeniu „Klient płaci za dojazd” i zapisaniu kwota dojazdu jest usuwana. „Przesuń” i „Umów” zachowują zapisaną kwotę dojazdu, także u SOLID. Na liście blokad w Ustawieniach widać dzień i godziny. Na kafelkach widoczna jest data i dzień tygodnia.<br><br>
 

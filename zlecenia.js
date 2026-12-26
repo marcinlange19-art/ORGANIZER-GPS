@@ -16,6 +16,7 @@ function fmtDatePl(d){
 function jobsList(){const t=iso(new Date()),q=JQ||filtrOn(),L=pasujace(),dn=(a,b)=>(a.date||'').localeCompare(b.date||'');
  const age=j=>{if(!(j.created&&j.status==='Do umówienia'))return'';const n=Math.round((dt(t)-dt(j.created))/864e5);return`<small style="color:${n>14?'var(--y)':'var(--m)'}">⏱ czeka od ${n} dni</small>`};
  const G=[['wait','⏳ Do umówienia',L.filter(j=>j.status==='Do umówienia').sort((a,b)=>(a.created||'').localeCompare(b.created||'')),1],['appr','❓ Do zatwierdzenia',L.filter(j=>j.status==='Zaplanowane'&&j.date<t).sort(dn),1],['plan','📅 Zaplanowane',L.filter(j=>j.status==='Zaplanowane'&&j.date>=t).sort(dn),0],['done','✅ Wykonane',L.filter(j=>j.status==='Wykonane').sort((a,b)=>dn(b,a)),0],['canc','✖ Anulowane',L.filter(j=>j.status[0]==='A').sort(dn),0]];
+ if(q&&!L.length)return`<div class=card><b>Nic nie pasuje do wyszukiwania</b><br><small>${S.jobs.length?'Twoje zlecenia są całe ('+S.jobs.length+'), tylko ukryte.':'Nie masz jeszcze żadnych zleceń.'}</small><div class=row><button class=p data-a=jall>Pokaż wszystkie</button></div></div>`;
  return G.map(([k,tt,l,def])=>{const sh=k==='done'&&!q?l.slice(0,40):l;return`<details data-k="g_${k}" ${(q?l.length>0:(SO['g_'+k]===undefined?def&&l.length:SO['g_'+k]))?'open':''}><summary>${tt} (${l.length})</summary>${sh.map(j=>ptaszek(j)+age(j)+card(j)).join('')||'<small>brak</small>'}${sh.length<l.length?'<small>Pokazuję 40 najnowszych – resztę znajdziesz wyszukiwarką.</small>':''}</details>`}).join('')}
 
 function card(j){const i=` data-i="${j.id}"`,p=j.status==='Zaplanowane',isCanc=j.status[0]==='A';
@@ -63,6 +64,7 @@ function ekranZlecenia(t,w,old){
 }
 const wybrane=()=>{const pass=new Set(pasujace().map(j=>j.id));return S.jobs.filter(j=>ZAZN.has(j.id)&&pass.has(j.id))};
 AKCJE.fclr=async()=>{Object.keys(FILTR).forEach(k=>FILTR[k]='');ZAZN.clear();render()};
+AKCJE.jall=async()=>{clearTimeout(jqTimer);JQ='';await AKCJE.fclr()};
 AKCJE.ztryb=async()=>{TRYB=!TRYB;ZAZN.clear();render()};
 AKCJE.zall=async()=>{pasujace().forEach(j=>ZAZN.add(j.id));render()};
 AKCJE.zdel=async()=>{
@@ -94,6 +96,8 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
  o.querySelector('#a_cen').onclick=()=>{let n=0;rows.forEach((r,k)=>{const c=pr(extra[k].ord||list[k].ord,list[k].what);if(c){el(r,'price').value=c.p;n++}});toast('Ceny z cennika: '+n+' z '+rows.length+' (nazwa usługi musi być taka sama)')};
  o.querySelector('#zok').onclick=()=>{
   const dates=[];
+  const bez=rows.map((r,k)=>el(r,'status').value==='Wykonane'&&!el(r,'date').value?(extra[k].ord||list[k].ord)+' · '+list[k].city:'').filter(Boolean);
+  if(bez.length)return toast('Wykonane zlecenie musi mieć datę. Wpisz ją przy: '+bez.slice(0,3).join(', ')+(bez.length>3?' i '+(bez.length-3)+' innych':''));
   rows.forEach((r,k)=>{
    const j=list[k],prev={...j};
    let date=el(r,'date').value,start=el(r,'start').value,status=el(r,'status').value;
@@ -102,6 +106,8 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
    if(status==='Do umówienia'){date='';start='';delete j.fix;if(prev.status!==status)j.created=iso(new Date())}
    if(status==='Zaplanowane'&&!date)status='Do umówienia';
    Object.assign(j,extra[k],{date,start,status,price});
+   if(status!=='Wykonane')delete j.end;
+   else if(j.end&&start&&prev.start&&start!==prev.start)j.end=koniecOd(tm(j.end)+tm(start)-tm(prev.start));
    if(status==='Zaplanowane'&&!j.start)j.start=startOf(date,j.id,j.city,j.h,j.price,{f:j.wf,t:j.wt});
    if(status!==prev.status||j.dev!==prev.dev||j.ord!==prev.ord)stk(prev,j);
    if(status==='Zaplanowane'&&(date!==prev.date||j.start!==prev.start||status!==prev.status))dates.push(date);
