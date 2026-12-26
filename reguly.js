@@ -4,6 +4,7 @@ function getShift(s){
  if(S.etat.days&&S.etat.days[s]){const ov=S.etat.days[s];return ov==='off'?null:ov}
  if(S.etat.mode==='manual')return null;
  const w=dt(s).getDay();if(w===0||w===6||hol1(s))return null;
+ if(s<(S.etat.cycleStart||'2025-01-06'))return null; // przed datą startu etatu nie ma
  const refM=mon(S.etat.cycleStart||'2025-01-06'),curM=mon(s);
  const diffW=Math.round((dt(curM)-dt(refM))/(7*864e5));
  const isAlt=((diffW%2)+2)%2===1,baseType=S.etat.cycleType||'morn';

@@ -58,9 +58,9 @@ function ekranUstawienia(t,w,old){let h='';
  <label>Godzina zjazdu pod fabrykę przed II zmianą (na bramę)</label>
  <input id=et_arr type=time value="${esc((S.etat&&S.etat.targetArrival)||'13:45')}">
  <div id=et_cycle_wrap style="${(S.etat&&S.etat.mode)==='manual'?'display:none':''}">
-  <label>Cykl zmian – data poniedziałku odniesienia</label>
+  <label>Etat zaczyna się od (poniedziałek, od którego liczą się zmiany)</label>
   <input id=et_cstart type=date value="${esc((S.etat&&S.etat.cycleStart)||'2025-01-06')}">
-  <label>W tym tygodniu odniesienia mam zmianę</label>
+  <label>W tym pierwszym tygodniu mam zmianę</label>
   <select id=et_ctype>
    <option value="morn" ${(S.etat&&S.etat.cycleType)==='morn'?'selected':''}>☀️ I zmiana (rano 6:00–14:00 · montaż po wyjeździe)</option>
    <option value="aft" ${(S.etat&&S.etat.cycleType)==='aft'?'selected':''}>🌙 II zmiana (popołudnie 14:00–22:00 · montaż rano)</option>
@@ -86,6 +86,7 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu (np. Brzoza) → montaż u klienta → zjazd do Bydgoszczy.<br>
 • <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z Bydgoszczy. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45).<br>
 • <b>Pracująca sobota na etacie:</b> Start montaży po godzinie wyjazdu z fabryki (domyślnie 14:00).<br>
+• <b>Od kiedy działa etat:</b> W cyklu tygodniowym etat działa od wpisanej daty. Wcześniejsze dni są bez etatu i zostają bez zmian, chyba że sam klikniesz zmianę w kalendarzu.<br>
 • <b>Święta ustawowe w tygodniu:</b> Program wie, że fabryka ma wolne – nie planuje wtedy I ani II zmiany.<br>
 • <b>Szybka zmiana w kalendarzu:</b> Kliknij plakietkę zmiany w nagłówku dnia, aby błyskawicznie ustawić urlop, wolne lub zamienić rano/popołudnie.<br>
 • <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół Twojej bazy w Bydgoszczy i nie wymaga czasów dojazdu do fabryki.<br><br>
