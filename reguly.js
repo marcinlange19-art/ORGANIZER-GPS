@@ -1,10 +1,11 @@
 // REGUŁY: trasy, pętle, propozycje terminów, blokady, etat
+// Etat w cyklu działa od wpisanej daty. Wcześniej nie ma go wcale, także w dniach klikniętych ręcznie
+const etatDziala=s=>!!(S.etat&&S.etat.active)&&(S.etat.mode==='manual'||s>=(S.etat.cycleStart||'2025-01-06'));
 function getShift(s){
- if(!S.etat||!S.etat.active)return null;
+ if(!etatDziala(s))return null;
  if(S.etat.days&&S.etat.days[s]){const ov=S.etat.days[s];return ov==='off'?null:ov}
  if(S.etat.mode==='manual')return null;
  const w=dt(s).getDay();if(w===0||w===6||hol1(s))return null;
- if(s<(S.etat.cycleStart||'2025-01-06'))return null; // przed datą startu etatu nie ma
  const refM=mon(S.etat.cycleStart||'2025-01-06'),curM=mon(s);
  const diffW=Math.round((dt(curM)-dt(refM))/(7*864e5));
  const isAlt=((diffW%2)+2)%2===1,baseType=S.etat.cycleType||'morn';
