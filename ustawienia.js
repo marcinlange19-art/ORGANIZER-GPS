@@ -15,8 +15,13 @@ function fmtBlockItem(b,idx){
   <span style="font-size:14px;line-height:1.4"><b>${d||'bez daty'}</b> ${tmTxt?`<span class=m>${tmTxt}</span>`:''}<br><small>${desc}</small></span>
  </label>`;
 }
+// Miejscowości z pamięci programu, których nie ma w żadnym zleceniu
+function wolneMiasta(){
+ const uz=new Set([S.base,wp(),'Świecie',...S.jobs.map(j=>normCity(j.city))]);
+ return Object.keys(S.cities||{}).filter(c=>!uz.has(normCity(c))).sort((a,b)=>a.localeCompare(b,'pl'));
+}
 function ekranUstawienia(t,w,old){let h='';
- const blocks=getBlocksList();
+ const blocks=getBlocksList(),miasta=wolneMiasta();
  h=`<small>ORGANIZER GPS · wersja ${APP_VERSION}</small>
 <h3>Zleceniodawcy (Kontrahenci)</h3><div class=row style="margin:0 0 8px"><input id=newo placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
 <details data-k=ords ${SO.ords?'open':''}><summary>Lista zleceniodawców (${S.ords.length})</summary>${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}</details>
@@ -27,6 +32,10 @@ function ekranUstawienia(t,w,old){let h='';
   <button data-a=blk_all>Zaznacz wszystkie</button>
   <button class=d data-a=blk_del>🗑 Usuń zaznaczone (<span id=blk_cnt>0</span>)</button>
  </div>`:'<small>Brak zapisanych blokad czasu.</small>'}
+</div></details>
+<details data-k=miasta ${SO.miasta?'open':''}><summary>🏙️ Miejscowości bez zlecenia (${miasta.length})</summary>
+<div style="margin-top:8px"><small>Tych nazw nie ma w żadnym zleceniu. Zaznacz urwane albo błędne i usuń, żeby nie pojawiały się w podpowiedziach. Zleceń to nie rusza.</small>
+ ${miasta.length?miasta.map(c=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1e293b;cursor:pointer"><input type=checkbox class=cit_chk data-cit="${esc(c)}" style="width:20px;height:20px;margin:0;flex:0 0 auto"><b style="font-size:14px;color:var(--t)">${esc(c)}</b></label>`).join('')+'<div class=row style="margin-top:10px"><button class=d data-a=cit_del>🗑 Usuń zaznaczone</button></div>':'<br><small>Brak.</small>'}
 </div></details>
 <details data-k=etat ${SO.etat?'open':''}><summary>🏭 Praca na etacie / Dwie zmiany (${S.etat&&S.etat.active?'WŁĄCZONE':'wyłączone'})</summary>
 <div style="margin-top:8px">
@@ -122,7 +131,9 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>☁️ Kopia i synchronizacja:</b><br>
 • <b>Dysk Google:</b> Wysyła bazę do prywatnego folderu „Petla”. Pasek na górze przypomina o niewysłanych zmianach.<br>
-• <b>Podpowiedzi adresów:</b> Adres wybiera się po krótkim stuknięciu. Przewijanie listy palcem niczego nie wybiera.<br>
+• <b>Podpowiedzi adresów:</b> Adres wybiera się po krótkim stuknięciu. Przewijanie listy palcem niczego nie wybiera. Gdy Google nic nie znajdzie albo zgłosi błąd, zobaczysz to pod polem.<br>
+• <b>Miejscowości bez zlecenia:</b> W Ustawieniach możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
+• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów i czasy przejazdu.<br>
 • <b>Brak odpowiedzi Google:</b> Program liczy wtedy czas wpisany ręcznie przy miejscowości (gdy go nie ma, tymczasowo 45 min). Zapyta Google ponownie, gdy wróci zasięg.<br>
 • <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google i etatu przed nadpisaniem.<br><br>
 
@@ -171,6 +182,14 @@ AKCJE.blk_del=async()=>{
   ids.forEach(k=>delete S.blocks[k]);
  }
  save();render();toast('Usunięto blokady: '+ids.length);
+};
+
+AKCJE.cit_del=async()=>{
+ const l=[...document.querySelectorAll('.cit_chk:checked')].map(x=>x.dataset.cit);
+ if(!l.length)return toast('Najpierw zaznacz miejscowości do usunięcia');
+ if(!await askC('Usunąć z pamięci: '+l.join(', ')+'?\nZlecenia zostają bez zmian.','Tak, usuń'))return;
+ l.forEach(c=>{delete S.cities[c];Object.keys(S.pairs).forEach(k=>{if(k.split(/[>|]/).includes(c))delete S.pairs[k]})});
+ save();render();toast('Usunięto miejscowości: '+l.length);
 };
 
 AKCJE.etsv=async({b,a,i,j})=>{

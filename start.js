@@ -135,7 +135,7 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
  o.querySelector('#ok').onclick=()=>sv();if(o.querySelector('#ok2'))o.querySelector('#ok2').onclick=()=>sv(true);
 }
 
-function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
+function findForm(j){j=j||{};let w2pref=null,wantTimer=null,wantNr=0;
  let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
  const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
  const isTravPaid=(j.trav>0||j.travPaid)&&(!!j.id||!isSolid(j.ord));
@@ -176,7 +176,7 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
  bindOrd(o,()=>{if(isSolid(getOrd())&&!j.id)o.querySelector('#trav_paid').checked=false;syncTravWrap();checkWant()});
  attachGeoBox(o.querySelector('#where'),o.querySelector('#geostat'),geo=>{curGeo=geo;curGeo.city=normCity(curGeo.city);checkWant()},initWhere,()=>{
   curGeo={city:'',addr:'',postal:'',lat:null,lng:null,formatted:''};
-  checkWant();
+  checkWant(true);
  });
  
  const bm=o.querySelector('#b_morn'),ba=o.querySelector('#b_aft'),ball=o.querySelector('#b_all');
@@ -195,14 +195,17 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
  const getW2=()=>w2pref==='morn'?{f:'',t:'12:00'}:w2pref==='aft'?{f:'14:00',t:''}:{f:j.wf||'',t:j.wt||''};
  const getTravVal=tp=>tp?(+v(o,'trav')||0):0;
 
- const checkWant=async()=>{
+ // pisze=true: nazwa jeszcze niedokończona, więc bez pytania Google o czasy
+ const checkWant=async pisze=>{
+  const moje=++wantNr;
   const s=v(o,'want');if(!s){o.querySelector('#want_res').innerHTML='';return}
   const city=getC(),ord=getOrd();
   if(!city||!ord){
    o.querySelector('#want_res').innerHTML='<small style="color:var(--m)">Wybierz zleceniodawcę i miejscowość, aby sprawdzić termin na ten dzień.</small>';
    return;
   }
-  await ensureDayPairs(s, city);
+  if(pisze!==true)await ensureDayPairs(s, city);
+  if(moje!==wantNr)return;
   const h=ph(v(o,'h'))||1,pc=+v(o,'price')||(j.price||0),w2=getW2(),travPaid=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid);
   
   const userTime=v(o,'want_time');
@@ -266,7 +269,6 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
  o.querySelector('#want').addEventListener('change',checkWant);
  o.querySelector('#want_time').addEventListener('input',debouncedCheckWant);
  o.querySelector('#want_time').addEventListener('change',checkWant);
- o.querySelector('#where').addEventListener('input',()=>{debouncedCheckWant()});
  o.querySelector('#where').addEventListener('change',checkWant);
  o.querySelector('#h').addEventListener('change',checkWant);
  o.querySelector('#price').addEventListener('change',checkWant);

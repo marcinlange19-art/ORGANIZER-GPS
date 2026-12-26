@@ -47,7 +47,7 @@ function cap(s){
  return Math.max(c,0);
 }
 
-const cm=c=>c===S.base?0:(S.cities[c]??BASE),jobsOf=(s,ex)=>S.jobs.filter(j=>j.date===s&&(j.status==='Zaplanowane'||j.status==='Wykonane')&&j.id!==ex);
+const cm=c=>c===S.base?0:(pm(S.base,c)??S.cities[c]??BASE),jobsOf=(s,ex)=>S.jobs.filter(j=>j.date===s&&(j.status==='Zaplanowane'||j.status==='Wykonane')&&j.id!==ex);
 
 function load(s,ex,x){const js=jobsOf(s,ex);let w=js.reduce((a,j)=>a+ +j.h+.25,0);const cs=new Set(js.map(j=>j.city));if(x){w+=x.h+.25;cs.add(x.city)}
  const tr=cs.size?tour([...cs],s)/60+TB*(cs.size+1):0;return{work:w,trav:tr,tot:w+tr,est:miss([...cs]).length>0}}

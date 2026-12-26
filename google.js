@@ -33,7 +33,7 @@ async function gFetchPair(originCity, destinationCity) {
     const item = data.items && data.items[0];
     if (item && item.status === 'OK') {
       S.pairs[pairKey] = { min: +item.min, km: +item.km };
-      if (originCity === S.base) {
+      if (originCity === S.base && destinationCity in S.cities) {
         S.cities[destinationCity] = +item.min;
       }
       save(false);
@@ -74,7 +74,7 @@ async function warmPairs(city, list) {
         const dest = neededPairs[origin][item.d];
         if (item.status === 'OK') {
           S.pairs[origin + '>' + dest] = { min: +item.min, km: +item.km };
-          if (origin === S.base) {
+          if (origin === S.base && dest in S.cities) {
             S.cities[dest] = +item.min;
           }
         }
@@ -118,10 +118,10 @@ async function ensureDayPairs(dateStr, extraCity) {
           const dest = neededPairs[origin][item.d];
           if (item.status === 'OK') {
             S.pairs[origin + '>' + dest] = { min: +item.min, km: +item.km };
-            if (origin === S.base) {
+            if (origin === S.base && dest in S.cities) {
               S.cities[dest] = +item.min;
             }
-            if (dest === S.base) {
+            if (dest === S.base && origin in S.cities) {
               S.cities[origin] = +item.min;
             }
             changed = true;
@@ -138,7 +138,7 @@ async function ensureDayPairs(dateStr, extraCity) {
 }
 
 function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
-  let timer = null;
+  let timer = null, nr = 0;
   const box = document.createElement('div');
   box.style.cssText = 'background:#0b1220;border:1px solid #475569;border-radius:10px;margin:-6px 0 8px;max-height:240px;overflow:auto;display:none;position:relative;z-index:50';
   inp.insertAdjacentElement('afterend', box);
@@ -155,12 +155,15 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
   if (initVal) setStat('✔ ' + initVal, true);
 
   const search = async () => {
+    const moje = ++nr; // spóźniona odpowiedź na starszy tekst jest pomijana
     const raw = inp.value.trim();
     if (raw.length < 2) {
       box.style.display = 'none';
       return;
     }
     const query = fold(raw);
+    const zeZlecen = new Set((S.jobs || []).map(j => normCity(j.city || '')));
+    const ranga = (c, q) => (fold(c).startsWith(q) ? 0 : 2) + (zeZlecen.has(c) ? 0 : 1);
     const localMap = new Map();
     Object.keys(S.cities || {}).forEach(c => {
       if (c) localMap.set(normCity(c), { city: normCity(c), postal: '' });
@@ -174,36 +177,40 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     });
     const localCities = [...localMap.values()]
       .filter(x => fold(x.city).includes(query) || (x.postal && fold(x.postal).includes(query)))
+      .sort((a, b) => ranga(a.city, query) - ranga(b.city, query))
       .slice(0, 4);
 
-    let html = localCities.map(x => `<div data-t=local data-m="${esc(x.city)}" data-p="${esc(x.postal || '')}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(x.city)}</b> ${x.postal ? `<span style="background:#334155;color:#e2e8f0;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(x.postal)}</span>` : ''} <small style="color:var(--m)">(z bazy)</small></div>`).join('');
+    const html = localCities.map(x => `<div data-t=local data-m="${esc(x.city)}" data-p="${esc(x.postal || '')}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(x.city)}</b> ${x.postal ? `<span style="background:#334155;color:#e2e8f0;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(x.postal)}</span>` : ''} <small style="color:var(--m)">(z bazy)</small></div>`).join('');
 
-    if (S.cfg.url && S.cfg.token && raw.length >= 3) {
-      setStat('⏳ Szukam w Google…');
-      try {
-        const data = await gcall({ action: 'geocode', address: raw });
-        setStat('');
-        if (data.ok && data.results && data.results.length) {
-          html += data.results.map((r, idx) => `<div data-t=geo data-i="${idx}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">📍 <b>${esc(r.city || r.formatted)}</b> ${r.postal ? `<span style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(r.postal)}</span>` : ''} ${r.street ? `<br><small style="color:var(--t)">${esc(r.street + (r.number ? ' ' + r.number : ''))}</small>` : ''}<br><small style="color:var(--m)">${esc(r.formatted)}</small></div>`).join('');
-          box._g = data.results;
-        }
-      } catch (_) {
-        setStat('');
-      }
+    box.innerHTML = html;
+    box.style.display = html ? 'block' : 'none';
+    if (!(S.cfg.url && S.cfg.token && raw.length >= 3)) return;
+
+    setStat('⏳ Szukam w Google…');
+    let data;
+    try {
+      data = await gcall({ action: 'geocode', address: raw });
+    } catch (err) {
+      if (moje === nr) setStat('⚠️ Google nie podał adresów: ' + err.message);
+      return;
     }
-    if (html) {
-      box.innerHTML = html;
-      box.style.display = 'block';
-    } else {
-      box.style.display = 'none';
+    if (moje !== nr) return;
+    if (!data.results || !data.results.length) {
+      setStat('Google nie znalazł „' + raw + '”. Wpisz pełną nazwę miejscowości.');
+      return;
     }
+    setStat('');
+    box._g = data.results;
+    box.insertAdjacentHTML('beforeend', data.results.map((r, idx) => `<div data-t=geo data-i="${idx}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">📍 <b>${esc(r.city || r.formatted)}</b> ${r.postal ? `<span style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(r.postal)}</span>` : ''} ${r.street ? `<br><small style="color:var(--t)">${esc(r.street + (r.number ? ' ' + r.number : ''))}</small>` : ''}<br><small style="color:var(--m)">${esc(r.formatted)}</small></div>`).join(''));
+    box.style.display = 'block';
   };
 
   inp.addEventListener('input', () => {
+    nr++;
     setStat('');
     if (onManualInput) onManualInput();
     clearTimeout(timer);
-    timer = setTimeout(search, 350);
+    timer = setTimeout(search, 500);
   });
 
   inp.addEventListener('focus', () => {
@@ -219,6 +226,8 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     if (!row) return;
     e.preventDefault();
     e.stopPropagation();
+    nr++;
+    clearTimeout(timer);
     if (row.dataset.t === 'local') {
       const city = normCity(row.dataset.m);
       const postal = row.dataset.p || '';
@@ -266,10 +275,21 @@ AKCJE.gsave = async ({ b, a, i, j }) => {
 AKCJE.gtest = async ({ b, a, i, j }) => {
   try {
     await gcall({ action: 'ping' });
-    toast('✔ Połączenie z Google działa');
   } catch (x) {
-    toast('✖ ' + x.message);
+    return toast('✖ ' + x.message);
   }
+  toast('Sprawdzam adresy i czasy…');
+  const proba = async f => { try { return await f(); } catch (x) { return '✖ ' + x.message; } };
+  const adresy = await proba(async () => {
+    const d = await gcall({ action: 'geocode', address: 'Człuchów' });
+    return Array.isArray(d.results) ? (d.results.length ? '✔ działa (znalazł: ' + (d.results[0].formatted || d.results[0].city) + ')' : '✖ Google nic nie znalazł') : '✖ odpowiedź bez listy adresów';
+  });
+  const czasy = await proba(async () => {
+    const d = await gcall({ action: 'matrix', origins: ['Bydgoszcz'], destinations: ['Człuchów'] });
+    const it = d.items && d.items[0];
+    return it && it.status === 'OK' ? '✔ działa (Bydgoszcz – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
+  });
+  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy, 'OK', '');
 };
 
 AKCJE.csave = async ({ b, a, i, j }) => {
