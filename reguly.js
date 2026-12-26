@@ -97,12 +97,12 @@ function slot(s,city,h,ex,price,w2,allowExt=true){
  const need=h+.25,I=ivs(s,ex);
  for(let k=0;k<=I.length;k++){const pv=I[k-1],nx=I[k],
   st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),pv?pv.b+tv(pv.city,city):0,w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
-  lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?stdEnd-bb(city,s):99,w2&&w2.t?tm(w2.t):99);
-  if(st+need<=lim+1e-9)return{start:st,long:false,backHome:st+need+bb(city,s)}}
+  lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?stdEnd-bb(city,s):99);
+  if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9))return{start:st,long:false,backHome:st+need+bb(city,s)}}
  if(allowExt&&sh!=='aft'&&w!==6){for(let k=0;k<=I.length;k++){const pv=I[k-1],nx=I[k],
   st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),pv?pv.b+tv(pv.city,city):0,w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
-  lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?maxEnd-bb(city,s):99,w2&&w2.t?tm(w2.t):99);
-  if(st+need<=lim+1e-9)return{start:st,long:true,backHome:st+need+bb(city,s)}}}
+  lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?maxEnd-bb(city,s):99);
+  if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9))return{start:st,long:true,backHome:st+need+bb(city,s)}}}
  return null}
 
 function checkAt(s,city,h,ex,price,st,w2){

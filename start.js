@@ -61,7 +61,10 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
  const mark=()=>{const d=v(o,'date'),c=getCity(),h=ph(v(o,'h'))||1,pc=+v(o,'price')||0,m=o.querySelector('#mk');if(!d||!c){m.textContent='';return}
  const cf=conflict(d,c,h,j.id,pc,v(o,'start'),{f:v(o,'wf'),t:v(o,'wt')});if(cf){m.innerHTML='<b style="color:var(--r)">● '+esc(cf)+'</b>';return}
  const sl=slot(d,c,h,j.id,pc,{f:v(o,'wf'),t:v(o,'wt')},true),tp=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid),l=cands(c,h,j.id,'',pc,{f:v(o,'wf'),t:v(o,'wt')},tp,v(o,'ord')),mi=l.find(x=>x.s===d);
- if(sl&&sl.long){m.innerHTML='<b style="color:var(--y)">● dłuższy dzień (powrót ok. '+hm(sl.backHome)+')</b>'}
+    // przy wpisanej godzinie powrót liczymy od niej
+   const own=v(o,'start'),sh=getShift(d),std=sh==='morn'?etMornDep()+4.5:sh==='sat_morn'?etSatDep()+4.5:sh==='aft'?etAftArr():dt(d).getDay()===6?14:16;
+   const back=own?tm(own)+h+.25+bb(c,d):(sl?sl.backHome:0),dl=own?back>std+1e-9:!!(sl&&sl.long);
+   if(dl){m.innerHTML='<b style="color:var(--y)">● dłuższy dzień (powrót ok. '+hm(back)+')</b>'}
  else if(mi&&mi.sameCity){m.innerHTML='<b style="color:var(--g)">● super termin (to samo miasto)</b>'}
  else if(mi&&mi.isLoop){m.innerHTML='<b style="color:var(--g)">● korzystna pętla</b>'}
  else{m.innerHTML='<b style="color:var(--a)">● termin wolny</b>'}};
@@ -218,13 +221,13 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
   if(cf){
    statusBadge=`<b style="color:var(--r)">⚠️ Kolizja: ${esc(cf)}</b>`;
   }else if(userTime){
-   statusBadge=`<b style="color:var(--g)">✔ Godzina ${userTime} dostępna! (powrót ok. ${sl?hm(sl.backHome):'—'})</b>`;
+   statusBadge=`<b style="color:var(--g)">✔ Godzina ${userTime} dostępna! (powrót ok. ${hm(tm(userTime)+h+.25+bb(city,s))})</b>`;
   }else if(sameCity){
    statusBadge=`<b style="color:var(--g)">★ Już masz zlecenia w tym mieście!</b>`;
   }else if(sl&&sl.long){
    statusBadge=`<b style="color:var(--y)">⚡ Czas na styk – powrót ok. ${hm(sl.backHome)}</b>`;
   }else{
-   statusBadge=`<b style="color:var(--g)">✔ Dzień wolny / dostępny (powrót ok. ${hm(sl?sl.backHome:16)})</b>`;
+   statusBadge=`<b style="color:var(--g)">✔ Dzień wolny / dostępny ${sl?'(powrót ok. '+hm(sl.backHome)+')':''}</b>`;
   }
   
   let html=`<div class="card" style="border-left:8px solid ${cf?'var(--r)':userTime||sameCity||(sl&&!sl.long)?'var(--g)':'var(--y)'};margin:8px 0;background:#0b1220">
@@ -243,7 +246,9 @@ function findForm(j){j=j||{};let w2pref=null,wantTimer=null;
    const workH=ph(v(o,'h'));
    if(!workH)return toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');
    if(!st)st=startOf(s,j.id,city,workH,pc,w2)||'08:00';
-   const rawWhere=v(o,'where');let addr=curGeo.addr;if(!addr&&rawWhere.includes(','))addr=rawWhere.split(',').slice(1).join(',').trim();
+   const rawWhere=v(o,'where');let addr=curGeo.addr;
+   if(!curGeo.city){const sp=splitCity(rawWhere);if(sp)addr=addr||sp.addr}
+   if(!addr&&rawWhere.includes(','))addr=rawWhere.split(',').slice(1).join(',').trim();
    const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||'',lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:pc,travPaid,trav:getTravVal(travPaid),date:s,start:st,fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
    await ensureDayPairs(n.date, n.city);
    if(!await planForSave(n))return;

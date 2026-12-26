@@ -66,7 +66,7 @@ function ekranUstawienia(t,w,old){let h='';
 <details data-k=help ${SO.help?'open':''}><summary>📖 Instrukcja obsługi i opis aplikacji</summary>
 <div style="font-size:14px;line-height:1.6;margin-top:8px">
 <b>📞 Umawianie terminów („Znajdź termin”):</b><br>
-• <b>Data i godzina klienta:</b> Jeśli klient podaje konkretną godzinę (np. 10:00), wpisujesz ją obok daty. Program natychmiast sprawdza dokładnie tę godzinę: czy zdążysz dojechać i czy nie ma kolizji.<br>
+• <b>Data i godzina klienta:</b> Jeśli klient podaje konkretną godzinę (np. 10:00), wpisujesz ją obok daty. Program natychmiast sprawdza dokładnie tę godzinę: czy zdążysz dojechać i czy nie ma kolizji. „Powrót ok.” jest liczony od tej godziny. Przy godzinach klienta robota może skończyć się równo z końcem jego czasu.<br>
 • <b>Sama data (bez godziny):</b> Zostaw pole godziny puste – program sam podpowie optymalny czas rozpoczęcia montażu.<br>
 • <b>Klienci sobotni:</b> Wybranie soboty jako daty początkowej sprawdza tę sobotę oraz kolejne wolne soboty w 5-tygodniowym oknie.<br>
 • <b>Szukaj innych propozycji (pętli):</b> Przeszukuje 5 tygodni wprzód i proponuje najbardziej opłacalne dni w oparciu o pętle i inne zlecenia w okolicy.<br>
@@ -86,7 +86,7 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>Poniedziałki:</b> Preferowane dla Bydgoszczy i bliskich okolic (dojazd do 20 min z bazy – dzień organizacyjny na miejscu).<br>
 • <b>Środy:</b> Stały kierunek na Świecie i pętlę północną/powrotną (Chełmno, Grudziądz, Tuchola, Śliwice, Toruń).<br>
 • <b>SOLID:</b> Promowane łączenie w pętlę bez pustych km. Osobny wyjazd sugerowany od 400 zł (do 50 km) lub 500 zł (> 50 km).<br>
-• <b>⚡ Ułóż godziny dnia:</b> Układa trasę całego dnia w pętlę, pozwala ręcznie przestawiać zlecenia strzałkami ⬆️/⬇️, pilnuje godzin klienta i blokad. Zapis dopiero po kliknięciu „Zatwierdź”.<br>
+• <b>⚡ Ułóż godziny dnia:</b> Układa trasę całego dnia w pętlę, pozwala ręcznie przestawiać zlecenia strzałkami ⬆️/⬇️, pilnuje godzin klienta i blokad. Zapis dopiero po kliknięciu „Zatwierdź”. Blokada między zleceniami oznacza powrót do domu i ponowny wyjazd, a oba przejazdy liczą się do łącznej jazdy. Pierwsze zlecenie może być umówione przed 8:00.<br>
 • <b>🧭 Ułóż kolejność w mieście:</b> Układa najkrótszą trasę między adresami w jednym mieście. Pokazuje podgląd ze zmianami i ostrzeżeniami przed zatwierdzeniem.<br>
 • <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę.<br>
 • <b>🔒 Godzina umówiona:</b> Zabezpiecza godzinę przed automatycznym przesunięciem przez algorytm.<br>
@@ -105,7 +105,7 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>🗓 Okno „Nowy układ dnia” (kolizje):</b><br>
 • Otwiera się automatycznie, gdy wpisana godzina lub zmiana na etacie powoduje nałożenie się zleceń.<br>
-• Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”.<br><br>
+• Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”. Ostrzeżenia pokazują się też dla zleceń, które przenosisz na inny dzień.<br><br>
 
 <b>📋 Zlecenia – filtry, wyszukiwanie i zmiany hurtem:</b><br>
 • Wyszukiwarka na bieżąco filtruje listę po kontrahencie, mieście, ulicy, telefonie czy uwagach.<br>
