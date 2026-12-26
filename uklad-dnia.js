@@ -36,6 +36,21 @@ async function checkDayRecalc(date){
  }
 }
 
+// To samo po usunięciu kilku zleceń naraz: jedno pytanie o wszystkie dni, od dzisiaj w przód
+async function checkDaysRecalc(dates){
+ const luzne=s=>jobsOf(s).filter(x=>x.status==='Zaplanowane'&&!isFix(x)).sort(byStart);
+ const dni=[...new Set(dates)].filter(s=>s&&s>=iso(new Date())&&luzne(s).length).sort();
+ if(!dni.length)return;
+ if(dni.length===1)return checkDayRecalc(dni[0]);
+ if(!await askC(`Z kilku dni wypadły zlecenia.\n\nCzy dosunąć kolejne zlecenia na wcześniejsze godziny?\n${dni.map(s=>lab(s)+' (zleceń: '+luzne(s).length+')').join('\n')}`,'Tak, dosuń','Zostaw bez zmian'))return;
+ for(const s of dni){
+  await ensureDayPairs(s);
+  const list=luzne(s),plan=placeJobs(s,list);
+  list.forEach(j=>{if(plan[j.id])j.start=plan[j.id].start});
+ }
+ save();render();toast('✔ Dosunięto godziny nieumówione');checkPlan(dni[0],dni[dni.length-1]);
+}
+
 const grp=s=>{const m={};jobsOf(s).filter(j=>j.status==='Zaplanowane'&&(j.addr||j.formatted)&&j.start&&!isFix(j)).forEach(j=>(m[j.city]=m[j.city]||[]).push(j));return Object.values(m).filter(g=>g.length>1)};
 
 async function orderDay(s){

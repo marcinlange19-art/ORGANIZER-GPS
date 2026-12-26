@@ -27,7 +27,7 @@ function card(j){const i=` data-i="${j.id}"`,p=j.status==='Zaplanowane',isCanc=j
  let depInfo='';
  const prob=p?jobProblem(j):'';
  if(prob)depInfo=`<div style="background:var(--r);color:#fff;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:800">⚠️ Kolizja: ${esc(prob)}<div class=row><button data-a=konf data-i="${j.date}">Przelicz dzień</button></div></div>`;
- else if(p&&j.date&&j.start){
+ else if(p&&j.start&&j.date>=iso(new Date())){
   const all=jobsOf(j.date),next=all.filter(x=>x.status==='Zaplanowane').sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'))[0];
   if(next&&next.id===j.id){
    const done=all.filter(x=>x.status==='Wykonane').sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''))[0];
@@ -72,7 +72,9 @@ AKCJE.zdel=async()=>{
  const done=list.filter(j=>j.status==='Wykonane').length;
  if(!await askC('Usunąć na stałe zaznaczone zlecenia: '+list.length+(done?' (w tym wykonane: '+done+')':'')+'?\nNajpierw pobiorę kopię do pliku.','Tak, usuń'))return;
  dl('petla-kopia-przed-usunieciem');
+ const dni=list.filter(j=>j.status==='Zaplanowane'||j.status==='Wykonane').map(j=>j.date);
  list.forEach(j=>stk(j,{}));S.jobs=S.jobs.filter(j=>!ZAZN.has(j.id));ZAZN.clear();save();render();toast('Usunięto: '+list.length);
+ await checkDaysRecalc(dni);
 };
 AKCJE.zedit=async()=>{
  const list=wybrane().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));if(!list.length)return toast('Najpierw zaznacz zlecenia');

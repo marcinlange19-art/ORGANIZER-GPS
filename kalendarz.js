@@ -5,7 +5,8 @@ function blockForm(b){b=b||{};const o=modal(`<h3>⛔ Blokada czasu</h3><label>Od
  o.querySelector('#ok').onclick=async()=>{
   const n={...b,from:v(o,'f'),to:v(o,'t'),s:v(o,'s'),e:v(o,'e'),note:v(o,'n')};
   if(!n.from)return toast('Wpisz datę');
-  if(!n.to||n.to<n.from)n.to=n.from;
+  if(n.to&&n.to<n.from)return toast('„Do dnia” jest wcześniej niż „Od dnia”. Popraw datę');
+  if(!n.to)n.to=n.from;
   if(!!n.s!==!!n.e)return toast('Wpisz obie godziny albo żadnej');
   if(n.s&&n.e&&n.e<=n.s)return toast('Godzina zakończenia musi być późniejsza niż rozpoczęcia');
   if(n.id)S.blocks=S.blocks.map(x=>x.id===n.id?n:x);
@@ -16,6 +17,7 @@ function blockForm(b){b=b||{};const o=modal(`<h3>⛔ Blokada czasu</h3><label>Od
 
 // Naprawa białego ekranu przy zmianach: data-zm zamiast data-v
 function shiftModal(s){
+ S.etat.days=S.etat.days||{}; // stara kopia może nie mieć listy klikniętych dni
  const cur=getShift(s),isOv=S.etat.days&&S.etat.days[s];
  const mDep=S.etat.mornDepart||'14:00',sDep=S.etat.satDepart||'14:00',aArr=S.etat.targetArrival||'13:45';
  const o=modal(`<h3>⚙️ Zmiana w dniu ${lab(s)}</h3>
@@ -54,16 +56,16 @@ function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.
 
 function returnInfo(s,js,baseName){
  if(!js.length)return'';
- const last=js[js.length-1];
+ const last=js[js.length-1],cel=getShift(s)==='aft'?`🏭 Dojazd do pracy (${esc(wp())})`:`🏠 Powrót do ${esc(baseName)}`;
  const hasEnd=last.status==='Wykonane'&&last.end;
- if(!last.start&&!hasEnd)return`🏠 Powrót do ${esc(baseName)}`;
+ if(!last.start&&!hasEnd)return cel;
  try{
   const endH=hasEnd?tm(last.end):tm(last.start)+(+last.h||1)+.25;
   const backH=(typeof bb==='function'&&last.city)?(+bb(last.city,s)||0):0;
-  if(!Number.isFinite(endH))return`🏠 Powrót do ${esc(baseName)}`;
-  return`🏠 Powrót do ${esc(baseName)} ok. ${hm(endH+backH)}`;
+  if(!Number.isFinite(endH))return cel;
+  return`${cel} ok. ${hm(endH+backH)}`;
  }catch(_){
-  return`🏠 Powrót do ${esc(baseName)}`;
+  return cel;
  }
 }
 
