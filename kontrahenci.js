@@ -43,12 +43,12 @@ const stockSum=o=>o.stock&&Object.keys(o.stock).length?'<br><small>📦 '+Object
 
 function priceForm(n){
  const od=S.ords.find(x=>x.n===n),row=p=>`<div class=row2><input placeholder="Usługa" value="${esc(p.n)}"><input type=number step=.01 placeholder="zł" value="${p.p??''}"><input type=number step=.25 placeholder="h" value="${p.h??''}"></div>`;
- const o=modal(`<h3>Cennik: ${esc(n)}</h3><label>Domyślny upust / rabat (%)</label><input id=disc type=number value="${od.disc||0}"><small>Usługa · cena netto bez upustu (zł) · czas (h)</small><div id=rows>${(od.prices||[]).map(row).join('')}${row({})}</div><div class=row><button id=more>＋ Nowa pozycja</button></div><div class=row><button class=d id=delm>🗑 Usuń</button><button id=x>Anuluj</button><button class=p id=ok>Zapisz cennik</button></div>`);
+ const o=modal(`<h3>Cennik: ${esc(n)}</h3><label>Domyślny upust / rabat (%)</label><input id=disc type=number min=0 max=99 value="${od.disc||0}"><small>Usługa · cena netto bez upustu (zł) · czas (h)</small><div id=rows>${(od.prices||[]).map(row).join('')}${row({})}</div><div class=row><button id=more>＋ Nowa pozycja</button></div><div class=row><button class=d id=delm>🗑 Usuń</button><button id=x>Anuluj</button><button class=p id=ok>Zapisz cennik</button></div>`);
  bindUsuwanie(o);
  o.querySelector('#more').onclick=()=>o.querySelector('#rows').insertAdjacentHTML('beforeend',row({}));
  o.querySelector('#ok').onclick=()=>{
-  od.disc=Math.min(+v(o,'disc')||0,99);
-  od.prices=[...o.querySelectorAll('#rows .row2')].map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),p:+i[1].value||0,h:+i[2].value||1}}).filter(x=>x.n);
+  od.disc=Math.min(Math.max(+v(o,'disc')||0,0),99);
+  od.prices=[...o.querySelectorAll('#rows .row2')].map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),p:+i[1].value||0,h:+i[2].value>0?+i[2].value:null}}).filter(x=>x.n);
   save();o.close();render();toast('Zapisano cennik dla: '+n);
  };
 }
@@ -59,8 +59,10 @@ function stockForm(n){
  bindUsuwanie(o);
  o.querySelector('#more').onclick=()=>o.querySelector('#rows').insertAdjacentHTML('beforeend',row('',''));
  o.querySelector('#ok').onclick=()=>{
-  const st={};
-  o.querySelectorAll('#rows .row2').forEach(r=>{const i=r.querySelectorAll('input'),k=i[0].value.trim();if(k)st[k]=+i[1].value||0});
+  const st={},poz=[...o.querySelectorAll('#rows .row2')].map(r=>{const i=r.querySelectorAll('input');return[i[0].value.trim(),+i[1].value||0]}).filter(x=>x[0]);
+  const dwa=poz.find((x,k)=>poz.findIndex(y=>y[0]===x[0])!==k);
+  if(dwa)return toast('„'+dwa[0]+'” jest wpisane dwa razy. Zostaw jedną pozycję albo zmień nazwę');
+  poz.forEach(x=>st[x[0]]=x[1]);
   od.stock=st;save();o.close();render();toast('Zaktualizowano magazyn dla: '+n);
  };
 }
@@ -108,7 +110,7 @@ AKCJE.oadd=async({b,a,i,j})=>{
 
 AKCJE.oarch=async({b,a,i,j})=>{const o=S.ords.find(x=>x.n===i);o.arch=!o.arch;save();render()};
 
-AKCJE.odel=async({b,a,i,j})=>{if(S.jobs.some(x=>x.ord===i))return toast('Ma zlecenia – użyj „Ukryj", wtedy historia zachowa nazwę');if(await askC('Usunąć zleceniodawcę '+i+'?','Tak, usuń')){S.ords=S.ords.filter(x=>x.n!==i);save();render()}};
+AKCJE.odel=async({b,a,i,j})=>{if(S.jobs.some(x=>x.ord===i))return toast('Ma zlecenia – użyj „Ukryj", wtedy historia zachowa nazwę');const od=S.ords.find(x=>x.n===i)||{},cn=(od.prices||[]).length,mg=Object.keys(od.stock||{}).length;if(await askC('Usunąć zleceniodawcę '+i+'?'+(cn||mg?'\n\nZniknie też jego '+[cn&&'cennik (pozycji: '+cn+')',mg&&'magazyn (pozycji: '+mg+')'].filter(Boolean).join(' i ')+'.':''),'Tak, usuń')){S.ords=S.ords.filter(x=>x.n!==i);save();render()}};
 
 // „Usuń”: pokazuje ptaszki, drugie kliknięcie kasuje zaznaczone i zapisuje
 function bindUsuwanie(o){
@@ -132,7 +134,7 @@ function bindUsuwanie(o){
    if(el)el.remove();
    lbl.remove();
   });
-  boxes.forEach(b=>{if(b.isConnected)b.remove()});
+  boxes.forEach(b=>b.closest('label')?.remove());
   btn.textContent='🗑 Usuń';
   if(sel.length)o.querySelector('#ok').click();
  };

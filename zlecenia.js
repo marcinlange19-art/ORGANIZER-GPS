@@ -96,8 +96,8 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
   if(v(o,'a_date'))el(r,'date').value=v(o,'a_date');if(v(o,'a_price'))el(r,'price').value=v(o,'a_price');if(v(o,'a_st'))el(r,'status').value=v(o,'a_st');
   if(v(o,'a_ord'))extra[k].ord=v(o,'a_ord');if(v(o,'a_dev'))extra[k].dev=v(o,'a_dev')});info();toast('Wstawiono do podglądu')};
  o.querySelector('#a_cen').onclick=()=>{let n=0;rows.forEach((r,k)=>{const c=pr(extra[k].ord||list[k].ord,list[k].what);if(c){el(r,'price').value=c.p;n++}});toast('Ceny z cennika: '+n+' z '+rows.length+' (nazwa usługi musi być taka sama)')};
- o.querySelector('#zok').onclick=()=>{
-  const dates=[];
+ o.querySelector('#zok').onclick=async()=>{
+  const dates=[],zwolnione=[]; // dni, z których coś wypadło
   const bez=rows.map((r,k)=>el(r,'status').value==='Wykonane'&&!el(r,'date').value?(extra[k].ord||list[k].ord)+' · '+list[k].city:'').filter(Boolean);
   if(bez.length)return toast('Wykonane zlecenie musi mieć datę. Wpisz ją przy: '+bez.slice(0,3).join(', ')+(bez.length>3?' i '+(bez.length-3)+' innych':''));
   rows.forEach((r,k)=>{
@@ -112,9 +112,11 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
    else if(j.end&&start&&prev.start&&start!==prev.start)j.end=koniecOd(tm(j.end)+tm(start)-tm(prev.start));
    if(status==='Zaplanowane'&&!j.start)j.start=startOf(date,j.id,j.city,j.h,j.price,{f:j.wf,t:j.wt});
    if(status!==prev.status||j.dev!==prev.dev||j.ord!==prev.ord)stk(prev,j);
+   if(wGrafiku(prev)&&(!wGrafiku(j)||j.date!==prev.date))zwolnione.push(prev.date);
    if(status==='Zaplanowane'&&(date!==prev.date||j.start!==prev.start||status!==prev.status))dates.push(date);
   });
   save();o.close();render();toast('✔ Zapisano zmiany');
+  if(await checkDaysRecalc(zwolnione)&&dates.length)dates.push(...zwolnione.filter(s=>s>=iso(new Date())));
   if(dates.length){dates.sort();checkPlan(dates[0],dates[dates.length-1])}
  };
 };

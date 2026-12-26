@@ -74,14 +74,15 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   mark();
  });
 
- o.querySelector('#what').onchange=()=>{const q=pr(v(o,'ord'),v(o,'what'));if(q){o.querySelector('#h').value=fhi(q.h);o.querySelector('#price').value=q.p;sprawdzListe()}};
+ kodZInnego(o.querySelector('#where'),j);
+ o.querySelector('#what').onchange=()=>{const q=pr(v(o,'ord'),v(o,'what'));if(q){if(q.h)o.querySelector('#h').value=fhi(q.h);o.querySelector('#price').value=q.p;sprawdzListe()}};
  const getCity=()=>{if(curGeo&&curGeo.city)return normCity(curGeo.city);const raw=v(o,'where'),sp=splitCity(raw);if(sp)return normCity(sp.city);return normCity(raw.split(',')[0].trim())};
  const mark=()=>{sprawdzListe();const d=v(o,'date'),c=getCity(),h=ph(v(o,'h'))||1,pc=+v(o,'price')||0,m=o.querySelector('#mk');if(!d||!c){m.textContent='';return}
  const cf=conflict(d,c,h,j.id,pc,v(o,'start'),{f:v(o,'wf'),t:v(o,'wt')});if(cf){m.innerHTML='<b style="color:var(--r)">● '+esc(cf)+'</b>';return}
  const sl=slot(d,c,h,j.id,pc,{f:v(o,'wf'),t:v(o,'wt')},true),tp=o.querySelector('#trav_paid')?o.querySelector('#trav_paid').checked:(j.trav>0||j.travPaid),l=cands(c,h,j.id,'',pc,{f:v(o,'wf'),t:v(o,'wt')},tp,v(o,'ord')),mi=l.find(x=>x.s===d);
     // przy wpisanej godzinie powrót liczymy od niej
    const own=v(o,'start'),sh=getShift(d),std=sh==='morn'?etMornDep()+4.5:sh==='sat_morn'?etSatDep()+4.5:sh==='aft'?etAftArr():dt(d).getDay()===6?14:16;
-   const back=own?tm(own)+h+.25+bb(c,d):(sl?sl.backHome:0),dl=own?back>std+1e-9:!!(sl&&sl.long);
+   const dl=own?tm(own)+h+.25+bb(c,d)>std+1e-9:!!(sl&&sl.long),back=own?powrotDnia(d,j.id,c,tm(own)+h+.25):(sl?sl.backHome:0);
    if(dl){m.innerHTML='<b style="color:var(--y)">● dłuższy dzień (powrót ok. '+hm(back)+')</b>'}
  else if(mi&&mi.sameCity){m.innerHTML='<b style="color:var(--g)">● super termin (to samo miasto)</b>'}
  else if(mi&&mi.isLoop){m.innerHTML='<b style="color:var(--g)">● korzystna pętla</b>'}
@@ -132,7 +133,7 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   syncEnd();
 
   const travPaid=o.querySelector('#trav_paid').checked;
-  const n={...j,ord:ordName(v(o,'ord')),city:finalCity,addr:finalAddr||'',postal:curGeo.postal||kodZ(rawWhere),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:+v(o,'price')||0,travPaid,trav:travPaid?+v(o,'trav')||0:0,dev:v(o,'dev'),start:v(o,'start'),sob:sob(),fix:o.querySelector('#fix').checked,qty:+v(o,'qty')||1,date:v(o,'date'),note:v(o,'note'),person:v(o,'person'),phone:v(o,'phone'),person2:v(o,'person2'),phone2:v(o,'phone2'),wf:v(o,'wf'),wt:v(o,'wt')};
+  const n={...j,ord:ordName(v(o,'ord')),city:finalCity,addr:finalAddr||'',postal:curGeo.postal||kodWpisany(o.querySelector('#where'),finalAddr),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:+v(o,'price')||0,travPaid,trav:travPaid?+v(o,'trav')||0:0,dev:v(o,'dev'),start:v(o,'start'),sob:sob(),fix:o.querySelector('#fix').checked,qty:+v(o,'qty')||1,date:v(o,'date'),note:v(o,'note'),person:v(o,'person'),phone:v(o,'phone'),person2:v(o,'person2'),phone2:v(o,'phone2'),wf:v(o,'wf'),wt:v(o,'wt')};
   
   // Automatyczne ustawienie statusu na Zaplanowane po dodaniu daty (również przy przywracaniu z Anulowanych)
   const stEl=j.id?o.querySelector('#st'):null;
@@ -200,10 +201,10 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
   <button type=button id=b_all${godzKl?'':' class=p'} style="padding:9px 12px;font-size:14px;border:1px solid #475569">📅 Cały dzień</button>
 </div>
 <label>Klient proponuje datę i godzinę (godzina opcjonalna)</label>
-<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-  <input id=want type=date style="margin:0;flex:1" value="${initDate}">
-  <input id=want_time type=time style="margin:0;width:125px" value="${initTime}">
-  <button type=button id=b_check style="white-space:nowrap;padding:10px 12px">🔍 Sprawdź</button>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">
+  <input id=want type=date style="margin:0;width:auto;min-width:0;flex:1 1 150px" value="${initDate}">
+  <input id=want_time type=time style="margin:0;width:auto;min-width:0;flex:1 1 110px" value="${initTime}">
+  <button type=button id=b_check style="flex:1 1 auto;white-space:nowrap;padding:10px 12px">🔍 Sprawdź</button>
 </div>
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=sob type=checkbox ${j.sob?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Tylko soboty</b> <small>(podpowiadaj same soboty)</small></label>
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.fix===false?'':'checked'} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
@@ -221,6 +222,7 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
   checkWant(true);
  });
  
+ kodZInnego(o.querySelector('#where'),j);
  const bm=o.querySelector('#b_morn'),ba=o.querySelector('#b_aft'),ball=o.querySelector('#b_all'),bo=o.querySelector('#b_own');
  const setPref=p=>{
   w2pref=p;
@@ -274,17 +276,18 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
   const defaultStart=sl?hm(sl.start):(sh==='morn'?(S.etat?.mornDepart||'14:00'):'08:00');
   const proposedStart=userTime||defaultStart;
 
+  const cel=sh==='aft'?'dojazd do pracy':'powrót'; // na II zmianie z ostatniej roboty jedziesz do zakładu
   let statusBadge='';
   if(cf){
    statusBadge=`<b style="color:var(--r)">⚠️ Kolizja: ${esc(cf)}</b>`;
   }else if(userTime){
-   statusBadge=`<b style="color:var(--g)">✔ Godzina ${userTime} dostępna! (powrót ok. ${hm(tm(userTime)+h+.25+bb(city,s))})</b>`;
+   statusBadge=`<b style="color:var(--g)">✔ Godzina ${userTime} dostępna! (${cel} ok. ${hm(powrotDnia(s,j.id,city,tm(userTime)+h+.25))})</b>`;
   }else if(sameCity){
    statusBadge=`<b style="color:var(--g)">★ Już masz zlecenia w tym mieście!</b>`;
   }else if(sl&&sl.long){
    statusBadge=`<b style="color:var(--y)">⚡ Czas na styk – powrót ok. ${hm(sl.backHome)}</b>`;
   }else{
-   statusBadge=`<b style="color:var(--g)">✔ Dzień wolny / dostępny ${sl?'(powrót ok. '+hm(sl.backHome)+')':''}</b>`;
+   statusBadge=`<b style="color:var(--g)">✔ Dzień wolny / dostępny ${sl?'('+cel+' ok. '+hm(sl.backHome)+')':''}</b>`;
   }
   
   let html=`<div class="card" style="border-left:8px solid ${cf?'var(--r)':userTime||sameCity||(sl&&!sl.long)?'var(--g)':'var(--y)'};margin:8px 0;background:#0b1220">
@@ -312,7 +315,7 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
    const rawWhere=v(o,'where');let addr=curGeo.addr;
    if(!curGeo.city){const sp=splitCity(rawWhere);if(sp)addr=addr||sp.addr}
    if(!addr&&rawWhere.includes(','))addr=rawWhere.split(',').slice(1).join(',').trim();
-   const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||kodZ(rawWhere),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:pc,travPaid,trav:getTravVal(travPaid),date:s,start:st,sob:sob(),fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
+   const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||kodWpisany(o.querySelector('#where'),addr),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:pc,travPaid,trav:getTravVal(travPaid),date:s,start:st,sob:sob(),fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
    await ensureDayPairs(n.date, n.city);
    if(!await planForSave(n))return;
    const oldDate=j.date,bylWGrafiku=wGrafiku(j);
@@ -357,7 +360,7 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
   root.querySelectorAll('[data-s]').forEach(b=>b.onclick=razem(async()=>{
    if(!sprawdzListe())return;
    const c=l.find(x=>x.s===b.dataset.s),st=b.closest('.pc').querySelector('input').value||c.start;
-   const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||kodZ(rawWhere),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h,price:pc,travPaid,trav:getTravVal(travPaid),date:c.s,start:st,sob:sob(),fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
+   const n={...j,ord,city,addr:addr||'',postal:curGeo.postal||kodWpisany(o.querySelector('#where'),addr),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h,price:pc,travPaid,trav:getTravVal(travPaid),date:c.s,start:st,sob:sob(),fix:o.querySelector('#fix').checked,status:'Zaplanowane',wf:w2.f,wt:w2.t};
    await ensureDayPairs(n.date, n.city);
    if(!await planForSave(n))return;
    const oldDate=j.date,bylWGrafiku=wGrafiku(j);

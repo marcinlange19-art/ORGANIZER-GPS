@@ -1,6 +1,5 @@
 // Dysk Google, mapy i czasy przejazdów
-async function gcall(bodyData) {
-  const config = S.cfg;
+async function gcall(bodyData, config = S.cfg) {
   if (!config.url || !config.token) {
     throw new Error('uzupełnij adres i token w Ustawieniach');
   }
@@ -47,11 +46,35 @@ function zapamietajMiejsce(k, r) {
 
 let OSTATNIE = { tekst: '', wyniki: [] }; // ostatnia odpowiedź Google na wpisany adres
 
+// Zapisuje czas z Google, a gdy jedna z miejscowości to baza, także przy tej drugiej na liście
+function zapiszCzas(a, b, item) {
+  S.pairs[a + '>' + b] = { min: +item.min, km: +item.km };
+  if (a === S.base && b in S.cities) S.cities[b] = +item.min;
+  if (b === S.base && a in S.cities) S.cities[a] = +item.min;
+}
+
+// Po zmianie miasta bazy: stare czasy przy miejscowościach już nie pasują, pytamy Google od nowa
+async function czasyOdBazy(stara) {
+  if (stara && stara !== S.base && !(stara in S.cities)) S.cities[stara] = BASE;
+  delete S.cities[S.base];
+  Object.keys(S.cities).forEach(c => { S.cities[c] = pm(S.base, c) ?? BASE; });
+  if (!S.cfg.url || !S.cfg.token) return;
+  const baza = S.base, brak = Object.keys(S.cities).filter(c => !isRealPair(baza, c));
+  for (let i = 0; i < brak.length; i += 20) {
+    const cel = brak.slice(i, i + 20);
+    try {
+      const d = await gcall({ action: 'matrix', origins: [miejsce(baza)], destinations: cel.map(miejsce) });
+      if (S.base !== baza) return;
+      (d.items || []).forEach(it => { if (it.status === 'OK') zapiszCzas(baza, cel[it.d], it); });
+    } catch (_) {}
+  }
+  if (brak.length) save();
+}
+
 async function gFetchPair(originCity, destinationCity) {
   if (!S.cfg.url || !S.cfg.token || !originCity || !destinationCity || originCity === destinationCity) {
     return null;
   }
-  const pairKey = originCity + '>' + destinationCity;
   if (isRealPair(originCity, destinationCity)) {
     return pm(originCity, destinationCity);
   }
@@ -63,10 +86,7 @@ async function gFetchPair(originCity, destinationCity) {
     });
     const item = data.items && data.items[0];
     if (item && item.status === 'OK') {
-      S.pairs[pairKey] = { min: +item.min, km: +item.km };
-      if (originCity === S.base && destinationCity in S.cities) {
-        S.cities[destinationCity] = +item.min;
-      }
+      zapiszCzas(originCity, destinationCity, item);
       save(false);
       return +item.min;
     }
@@ -104,10 +124,7 @@ async function warmPairs(city, list) {
       data.items.forEach(item => {
         const dest = neededPairs[origin][item.d];
         if (item.status === 'OK') {
-          S.pairs[origin + '>' + dest] = { min: +item.min, km: +item.km };
-          if (origin === S.base && dest in S.cities) {
-            S.cities[dest] = +item.min;
-          }
+          zapiszCzas(origin, dest, item);
         }
       });
     } catch (_) {}
@@ -148,13 +165,7 @@ async function ensureDayPairs(dateStr, extraCity) {
         data.items.forEach(item => {
           const dest = neededPairs[origin][item.d];
           if (item.status === 'OK') {
-            S.pairs[origin + '>' + dest] = { min: +item.min, km: +item.km };
-            if (origin === S.base && dest in S.cities) {
-              S.cities[dest] = +item.min;
-            }
-            if (dest === S.base && origin in S.cities) {
-              S.cities[origin] = +item.min;
-            }
+            zapiszCzas(origin, dest, item);
             changed = true;
           }
         });
@@ -169,7 +180,7 @@ async function ensureDayPairs(dateStr, extraCity) {
 }
 
 function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
-  let timer = null, nr = 0, wybrane = null;
+  let timer = null, nr = 0, wybrane = null, wPolu = false, zamyka = null; // wPolu: lista może się otworzyć tylko, gdy piszesz w polu
   const box = document.createElement('div');
   box.style.cssText = 'background:#0b1220;border:1px solid #475569;border-radius:10px;margin:-6px 0 8px;max-height:240px;overflow:auto;display:none;position:relative;z-index:50';
   inp.insertAdjacentElement('afterend', box);
@@ -184,6 +195,12 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
   };
 
   if (initVal) setStat('✔ ' + initVal, true);
+
+  // kod z innego zlecenia nie może podpowiadać Google złego miejsca, gdy dopisujesz ulicę
+  const bezCudzegoKodu = t => {
+    const k = inp._kodZInnego, i = k ? t.indexOf(k) : -1;
+    return i >= 0 && /[^\s,]/.test(t.slice(i + k.length)) ? (t.slice(0, i) + t.slice(i + k.length)).replace(/\s+/g, ' ').replace(/ ,/g, ',').trim() : t;
+  };
 
   const search = async () => {
     const moje = ++nr; // spóźniona odpowiedź na starszy tekst jest pomijana
@@ -214,13 +231,13 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     const html = localCities.map(x => `<div data-t=local data-m="${esc(x.city)}" data-p="${esc(x.postal || '')}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(x.city)}</b> ${x.postal ? `<span style="background:#334155;color:#e2e8f0;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(x.postal)}</span>` : ''} <small style="color:var(--m)">(z bazy)</small></div>`).join('');
 
     box.innerHTML = html;
-    box.style.display = html ? 'block' : 'none';
+    box.style.display = html && wPolu ? 'block' : 'none';
     if (!(S.cfg.url && S.cfg.token && raw.length >= 3)) return;
 
     setStat('⏳ Szukam w Google…');
     let data;
     try {
-      data = await gcall({ action: 'geocode', address: raw });
+      data = await gcall({ action: 'geocode', address: bezCudzegoKodu(raw) });
     } catch (err) {
       if (moje === nr) setStat('⚠️ Google nie podał adresów: ' + err.message);
       return;
@@ -236,11 +253,13 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     setStat(kilka ? '⚠️ Jest kilka miejscowości o tej nazwie. Wybierz właściwą z listy.' : '');
     box._g = data.results;
     box.insertAdjacentHTML('beforeend', data.results.map((r, idx) => `<div data-t=geo data-i="${idx}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">📍 <b>${esc(r.city || r.formatted)}</b> ${r.postal ? `<span style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(r.postal)}</span>` : ''} ${r.street ? `<br><small style="color:var(--t)">${esc(r.street + (r.number ? ' ' + r.number : ''))}</small>` : ''}<br><small style="color:var(--m)">${esc(r.formatted)}${opisRegionu(r) ? '<br>' + esc(opisRegionu(r)) : ''}</small></div>`).join(''));
-    box.style.display = 'block';
+    if (wPolu) box.style.display = 'block';
   };
 
   inp.addEventListener('input', () => {
     nr++;
+    wPolu = true;
+    if (inp._kodZInnego && !inp.value.includes(inp._kodZInnego)) inp._kodZInnego = '';
     setStat('');
     if (onManualInput) onManualInput();
     clearTimeout(timer);
@@ -248,12 +267,17 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
   });
 
   inp.addEventListener('focus', () => {
+    wPolu = true;
+    clearTimeout(zamyka);
     if (inp.value.trim().length >= 2 && inp.value !== wybrane) search();
   });
 
-  inp.addEventListener('blur', () => setTimeout(() => {
-    box.style.display = 'none';
-  }, 350));
+  inp.addEventListener('blur', () => {
+    zamyka = setTimeout(() => {
+      wPolu = false;
+      box.style.display = 'none';
+    }, 350);
+  });
 
   const selectItem = e => {
     const row = e.target.closest('[data-t]');
@@ -266,6 +290,7 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
       const city = normCity(row.dataset.m);
       const postal = row.dataset.p || '';
       inp.value = city + (postal ? ' ' + postal : '');
+      inp._kodZInnego = postal;
       box.style.display = 'none';
       setStat('✔ Miasto: ' + city + (postal ? ' (' + postal + ')' : ''), true);
       const p = S.geo && S.geo[city];
@@ -280,6 +305,7 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
         const postalPart = r.postal ? ' ' + r.postal : '';
         const disp = cleanCity + postalPart + (st ? ', ' + st : '');
         inp.value = disp || r.formatted;
+        inp._kodZInnego = '';
         box.style.display = 'none';
         setStat('✔ Google: ' + r.formatted, true);
         onSelect({ city: cleanCity, addr: st, postal: r.postal || '', lat: r.lat, lng: r.lng, formatted: r.formatted });
@@ -304,45 +330,53 @@ AKCJE.gunlock = async ({ b, a, i, j }) => {
 AKCJE.gsave = async ({ b, a, i, j }) => {
   if (!await askC('Zapisać nowe dane połączenia z Google?', 'Tak, zapisz')) return;
   S.cfg = { url: $('#gurl').value.trim(), token: $('#gtok').value.trim() };
+  const stara = S.base;
   S.base = normCity($('#gbase').value.trim() || 'Bydgoszcz');
+  const czasy = S.base !== stara ? czasyOdBazy(stara) : null;
   save();
   render();
-  toast('Zapisano ustawienia Google');
+  toast(czasy ? 'Zapisano. Liczę czasy dojazdu z: ' + S.base : 'Zapisano ustawienia Google');
+  if (czasy) { await czasy; render(); }
 };
 
 AKCJE.gtest = async ({ b, a, i, j }) => {
+  // sprawdzamy to, co jest wpisane w polach, także przed „Zapisz”
+  const pole = (id, zap) => ($(id) ? $(id).value.trim() : zap || '');
+  const cfg = { url: pole('#gurl', S.cfg.url), token: pole('#gtok', S.cfg.token) };
+  const nowe = cfg.url !== (S.cfg.url || '') || cfg.token !== (S.cfg.token || '');
   try {
-    await gcall({ action: 'ping' });
+    await gcall({ action: 'ping' }, cfg);
   } catch (x) {
     return toast('✖ ' + x.message);
   }
   toast('Sprawdzam adresy i czasy…');
   const proba = async f => { try { return await f(); } catch (x) { return '✖ ' + x.message; } };
   const adresy = await proba(async () => {
-    const d = await gcall({ action: 'geocode', address: 'Człuchów' });
+    const d = await gcall({ action: 'geocode', address: 'Człuchów' }, cfg);
     return Array.isArray(d.results) ? (d.results.length ? '✔ działa (znalazł: ' + (d.results[0].formatted || d.results[0].city) + ')' : '✖ Google nic nie znalazł') : '✖ odpowiedź bez listy adresów';
   });
   const czasy = await proba(async () => {
-    const d = await gcall({ action: 'matrix', origins: ['Bydgoszcz'], destinations: ['Człuchów'] });
+    const d = await gcall({ action: 'matrix', origins: ['Bydgoszcz'], destinations: ['Człuchów'] }, cfg);
     const it = d.items && d.items[0];
     return it && it.status === 'OK' ? '✔ działa (Bydgoszcz – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
   });
-  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy, 'OK', '');
+  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
 };
 
 AKCJE.csave = async ({ b, a, i, j }) => {
   if (!S.cfg.url || !S.cfg.token) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
   if (!S.jobs.length && !await askC('Twoja obecna baza nie ma żadnych zleceń.\nNa pewno chcesz wysłać pustą bazę na Dysk Google?', 'Tak, wyślij', 'Anuluj')) return;
   toast('Wysyłanie na Dysk Google…');
+  let przed = nrZmiany;
   try {
     const res = await gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: S });
     if (res.ok) {
       S.cloudVer = res.version;
       S.cloudSyncedAt = new Date().toISOString();
-      S.cloudDirty = false;
+      S.cloudDirty = nrZmiany !== przed;
       save(false);
       render();
-      toast('✔ Wysłano bazę na Dysk Google');
+      toast(S.cloudDirty ? '✔ Wysłano. W trakcie doszły nowe zmiany, wyślij jeszcze raz' : '✔ Wysłano bazę na Dysk Google');
     }
   } catch (err) {
     if (err.message === 'conflict') {
@@ -382,15 +416,16 @@ AKCJE.csave = async ({ b, a, i, j }) => {
         cModal.querySelector('#c_save').onclick = async () => {
           cModal.close();
           toast('Nadpisywanie Dysku Google…');
+          przed = nrZmiany;
           try {
             const fRes = await gcall({ action: 'save', baseVersion: curCloud.version || '0', data: S });
             if (fRes.ok) {
               S.cloudVer = fRes.version;
               S.cloudSyncedAt = new Date().toISOString();
-              S.cloudDirty = false;
+              S.cloudDirty = nrZmiany !== przed;
               save(false);
               render();
-              toast('✔ Nadpisano bazę na Dysku Google');
+              toast(S.cloudDirty ? '✔ Nadpisano. W trakcie doszły nowe zmiany, wyślij jeszcze raz' : '✔ Nadpisano bazę na Dysku Google');
             }
           } catch (e3) {
             toast('✖ Błąd nadpisywania Dysku: ' + e3.message);

@@ -33,6 +33,7 @@ async function checkDayRecalc(date){
  if(await askC(`Z dnia ${lab(date)} wypadło zlecenie.\n\nCzy dosunąć kolejne zlecenia (${rem.length}) na wcześniejsze godziny?`,'Tak, dosuń','Zostaw bez zmian')){
   await ensureDayPairs(date);
   recalcDayHours(date);
+  return true;
  }
 }
 
@@ -49,6 +50,7 @@ async function checkDaysRecalc(dates){
   list.forEach(j=>{if(plan[j.id])j.start=plan[j.id].start});
  }
  save();render();toast('✔ Dosunięto godziny nieumówione');checkPlan(dni[0],dni[dni.length-1]);
+ return true;
 }
 
 const grp=s=>{const m={};jobsOf(s).filter(j=>j.status==='Zaplanowane'&&(j.addr||j.formatted)&&j.start&&!isFix(j)).forEach(j=>(m[j.city]=m[j.city]||[]).push(j));return Object.values(m).filter(g=>g.length>1)};
@@ -182,12 +184,12 @@ async function orderDayFull(s){
    if(isFix(j)&&j.start){
     start=tm(j.start);
     if(early>start+1e-9&&!(first&&sh!=='morn'&&sh!=='sat_morn'))warn='nie zdążysz na umówioną godzinę';
-    else if(dayBlocks.some(b=>start<b.e+tv(S.base,j.city)-1e-9&&start+h+tv(j.city,S.base)>b.s+1e-9))warn='koliduje z blokadą';
+    else if(dayBlocks.some(b=>start<b.e+tv(S.base,j.city)-1e-9&&start+h+.25+tv(j.city,S.base)>b.s+1e-9))warn='koliduje z blokadą';
    }else{
     start=ceil5(Math.max(early,j.wf?tm(j.wf):0));
     let movedByBlock=false;
     dayBlocks.forEach(b=>{
-     if(start<b.e+tv(S.base,j.city)-1e-9&&start+h+tv(j.city,S.base)>b.s+1e-9){
+     if(start<b.e+tv(S.base,j.city)-1e-9&&start+h+.25+tv(j.city,S.base)>b.s+1e-9){
       start=ceil5(b.e+tv(S.base,j.city));
       prev=S.base;
       movedByBlock=true;
@@ -289,7 +291,7 @@ async function orderDayFull(s){
     </div>
    </div>
   `).join('');
-  o.querySelector('#sched_summary').innerHTML=`<small style="color:var(--g);display:block;margin-top:6px;font-weight:700">🏁 Planowany powrót ok. ${currentRes.retTime} (łączna jazda: ok. ${currentRes.totalTravMin} min)${currentRes.late?' · ⚠️ za późno':''}</small>`;
+  o.querySelector('#sched_summary').innerHTML=`<small style="color:var(--g);display:block;margin-top:6px;font-weight:700">${sh==='aft'?'🏭 Dojazd do pracy ('+esc(wp())+')':'🏁 Planowany powrót'} ok. ${currentRes.retTime} (łączna jazda: ok. ${currentRes.totalTravMin} min)${currentRes.late?' · ⚠️ za późno':''}</small>`;
 
   box.querySelectorAll('[data-mv]').forEach(btn=>{
    btn.onclick=()=>{
@@ -339,7 +341,7 @@ const dayProblems=s=>jobsOf(s).filter(j=>jobProblem(j));
 // Po zmianie etatu lub blokady: otwórz okno dla pierwszego dnia z kolizją
 function checkPlan(from,to){
  const d=[...new Set(S.jobs.filter(j=>j.date&&(!from||j.date>=from)&&(!to||j.date<=to)&&jobProblem(j)).map(j=>j.date))].sort()[0];
- if(d)setTimeout(()=>resolveDay(d),150);
+ if(d){clearTimeout(checkPlan.t);checkPlan.t=setTimeout(()=>resolveDay(d),150)} // jedno okno naraz
 }
 
 AKCJE.sched_day=async({b,a,i,j})=>{orderDayFull(i);};
@@ -397,10 +399,10 @@ async function dayWindow(s,draft){
     const w=x.status!=='Zaplanowane'?'':(!x.start?'wpisz godzinę':jobProblem(x));if(w)warns++;
     el.querySelector('[data-warn]').textContent=w?'⚠️ '+w:'';
     const was=orig.get(x.id),changed=here&&x.start!==was;
-    el.querySelector('[data-note]').innerHTML=x.id===draft?.id&&!changed?'✏️ Twoja zmiana':changed?'było '+was+(isFix(x)?' · <b style="color:var(--y)">🔒 uzgodnij z klientem</b>':''):'bez zmian';
+    el.querySelector('[data-note]').innerHTML=!here?(x.status!=='Zaplanowane'?'➡️ wraca do „Do umówienia”':'➡️ przeniesione na '+lab(x.date)+' o '+x.start):x.id===draft?.id&&!changed?'✏️ Twoja zmiana':changed?'było '+was+(isFix(x)?' · <b style="color:var(--y)">🔒 uzgodnij z klientem</b>':''):'bez zmian';
     if(here&&x.start&&(!last||tm(x.start)+ +x.h>tm(last.start)+ +last.h))last=x;
    }));
-   o.querySelector('#kback').textContent=last?'🏁 Powrót do domu ok. '+hm(tm(last.start)+ +last.h+.25+bb(last.city,s)):'';
+   o.querySelector('#kback').textContent=last?(getShift(s)==='aft'?'🏭 Dojazd do pracy ('+wp()+') ok. ':'🏁 Powrót do domu ok. ')+hm(tm(last.start)+ +last.h+.25+bb(last.city,s)):'';
    return warns;
   };
   els.forEach((el,k)=>{

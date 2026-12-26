@@ -75,7 +75,7 @@ function ekranUstawienia(t,w,old){let h='';
 <details data-k=help ${SO.help?'open':''}><summary>📖 Instrukcja obsługi i opis aplikacji</summary>
 <div style="font-size:14px;line-height:1.6;margin-top:8px">
 <b>📞 Umawianie terminów („Znajdź termin”):</b><br>
-• <b>Data i godzina klienta:</b> Jeśli klient podaje konkretną godzinę (np. 10:00), wpisujesz ją obok daty. Program natychmiast sprawdza dokładnie tę godzinę: czy zdążysz dojechać i czy nie ma kolizji. „Powrót ok.” jest liczony od tej godziny. Przy godzinach klienta robota może skończyć się równo z końcem jego czasu.<br>
+• <b>Data i godzina klienta:</b> Jeśli klient podaje konkretną godzinę (np. 10:00), wpisujesz ją obok daty. Program natychmiast sprawdza dokładnie tę godzinę: czy zdążysz dojechać i czy nie ma kolizji. „Powrót ok.” jest liczony od roboty, która tego dnia kończy się najpóźniej, także gdy to inne zlecenie. Przy godzinach klienta robota może skończyć się równo z końcem jego czasu.<br>
 • <b>Sama data (bez godziny):</b> Zostaw pole godziny puste – program sam podpowie optymalny czas rozpoczęcia montażu.<br>
 • <b>Ptaszek „Tylko soboty”:</b> Jest w „Znajdź termin” i w „Dodaj zlecenie”, na początku odznaczony. Po zaznaczeniu program proponuje same wolne soboty z 5 tygodni od wpisanej daty. Zapamiętuje się przy zleceniu: na kafelku jest napis „tylko soboty”, a po „Umów” ptaszek jest już zaznaczony. Datę wpisaną ręcznie możesz mieć dowolną.<br>
 • <b>Szukaj innych propozycji (pętli):</b> Przeszukuje 5 tygodni wprzód i proponuje najbardziej opłacalne dni w oparciu o pętle i inne zlecenia w okolicy.<br>
@@ -89,7 +89,7 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>🏭 Praca na etacie / Dwie zmiany:</b><br>
 • <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu (np. Brzoza) → montaż u klienta → zjazd do Bydgoszczy.<br>
-• <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z Bydgoszczy. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45).<br>
+• <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z Bydgoszczy. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45). Zamiast „powrót ok.” program pisze wtedy „dojazd do pracy ok.”<br>
 • <b>Pracująca sobota na etacie:</b> Start montaży po godzinie wyjazdu z fabryki (domyślnie 14:00).<br>
 • <b>Od kiedy działa etat:</b> W cyklu tygodniowym etat działa od wpisanej daty. Wcześniejsze dni są bez etatu i nie mają plakietki zmiany w kalendarzu.<br>
 • <b>Święta ustawowe w tygodniu:</b> Program wie, że fabryka ma wolne – nie planuje wtedy I ani II zmiany.<br>
@@ -103,7 +103,7 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>SOLID:</b> Promowane łączenie w pętlę bez pustych km. Osobny wyjazd sugerowany od 400 zł (do 50 km) lub 500 zł (> 50 km).<br>
 • <b>⚡ Ułóż godziny dnia:</b> Układa trasę całego dnia w pętlę, pozwala ręcznie przestawiać zlecenia strzałkami ⬆️/⬇️, pilnuje godzin klienta i blokad. Zapis dopiero po kliknięciu „Zatwierdź”. Blokada między zleceniami oznacza powrót do domu i ponowny wyjazd, a oba przejazdy liczą się do łącznej jazdy. Tak samo jest z blokadą po I zmianie: zakład → dom → klient. Umówione zlecenia stoją zawsze po kolei według godzin, strzałki przesuwają tylko nieumówione. Pierwsze zlecenie może być umówione przed 8:00.<br>
 • <b>🧭 Ułóż kolejność w mieście:</b> Układa najkrótszą trasę między adresami w jednym mieście. Pokazuje podgląd ze zmianami i ostrzeżeniami przed zatwierdzeniem.<br>
-• <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę. Pyta też po zmianie statusu na „Anulowane” w edycji. Nie pyta przy zleceniach, które już wcześniej były anulowane. Po usunięciu kilku zaznaczonych zleceń pyta raz o wszystkie dni, od dzisiejszego w przód.<br>
+• <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę. Pyta też po zmianie statusu na „Anulowane” w edycji. Nie pyta przy zleceniach, które już wcześniej były anulowane. Po usunięciu, anulowaniu albo przeniesieniu kilku zaznaczonych zleceń pyta raz o wszystkie dni, od dzisiejszego w przód.<br>
 • <b>🔒 Godzina umówiona:</b> Zabezpiecza godzinę przed automatycznym przesunięciem przez algorytm.<br>
 • <b>Żółty kafelek „Musisz wyjechać o…”:</b> Precyzyjnie wylicza godzinę wyjazdu z bazy lub od poprzedniego klienta z bezpiecznym zapasem. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu. Przy zleceniach z minionych dni się nie pokazuje.<br>
 • <b>Powrót do bazy w kalendarzu:</b> W rozwiniętym dniu ze zleceniami pod listą wyświetla się przypomnienie o powrocie do bazy. Przy II zmianie jest tam „Dojazd do pracy” z godziną dojazdu do zakładu.<br><br>
@@ -115,12 +115,13 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>⛔ Blokady czasu (sprawy prywatne / lekarz):</b><br>
 • Rezerwują czas w kalendarzu (od–do). Blokada traktuje Cię jakbyś był w domu i dolicza dojazdy przed i po niej. Gdy blokada ma godziny, np. 8:00–16:00, program może zaproponować wieczór, jeśli zdążysz wrócić.<br>
-• W Ustawieniach możesz rozwinąć listę blokad, odznaczyć ptaszkiem te do usunięcia i zatwierdzić.<br>
+• Gdy po I zmianie albo pracującej sobocie nie zdążysz do domu na początek blokady, program ostrzeże przy zapisie i w kalendarzu. Możesz zapisać mimo to.<br>
+• W Ustawieniach możesz rozwinąć listę blokad, zaznaczyć ptaszkiem te do usunięcia i kliknąć „Usuń zaznaczone”.<br>
 • Zabezpieczenie: godzina zakończenia blokady musi być późniejsza niż godzina rozpoczęcia, a „Do dnia” nie może być wcześniej niż „Od dnia”. Puste „Do dnia” oznacza jeden dzień.<br><br>
 
 <b>🗓 Okno „Nowy układ dnia” (kolizje):</b><br>
 • Otwiera się automatycznie, gdy wpisana godzina lub zmiana na etacie powoduje nałożenie się zleceń.<br>
-• Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”. Ostrzeżenia pokazują się też dla zleceń, które przenosisz na inny dzień.<br><br>
+• Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”. Ostrzeżenia pokazują się też dla zleceń, które przenosisz na inny dzień, a pod zleceniem widać, dokąd trafia. Przy II zmianie na dole jest „Dojazd do pracy”.<br><br>
 
 <b>📋 Zlecenia – filtry, wyszukiwanie i zmiany hurtem:</b><br>
 • Wyszukiwarka na bieżąco filtruje listę po kontrahencie, mieście, ulicy, telefonie czy uwagach.<br>
@@ -132,18 +133,23 @@ function ekranUstawienia(t,w,old){let h='';
 
 <b>🏢 Kontrahenci, cennik i magazyn:</b><br>
 • Wyszukiwanie adresów obsługuje również kody pocztowe oraz czytelniej prezentuje kod przy wyborze miejscowości.<br>
-• Przy usuwaniu pozycji z cennika lub magazynu program bezpiecznie wskazuje i usuwa powiązany wiersz.<br><br>
+• Przy usuwaniu pozycji z cennika lub magazynu program bezpiecznie wskazuje i usuwa powiązany wiersz. Kliknięcie „Usuń zaznaczone” bez ptaszków chowa ptaszki.<br>
+• Czas usługi w cenniku może być pusty. Wtedy wybór tej usługi nie zmienia czasu pracy w zleceniu. Rabat nie może być ujemny.<br>
+• W magazynie jedna nazwa może być tylko raz. Gdy wpiszesz ją dwa razy, program poprosi o poprawienie.<br>
+• Usunięcie zleceniodawcy usuwa też jego cennik i magazyn. Program o tym uprzedza.<br><br>
 
 <b>🖨 Wydruki i dokumenty:</b><br>
 • Przycisk „🖨 Drukuj” przy nagłówku dnia generuje przejrzystą tabelę zleceń z kontaktami, kwotami i adresami gotową do druku lub zapisu do PDF.<br><br>
 
 <b>☁️ Kopia i synchronizacja:</b><br>
-• <b>Dysk Google:</b> Wysyła bazę do prywatnego folderu „Petla”. Pasek na górze przypomina o niewysłanych zmianach.<br>
+• <b>Dysk Google:</b> Wysyła bazę do prywatnego folderu „Petla”. Pasek na górze przypomina o niewysłanych zmianach, także tych zrobionych w trakcie wysyłania.<br>
 • <b>Podpowiedzi adresów:</b> Adres wybiera się po krótkim stuknięciu. Przewijanie listy palcem niczego nie wybiera. Gdy Google nic nie znajdzie albo zgłosi błąd, zobaczysz to pod polem.<br>
 • <b>Dwie miejscowości o tej samej nazwie:</b> Lista pokazuje obie z powiatem i województwem. Wybierz właściwą. Druga zapisze się z dopiskiem, np. „Ślesin (nakielski)”, a czas dojazdu liczy się do jej punktu na mapie.<br>
 • <b>Miejscowości bez zlecenia:</b> W Ustawieniach możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
-• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów i czasy przejazdu.<br>
-• <b>Brak odpowiedzi Google:</b> Program liczy wtedy czas wpisany ręcznie przy miejscowości (gdy go nie ma, tymczasowo 45 min). Zapyta Google ponownie, gdy wróci zasięg.<br>
+• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów i czasy przejazdu dla danych, które są teraz wpisane w polach.<br>
+• <b>Miasto bazy:</b> Po zmianie i zapisaniu program pyta Google o nowe czasy dojazdu do Twoich miejscowości.<br>
+• <b>Kod pocztowy z podpowiedzi „z bazy”:</b> Gdy dopiszesz do niego ulicę ręcznie, program go nie zapisze, bo ulica może mieć inny kod.<br>
+• <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
 • <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google i etatu przed nadpisaniem.<br><br>
 
 <b>⌨️ Skróty klawiszowe (laptop):</b><br>

@@ -1,9 +1,10 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.60',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.61',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
-const save=(dirty=true)=>{if(dirty)S.cloudDirty=true;localStorage.setItem(K,JSON.stringify(S))};
+let nrZmiany=0; // rośnie przy każdej zmianie, po tym widać zmiany zrobione w trakcie wysyłania
+const save=(dirty=true)=>{if(dirty){S.cloudDirty=true;nrZmiany++}localStorage.setItem(K,JSON.stringify(S))};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fh=h=>{const m=Math.round(h*60),a=m/60|0,b=m%60;return a?a+' h'+(b?' '+b+' min':''):b+' min'},fhi=h=>{const m=Math.round(h*60);return(m/60|0)+':'+String(m%60).padStart(2,'0')};
@@ -72,6 +73,10 @@ const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base
   if(fc&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]||'')&&!w.some(x=>x.city===r.city&&kmMiedzy(x,r)>4)){const k=kluczMiasta(r,w);zapamietajMiejsce(k,r);return{city:k,addr:bezKodu(t.slice(r.city.length))}}}
  return null};
 
+// Kod pocztowy z pola adresu. Kod podpowiedziany z innego zlecenia w tym mieście nie pasuje do dopisanej ulicy
+const kodWpisany=(inp,ulica)=>{const k=kodZ(inp.value);return ulica&&k&&k===inp._kodZInnego?'':k};
+const kodZInnego=(inp,j)=>{if(j.postal&&!j.addr&&S.jobs.some(x=>x.id!==j.id&&x.city===j.city&&x.postal===j.postal))inp._kodZInnego=j.postal};
+
 const v=(o,id)=>{const el=o.querySelector('#'+id);return el?el.value.trim():''};
 
 function askC(msg,yes='Tak',no='Anuluj'){
@@ -129,8 +134,9 @@ document.addEventListener('change',e=>{
      S.blocks=S.blocks||[];
      S.jobs=S.jobs||[];
      S.cfg=(curCfg&&(curCfg.url||curCfg.token))?curCfg:(d.cfg||curCfg||{});
-     S.base=curBase||d.base||'Bydgoszcz';
+     const bazaPliku=d.base;S.base=curBase||d.base||'Bydgoszcz';
      S.etat=curEtat||d.etat||{};
+     if(bazaPliku&&bazaPliku!==S.base)czasyOdBazy(bazaPliku);
      save();render();toast('Wczytano bazę');
     }
    }catch(x){askC('To nie jest prawidłowy plik kopii Pętli.','OK','')}

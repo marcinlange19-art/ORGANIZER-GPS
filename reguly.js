@@ -92,6 +92,24 @@ function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start
 
 const nowH=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};
 
+// Powrót na koniec dnia: od roboty, która kończy się najpóźniej (nowej albo już wpisanej)
+function powrotDnia(s,ex,city,koniec){
+ let k=koniec,m=city;
+ jobsOf(s,ex).forEach(j=>{const e=j.status==='Wykonane'&&j.end?tm(j.end)+.25:j.start?tm(j.start)+ +j.h+.25:0;if(e>k+1e-9){k=e;m=j.city}});
+ return k+bb(m,s);
+}
+
+// Po pracy na I zmianie (albo w pracującą sobotę) nie zdążysz do domu na początek blokady
+function poPracyBlokada(s,b){
+ const sh=getShift(s),dep=sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():null;
+ if(dep===null||!b.s||!b.e||s<b.from||s>b.to||tm(b.e)<=dep+1e-9)return'';
+ const dom=dep+tv(wp(),S.base);
+ return tm(b.s)<dom-1e-9?'po pracy będziesz w domu ok. '+hm(dom)+', a blokada zaczyna się o '+b.s:'';
+}
+
+// Od kiedy możesz być u klienta po wcześniejszych zajęciach. Gdy zachodzą na siebie, liczy się to, które kończy się później
+const poWczesniejszych=(I,k,city)=>k?Math.max(...I.slice(0,k).filter(x=>x.b>=I[k-1].b).map(x=>x.b+tv(x.city,city))):0;
+
 function slot(s,city,h,ex,price,w2,allowExt=true){
  if(!dzienOtwarty(s))return null;const w=dt(s).getDay();if(w===0)return null;
  const sh=getShift(s);let dayStart=8,stdEnd=16,maxEnd=19.5;
@@ -99,15 +117,15 @@ function slot(s,city,h,ex,price,w2,allowExt=true){
  else if(sh==='sat_morn'){dayStart=etSatDep();stdEnd=dayStart+4.5;maxEnd=allowExt?dayStart+5.0:stdEnd}
  else if(sh==='aft'){const arr=etAftArr();dayStart=8.0;stdEnd=arr;maxEnd=arr}
  else{const base=w===6?6:8;dayStart=8;stdEnd=DS+base;maxEnd=w===6?stdEnd:DS+11.5}
- const need=h+.25,I=ivs(s,ex);
+ const need=h+.25,I=ivs(s,ex),pasuje=st=>!checkAt(s,city,h,ex,price,st,w2); // ta sama reguła, która sprawdza godzinę wpisaną ręcznie
  for(let k=0;k<=I.length;k++){const pv=I[k-1],nx=I[k],
-  st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),pv?pv.b+tv(pv.city,city):0,w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
+  st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),poWczesniejszych(I,k,city),w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
   lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?stdEnd-bb(city,s):99);
-  if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9))return{start:st,long:false,backHome:st+need+bb(city,s)}}
+  if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9)&&pasuje(st))return{start:st,long:false,backHome:powrotDnia(s,ex,city,st+need)}}
  if(allowExt&&sh!=='aft'&&(w!==6||sh==='sat_morn')){for(let k=0;k<=I.length;k++){const pv=I[k-1],nx=I[k],
-  st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),pv?pv.b+tv(pv.city,city):0,w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
+  st=ceil5(Math.max(dayStart+(sh==='morn'||sh==='sat_morn'?bt(city,s):0),poWczesniejszych(I,k,city),w2&&w2.f?tm(w2.f):0,s===iso(new Date())?nowH()+(pv?0:bt(city,s)):0)),
   lim=Math.min(nx?nx.a-tv(city,nx.city):99,!nx||nx.blk?maxEnd-bb(city,s):99);
-  if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9))return{start:st,long:true,backHome:st+need+bb(city,s)}}}
+  if(st+need<=lim+1e-9&&(!(w2&&w2.t)||st+h<=tm(w2.t)+1e-9)&&pasuje(st))return{start:st,long:true,backHome:powrotDnia(s,ex,city,st+need)}}}
  return null}
 
 function checkAt(s,city,h,ex,price,st,w2){

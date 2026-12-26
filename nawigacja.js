@@ -28,8 +28,9 @@ async function promptExit(){
   if(res==='send'){
    toast('Wysyłanie na Dysk Google…');
    try{
-    const d=await gcall({action:'save',baseVersion:S.cloudVer||'0',data:S});
-    S.cloudVer=d.version;S.cloudSyncedAt=new Date().toISOString();S.cloudDirty=false;save(false);render();
+    const przed=nrZmiany,d=await gcall({action:'save',baseVersion:S.cloudVer||'0',data:S});
+    S.cloudVer=d.version;S.cloudSyncedAt=new Date().toISOString();S.cloudDirty=nrZmiany!==przed;save(false);render();
+    if(S.cloudDirty)return toast('✔ Wysłano. W trakcie doszły nowe zmiany, wyślij jeszcze raz');
    }catch(err){toast(err.message==='conflict'?'Na Dysku jest inna wersja – wyślij z Ustawień':'Nie wysłano: '+err.message);render();return}
   }
   doImmediateExit();
