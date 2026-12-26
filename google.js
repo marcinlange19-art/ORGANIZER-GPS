@@ -176,7 +176,7 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
       .filter(x => fold(x.city).includes(query) || (x.postal && fold(x.postal).includes(query)))
       .slice(0, 4);
 
-    let html = localCities.map(x => `<div data-t=local data-v="${esc(x.city)}" data-p="${esc(x.postal || '')}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(x.city)}</b> ${x.postal ? `<span style="background:#334155;color:#e2e8f0;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(x.postal)}</span>` : ''} <small style="color:var(--m)">(z bazy)</small></div>`).join('');
+    let html = localCities.map(x => `<div data-t=local data-m="${esc(x.city)}" data-p="${esc(x.postal || '')}" style="padding:10px 12px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:14px">🏙️ <b>${esc(x.city)}</b> ${x.postal ? `<span style="background:#334155;color:#e2e8f0;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700">${esc(x.postal)}</span>` : ''} <small style="color:var(--m)">(z bazy)</small></div>`).join('');
 
     if (S.cfg.url && S.cfg.token && raw.length >= 3) {
       setStat('⏳ Szukam w Google…');
@@ -218,8 +218,9 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     const row = e.target.closest('[data-t]');
     if (!row) return;
     e.preventDefault();
+    e.stopPropagation();
     if (row.dataset.t === 'local') {
-      const city = normCity(row.dataset.v);
+      const city = normCity(row.dataset.m);
       const postal = row.dataset.p || '';
       inp.value = city + (postal ? ' ' + postal : '');
       box.style.display = 'none';
@@ -241,7 +242,9 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
     inp.dispatchEvent(new Event('change'));
   };
 
-  box.addEventListener('pointerdown', selectItem);
+  // wybór dopiero po stuknięciu, przewijanie listy niczego nie wybiera
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', selectItem);
 }
 
 AKCJE.gunlock = async ({ b, a, i, j }) => {
