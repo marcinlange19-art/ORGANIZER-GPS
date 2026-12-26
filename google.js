@@ -16,7 +16,7 @@ async function gcall(bodyData, config = S.cfg) {
 }
 
 // Miejscowości o tej samej nazwie rozróżniamy punktem na mapie (S.geo), np. „Ślesin” i „Ślesin (nakielski)”
-const miejsce = c => { const p = c !== S.base && S.geo && S.geo[c]; return p ? (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5) : c; };
+const miejsce = c => { const p = punkt(c); return p ? (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5) : c; };
 const kmMiedzy = (a, b) => Math.hypot((a.lng - b.lng) * 111.3 * Math.cos(a.lat * Math.PI / 180), (a.lat - b.lat) * 111.3);
 const bezDopisku = c => String(c).replace(/ \([^)]*\)$/, '');
 const opisRegionu = r => [r.county && r.county !== r.city ? 'powiat ' + r.county : '', r.province || ''].filter(Boolean).join(', ');
@@ -49,22 +49,22 @@ let OSTATNIE = { tekst: '', wyniki: [] }; // ostatnia odpowiedź Google na wpisa
 // Zapisuje czas z Google, a gdy jedna z miejscowości to baza, także przy tej drugiej na liście
 function zapiszCzas(a, b, item) {
   S.pairs[a + '>' + b] = { min: +item.min, km: +item.km };
-  if (a === S.base && b in S.cities) S.cities[b] = +item.min;
-  if (b === S.base && a in S.cities) S.cities[a] = +item.min;
+  if ((a === S.base || a === dom()) && b in S.cities) S.cities[b] = +item.min;
+  if ((b === S.base || b === dom()) && a in S.cities) S.cities[a] = +item.min;
 }
 
-// Po zmianie miasta bazy: stare czasy przy miejscowościach już nie pasują, pytamy Google od nowa
+// Po zmianie adresu bazy: stare czasy przy miejscowościach już nie pasują, pytamy Google od nowa
 async function czasyOdBazy(stara) {
   if (stara && stara !== S.base && !(stara in S.cities)) S.cities[stara] = BASE;
   delete S.cities[S.base];
-  Object.keys(S.cities).forEach(c => { S.cities[c] = pm(S.base, c) ?? BASE; });
+  Object.keys(S.cities).forEach(c => { S.cities[c] = czas(dom(), c) ?? BASE; });
   if (!S.cfg.url || !S.cfg.token) return;
-  const baza = S.base, brak = Object.keys(S.cities).filter(c => !isRealPair(baza, c));
+  const baza = dom(), brak = Object.keys(S.cities).filter(c => !isRealPair(baza, c));
   for (let i = 0; i < brak.length; i += 20) {
     const cel = brak.slice(i, i + 20);
     try {
       const d = await gcall({ action: 'matrix', origins: [miejsce(baza)], destinations: cel.map(miejsce) });
-      if (S.base !== baza) return;
+      if (dom() !== baza) return;
       (d.items || []).forEach(it => { if (it.status === 'OK') zapiszCzas(baza, cel[it.d], it); });
     } catch (_) {}
   }
@@ -94,89 +94,96 @@ async function gFetchPair(originCity, destinationCity) {
   return null;
 }
 
-async function warmPairs(city, list) {
-  if (!S.cfg.url || !S.cfg.token) return;
-  const uniqueCities = new Set([S.base, wp(), city]);
-  list.forEach(item => {
-    jobsOf(item.s).forEach(job => uniqueCities.add(job.city));
-  });
-  const cityList = [...uniqueCities].filter(Boolean);
-  const neededPairs = {};
-
-  cityList.forEach(a => {
-    cityList.forEach(b => {
-      if (a < b && !isRealPair(a, b)) {
-        (neededPairs[a] = neededPairs[a] || []).push(b);
-      }
-    });
-  });
-
-  const keys = Object.keys(neededPairs);
-  if (!keys.length) return;
-
-  await Promise.all(keys.map(async origin => {
+// Pyta Google o brakujące czasy, każdy przejazd tylko raz (w jedną stronę). Zwraca, czy coś doszło
+async function pobierzPary(pary) {
+  const brak = new Map();
+  pary.forEach(([a, b]) => { if (a && b && a !== b && !isRealPair(a, b)) brak.set([a, b].sort().join('|'), [a, b]); });
+  let lista = [...brak.values()], doszlo = false;
+  const pytania = [];
+  while (lista.length) { // najpierw miejsce, które powtarza się najczęściej, żeby pytań było mało
+    const ile = {};
+    lista.flat().forEach(x => { ile[x] = (ile[x] || 0) + 1; });
+    const skad = Object.keys(ile).sort((x, y) => ile[y] - ile[x])[0];
+    const dokad = lista.filter(p => p.includes(skad)).map(p => p[0] === skad ? p[1] : p[0]).slice(0, 20);
+    pytania.push([skad, dokad]);
+    lista = lista.filter(p => !(p.includes(skad) && dokad.includes(p[0] === skad ? p[1] : p[0])));
+  }
+  await Promise.all(pytania.map(async ([skad, dokad]) => {
     try {
-      const data = await gcall({
-        action: 'matrix',
-        origins: [miejsce(origin)],
-        destinations: neededPairs[origin].map(miejsce)
-      });
-      data.items.forEach(item => {
-        const dest = neededPairs[origin][item.d];
-        if (item.status === 'OK') {
-          zapiszCzas(origin, dest, item);
-        }
-      });
+      const d = await gcall({ action: 'matrix', origins: [miejsce(skad)], destinations: dokad.map(miejsce) });
+      (d.items || []).forEach(it => { if (it.status === 'OK') { zapiszCzas(skad, dokad[it.d], it); doszlo = true; } });
     } catch (_) {}
   }));
-  save(false);
+  if (doszlo) save(false);
+  return doszlo;
+}
+
+// Miejsca, między którymi jeździsz w danym dniu, i wszystkie przejazdy między nimi
+const miejscaDnia = (s, dodatkowe = []) => [...new Set([...jobsOf(s).map(mj), ...dodatkowe, startLoc(s), endLoc(s), dom()])].filter(Boolean);
+const paryZ = l => l.flatMap((a, i) => l.slice(i + 1).map(b => [a, b]));
+
+const BEZ_ADRESU = {}; // adresy, których Google nie rozpoznał, i kiedy pytaliśmy
+
+// Adres wpisany ręcznie, bez wybrania z podpowiedzi: pytamy Google o jego punkt na mapie. Zlecenia to nie zmienia
+async function znajdzPunkt(x) {
+  if (!bezPunktu(x) || !S.cfg.url || !S.cfg.token) return;
+  const k = adrKlucz(x), miastoG = bezDopisku(x.city);
+  if (BEZ_ADRESU[k] > Date.now() - 6e5) return;
+  let d;
+  try { d = await gcall({ action: 'geocode', address: x.addr + ', ' + (x.postal ? x.postal + ' ' : '') + miastoG }); } catch (_) { return; }
+  const wpis = fold(x.addr), znane = S.geo && S.geo[x.city];
+  const r = (d.results || []).find(r => r.lat != null && r.street && fold(normCity(r.city || '')) === fold(miastoG)
+    && (r.street === 'nr' ? r.number && wpis.includes(fold(r.number)) : fold(r.street).split(/[^a-z0-9]+/).some(w => w.length > 3 && !['ulica', 'aleja', 'aleje', 'plac', 'osiedle'].includes(w) && wpis.includes(w)))
+    && (!znane || kmMiedzy(znane, r) < 25));
+  if (r) { S.adr[k] = { lat: r.lat, lng: r.lng }; save(false); } else BEZ_ADRESU[k] = Date.now();
+}
+
+async function warmPairs(city, list) {
+  if (!S.cfg.url || !S.cfg.token) return false;
+  return pobierzPary(list.flatMap(x => paryZ(miejscaDnia(x.s, [city]))));
+}
+
+// Propozycje terminów na prawdziwych czasach: po dociągnięciu czasów liczy jeszcze raz
+async function candsPewne(city, ...reszta) {
+  let l = cands(city, ...reszta);
+  for (let i = 0; i < 3; i++) {
+    if (!await warmPairs(city, l)) break;
+    l = cands(city, ...reszta);
+  }
+  return l;
 }
 
 const WARMING = {};
 
 async function ensureDayPairs(dateStr, extraCity) {
   if (!S.cfg.url || !S.cfg.token || !dateStr) return;
-  const dayJobs = jobsOf(dateStr);
-  const extras = Array.isArray(extraCity) ? extraCity : (extraCity ? [extraCity] : []);
-  const cities = [...new Set(dayJobs.map(j => j.city).concat(extras, startLoc(dateStr), endLoc(dateStr), S.base))].filter(Boolean);
-  if (cities.length < 2) return;
+  const ile = Object.keys(S.adr).length;
+  await Promise.all(jobsOf(dateStr).filter(bezPunktu).map(znajdzPunkt));
+  const doszlo = await pobierzPary(paryZ(miejscaDnia(dateStr, [].concat(extraCity || []))));
+  if ((doszlo || Object.keys(S.adr).length !== ile) && V !== 'set') render();
+}
 
-  const neededPairs = {};
-  cities.forEach(a => {
-    cities.forEach(b => {
-      if (a < b && !isRealPair(a, b)) {
-        (neededPairs[a] = neededPairs[a] || []).push(b);
-      }
-    });
-  });
+// Dokładne czasy trzymamy tylko dla adresów, które są jeszcze potrzebne (45 dni wstecz i dalej)
+function sprzatnijPary() {
+  const od = add(iso(new Date()), -45), l = S.jobs.filter(j => !j.date || j.date >= od);
+  const uz = new Set([dom(), zaklad(), ...l.map(mj)]), adr = new Set(l.map(adrKlucz));
+  Object.keys(S.pairs).forEach(k => { if (k.split(/[>|]/).some(x => x.includes('@') && !uz.has(x))) delete S.pairs[k]; });
+  Object.keys(S.adr).forEach(k => { if (!adr.has(k)) delete S.adr[k]; });
+}
 
-  const keys = Object.keys(neededPairs);
-  if (!keys.length) return;
-
-  let changed = false;
-  await Promise.all(keys.map(async origin => {
-    try {
-      const data = await gcall({
-        action: 'matrix',
-        origins: [miejsce(origin)],
-        destinations: neededPairs[origin].map(miejsce)
-      });
-      if (data.ok && data.items) {
-        data.items.forEach(item => {
-          const dest = neededPairs[origin][item.d];
-          if (item.status === 'OK') {
-            zapiszCzas(origin, dest, item);
-            changed = true;
-          }
-        });
-      }
-    } catch (_) {}
-  }));
-
-  if (changed) {
-    save(false);
-    render();
-  }
+// Po pobraniu z Dysku: braki z tego urządzenia. Stara kopia nie zna adresu bazy, więc przy tym samym mieście zostaje obecny
+function poPobraniu(stare) {
+  S.cfg = S.cfg && S.cfg.token ? S.cfg : stare.cfg;
+  S.base = S.base || stare.base;
+  if (!('basePt' in S) && S.base === stare.base) { S.baseAdr = stare.baseAdr; S.basePt = stare.basePt; }
+  if (!Array.isArray(S.kier)) S.kier = stare.kier;
+  S.etat = S.etat || stare.etat;
+  S.pairs = S.pairs || {};
+  S.cities = S.cities || {};
+  S.blocks = S.blocks || [];
+  S.jobs = S.jobs || [];
+  S.ords = S.ords || [];
+  uzupelnij();
 }
 
 function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
@@ -322,7 +329,7 @@ function attachGeoBox(inp, statusEl, onSelect, initVal, onManualInput) {
 
 AKCJE.gunlock = async ({ b, a, i, j }) => {
   if (await askC('Zmiana adresu lub tokenu może zepsuć połączenie z Google.\nOdblokować edycję?', 'Tak, odblokuj')) {
-    ['gurl', 'gtok', 'gbase'].forEach(x => $('#' + x).disabled = false);
+    ['gurl', 'gtok'].forEach(x => $('#' + x).disabled = false);
     document.querySelector('[data-a=gsave]').disabled = false;
   }
 };
@@ -330,13 +337,9 @@ AKCJE.gunlock = async ({ b, a, i, j }) => {
 AKCJE.gsave = async ({ b, a, i, j }) => {
   if (!await askC('Zapisać nowe dane połączenia z Google?', 'Tak, zapisz')) return;
   S.cfg = { url: $('#gurl').value.trim(), token: $('#gtok').value.trim() };
-  const stara = S.base;
-  S.base = normCity($('#gbase').value.trim() || 'Bydgoszcz');
-  const czasy = S.base !== stara ? czasyOdBazy(stara) : null;
   save();
   render();
-  toast(czasy ? 'Zapisano. Liczę czasy dojazdu z: ' + S.base : 'Zapisano ustawienia Google');
-  if (czasy) { await czasy; render(); }
+  toast('Zapisano ustawienia Google');
 };
 
 AKCJE.gtest = async ({ b, a, i, j }) => {
@@ -356,9 +359,9 @@ AKCJE.gtest = async ({ b, a, i, j }) => {
     return Array.isArray(d.results) ? (d.results.length ? '✔ działa (znalazł: ' + (d.results[0].formatted || d.results[0].city) + ')' : '✖ Google nic nie znalazł') : '✖ odpowiedź bez listy adresów';
   });
   const czasy = await proba(async () => {
-    const d = await gcall({ action: 'matrix', origins: ['Bydgoszcz'], destinations: ['Człuchów'] }, cfg);
+    const d = await gcall({ action: 'matrix', origins: [miejsce(dom())], destinations: ['Człuchów'] }, cfg);
     const it = d.items && d.items[0];
-    return it && it.status === 'OK' ? '✔ działa (Bydgoszcz – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
+    return it && it.status === 'OK' ? '✔ działa (' + S.base + ' – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
   });
   askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
 };
@@ -395,19 +398,12 @@ AKCJE.csave = async ({ b, a, i, j }) => {
           cModal.close();
           if (curCloud.ok && curCloud.data) {
             dl('petla-kopia-przed-pobraniem');
-            const curCfg = S.cfg, curBase = S.base, curEtat = S.etat;
+            const stare = S;
             S = curCloud.data;
             S.cloudVer = curCloud.version;
             S.cloudSyncedAt = new Date().toISOString();
             S.cloudDirty = false;
-            S.cfg = S.cfg && S.cfg.token ? S.cfg : curCfg;
-            S.base = S.base || curBase;
-            S.etat = S.etat || curEtat;
-            S.pairs = S.pairs || {};
-            S.cities = S.cities || {};
-            S.blocks = S.blocks || [];
-            S.jobs = S.jobs || [];
-            S.ords = S.ords || [];
+            poPobraniu(stare);
             save(false);
             render();
             toast('✔ Pobrano bazę z Dysku Google');
@@ -454,19 +450,12 @@ AKCJE.cload = async ({ b, a, i, j }) => {
     const msg = 'Pobranie danych z Dysku Google ZASTĄPI obecne zlecenia i kalendarz.\n\nWersja na Dysku: ' + cloudDate + '\nLiczba zleceń w chmurze: ' + numJobs + '\n\nPrzed pobraniem automatycznie pobiorę plik kopii obecnych danych.\nKontynuować?';
     if (await askC(msg, 'Tak, pobierz', 'Anuluj')) {
       dl('petla-kopia-przed-pobraniem');
-      const curCfg = S.cfg, curBase = S.base, curEtat = S.etat;
+      const stare = S;
       S = d.data;
       S.cloudVer = d.version;
       S.cloudSyncedAt = new Date().toISOString();
       S.cloudDirty = false;
-      S.cfg = S.cfg && S.cfg.token ? S.cfg : curCfg;
-      S.base = S.base || curBase;
-      S.etat = S.etat || curEtat;
-      S.pairs = S.pairs || {};
-      S.cities = S.cities || {};
-      S.blocks = S.blocks || [];
-      S.jobs = S.jobs || [];
-      S.ords = S.ords || [];
+      poPobraniu(stare);
       save(false);
       render();
       toast('✔ Pobrano bazę z Dysku Google');

@@ -1,51 +1,95 @@
 // Zakładki, przyciski, Wstecz, zamykanie
-async function promptExit(){
- if(isExiting)return;
- if(S.cloudDirty&&S.cfg?.url&&S.cfg?.token){
-  const res=await new Promise(resolve=>{
-   const o=document.createElement('div');o.className='ov';o.style.zIndex=45;
-   o.innerHTML=`<div class=bx>
-    <p style="font-weight:800;font-size:17px;margin:0 0 8px">☁️ Niezsynchronizowane zmiany</p>
-    <p style="font-size:14px;color:var(--m);line-height:1.5;margin:0 0 14px">Wprowadziłeś zmiany w zleceniodawcach, godzinach lub kalendarzu, które nie są jeszcze wysłane na Dysk Google.<br><br>Czy wysłać kopię przed wyjściem?</p>
-    <div class=row style="flex-direction:column;gap:8px">
-      <button class=p id=c_send style="padding:14px;text-align:center;font-size:15px">☁️ Wyślij na Dysk i wyjdź</button>
-      <button id=c_exit style="background:#475569;padding:12px;text-align:center">Wyjdź bez wysyłania</button>
-      <button id=c_stay style="background:#1e293b;border:1px solid #475569;padding:12px;text-align:center">Zostań</button>
-    </div>
-   </div>`;
-   document.body.appendChild(o);
-   let resolved=false;
-   const cleanup=v=>{if(resolved)return;resolved=true;o.remove();resolve(v)};
-   o._onPop=()=>cleanup('stay');
-   o.querySelector('#c_send').onclick=()=>cleanup('send');
-   o.querySelector('#c_exit').onclick=()=>cleanup('exit');
-   o.querySelector('#c_stay').onclick=()=>cleanup('stay');
-  });
+/* ===== BLOKADA APLIKACJI (kłódka) =====
+   Zapis osobno na każdym urządzeniu, poza danymi, więc nie trafia do kopii ani na Dysk.
+   PIN jest zapisany tylko jako skrót. To zasłona przed ciekawskimi, dane w urządzeniu nie są szyfrowane. */
+const KL='petla3-blokada';
+const kl=()=>{try{return JSON.parse(localStorage.getItem(KL)||'null')}catch(_){return null}};
+const klZapisz=x=>x?localStorage.setItem(KL,JSON.stringify(x)):localStorage.removeItem(KL);
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),zB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let ZAMK=false,OSTATNI_RUCH=Date.now();
 
-  if(res==='stay'){
-   return;
-  }
-  if(res==='send'){
-   toast('Wysyłanie na Dysk Google…');
-   try{
-    const przed=nrZmiany,d=await gcall({action:'save',baseVersion:S.cloudVer||'0',data:S});
-    S.cloudVer=d.version;S.cloudSyncedAt=new Date().toISOString();S.cloudDirty=nrZmiany!==przed;save(false);render();
-    if(S.cloudDirty)return toast('✔ Wysłano. W trakcie doszły nowe zmiany, wyślij jeszcze raz');
-   }catch(err){toast(err.message==='conflict'?'Na Dysku jest inna wersja – wyślij z Ustawień':'Nie wysłano: '+err.message);render();return}
-  }
-  doImmediateExit();
- }else{
-  const ok=await askC('Czy na pewno chcesz wyjść z aplikacji?','Tak, wyjdź','Zostań');
-  if(ok)doImmediateExit();
- }
+async function skrotPin(pin,sol){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:zB64(sol),iterations:150000,hash:'SHA-256'},k,256));
+}
+async function nowyPin(pin){const sol=b64(crypto.getRandomValues(new Uint8Array(16)));return{sol,pin:await skrotPin(pin,sol)}}
+
+// Zwraca '' gdy się zgadza, inaczej tekst dla użytkownika. Po 5 pomyłkach trzeba czekać 30 sekund
+async function sprawdzSekret(dobry){
+ const x=kl();if(!x)return'';
+ const czekaj=Math.ceil(((x.stop||0)-Date.now())/1000);
+ if(czekaj>0)return'Za dużo pomyłek. Spróbuj za '+Math.min(czekaj,30)+' s.';
+ const ok=await dobry(x),y=kl();if(!y)return'';
+ if(ok){delete y.zle;delete y.stop;klZapisz(y);return''}
+ y.zle=(y.zle||0)+1;if(y.zle>=5){y.zle=0;y.stop=Date.now()+30000}
+ klZapisz(y);return y.stop>Date.now()?'Za dużo pomyłek. Spróbuj za 30 s.':'Nie zgadza się. Spróbuj jeszcze raz.';
+}
+const sprawdzPin=pin=>sprawdzSekret(async x=>await skrotPin(pin,x.sol)===x.pin);
+
+// Odcisk palca: tylko telefon, który ma czytnik
+const odciskMozliwy=async()=>{try{return/Android|iPhone|iPad/i.test(navigator.userAgent)&&!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(_){return false}};
+const losowe=()=>crypto.getRandomValues(new Uint8Array(32));
+async function odciskDodaj(){
+ const c=await navigator.credentials.create({publicKey:{challenge:losowe(),rp:{name:'ORGANIZER GPS'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'ORGANIZER GPS',displayName:'ORGANIZER GPS'},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+ return b64(c.rawId);
+}
+async function odciskSprawdz(id){
+ const r=await navigator.credentials.get({publicKey:{challenge:losowe(),allowCredentials:[{type:'public-key',id:zB64(id),transports:['internal']}],userVerification:'required',timeout:60000}});
+ return!!(new Uint8Array(r.response.authenticatorData)[32]&4); // telefon potwierdził, że to Ty
 }
 
-function doImmediateExit(){
- isExiting=true;
- window.close();
- history.go(-2);
- setTimeout(()=>{window.close();isExiting=false;straznik();toast('Możesz teraz zamknąć aplikację')},600);
+function odblokuj(){ZAMK=false;OSTATNI_RUCH=Date.now();document.body.classList.remove('zamk');const o=$('#klodka');if(o)o.remove()}
+
+function zablokuj(){
+ const x=kl();if(!x||ZAMK)return;
+ ZAMK=true;document.body.classList.add('zamk');
+ const o=document.createElement('div');o.id='klodka';
+ o.innerHTML=`<div class=bx style="text-align:center"><div style="font-size:44px">🔒</div><h3 style="margin:6px 0 12px">ORGANIZER GPS</h3>
+<div id=kl_a>${x.odcisk?'<button class=p id=kl_odc style="width:100%;padding:16px;margin-bottom:12px">👆 Odblokuj odciskiem</button>':''}
+<label for=kl_pin>PIN (6 cyfr)</label><input id=kl_pin type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false inputmode=numeric maxlength=6 style="text-align:center;font-size:26px;letter-spacing:8px">
+<button id=kl_zap style="background:none;color:var(--m);font-size:14px">Nie pamiętam PIN-u</button></div>
+<div id=kl_b style="display:none"><label for=kl_tok>Hasło (token) ze skryptu Google</label><input id=kl_tok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false>
+<div class=row style="justify-content:center"><button id=kl_wroc>Wróć</button><button class=p id=kl_ok>Odblokuj</button></div></div>
+<p id=kl_info aria-live=polite style="min-height:22px;color:var(--y);font-weight:700;margin:10px 0 0"></p></div>`;
+ document.body.appendChild(o);
+ const q=s=>o.querySelector(s),info=t=>{q('#kl_info').textContent=t},pin=q('#kl_pin');
+ let zajete=false;
+ pin.addEventListener('input',async()=>{
+  pin.value=pin.value.replace(/\D/g,'').slice(0,6);if(pin.value.length<6||zajete)return;
+  zajete=true;const w=await sprawdzPin(pin.value);zajete=false;
+  if(!w)return odblokuj();
+  pin.value='';info(w);
+ });
+ const odcisk=async sam=>{
+  if(zajete)return;zajete=true;
+  try{if(await odciskSprawdz(x.odcisk))odblokuj();else info('Wpisz PIN.')}
+  catch(_){if(!sam)info('Odcisk nie zadziałał. Spróbuj jeszcze raz albo wpisz PIN.')}
+  zajete=false;
+ };
+ if(x.odcisk){q('#kl_odc').onclick=()=>odcisk(false);if(document.visibilityState==='visible')odcisk(true)}
+ else pin.focus();
+ const pokaz=b=>{q('#kl_a').style.display=b?'none':'';q('#kl_b').style.display=b?'':'none';info('')};
+ q('#kl_zap').onclick=()=>pokaz(true);
+ q('#kl_wroc').onclick=()=>pokaz(false);
+ q('#kl_ok').onclick=async()=>{
+  if(!S.cfg.token)return info('W tym urządzeniu nie ma zapisanego hasła Google.');
+  const w=await sprawdzSekret(async()=>q('#kl_tok').value.trim()===S.cfg.token);
+  if(w)return info(w);
+  klZapisz(null);odblokuj();if(V==='set')render();
+  askC('Blokada jest teraz wyłączona.\nUstaw nowy PIN w Ustawieniach, „Blokada aplikacji”.','OK','');
+ };
 }
+
+const minelo=()=>{const x=kl();return!!x&&Date.now()-OSTATNI_RUCH>=(x.min||5)*60000};
+['pointerdown','keydown','touchmove','wheel','input'].forEach(z=>document.addEventListener(z,()=>{if(!ZAMK&&!minelo())OSTATNI_RUCH=Date.now()},{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{
+ if(!kl())return;
+ if(document.visibilityState==='hidden')return document.body.classList.add('zaslona'); // na liście otwartych aplikacji ma być pusto
+ if(minelo())zablokuj();
+ document.body.classList.remove('zaslona');
+});
+setInterval(()=>{if(!ZAMK&&minelo())zablokuj()},5000);
 
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
@@ -62,17 +106,23 @@ function render(){
  if(V==='set')poUstawieniach();
 }
 
-// „Wstecz”: w historii zawsze czeka jeden „strażnik”. Cofnięcie zamyka okno, potem wraca na Start, potem pyta o wyjście.
-function straznik(){if(!history.state||!history.state.straz)history.pushState({straz:true},'')}
-window.addEventListener('popstate',async()=>{
- if(isExiting)return;
- straznik();
+// „Wstecz”: w historii czeka jeden „strażnik”. Cofnięcie zamyka okno, potem wraca na Start.
+// Na Starcie pierwsze „Wstecz” zdejmuje strażnika i pokazuje napis, drugie w ciągu 3 sekund naprawdę wychodzi.
+function straznik(){clearTimeout(straznik.t);isExiting=false;if(!history.state||!history.state.straz)history.pushState({straz:true},'')}
+window.addEventListener('popstate',()=>{
+ if(history.state&&history.state.straz)return;
  const ovs=document.querySelectorAll('.ov');
- if(ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return}
- if(V!=='home'){V='home';render();return}
- await promptExit();
+ if(!ZAMK&&(ovs.length||V!=='home')){
+  straznik();
+  if(ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return}
+  V='home';render();return;
+ }
+ isExiting=true; // drugie „Wstecz” wychodzi bez dodatkowych pytań
+ const t='Naciśnij jeszcze raz, aby wyjść';
+ if(ZAMK){const e=$('#kl_info');if(e)e.textContent=t}else toast(t);
+ clearTimeout(straznik.t);straznik.t=setTimeout(straznik,3000);
 });
-history.replaceState({root:true},'');
+if(!history.state||!history.state.straz)history.replaceState({root:true},''); // po odświeżeniu strażnik już jest, drugi dokładałby zbędne „Wstecz”
 straznik();
 document.addEventListener('pointerdown',straznik,true);
 window.addEventListener('beforeunload',e=>{if(!isExiting&&S.cloudDirty&&S.cfg.url&&S.cfg.token){e.preventDefault();e.returnValue=''}});
@@ -86,7 +136,11 @@ document.addEventListener('click',async e=>{
 
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)SO[k]=e.target.open},true);
 
+// Przeglądarka ma nie proponować zapisywania ani wpisywania danych w żadnym polu programu
+document.addEventListener('focusin',e=>{const p=e.target;if(p.matches&&p.matches('input,textarea')&&!p.hasAttribute('list')&&!p.hasAttribute('autocomplete'))p.setAttribute('autocomplete','off')});
+
 document.addEventListener('keydown',e=>{
+ if(ZAMK)return;
  if(e.target.matches&&e.target.matches('input,textarea,select'))return;
  const ovs=document.querySelectorAll('.ov');
  if(e.key==='Escape'&&ovs.length){
@@ -103,4 +157,6 @@ document.addEventListener('keydown',e=>{
  else if(V==='cal'&&e.key==='ArrowLeft'){W--;OPEN='';render()}
 });
 
+sprzatnijPary();
+zablokuj(); // przed pierwszym rysowaniem, żeby nic nie mignęło
 render();

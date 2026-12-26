@@ -15,4 +15,8 @@ input,select,textarea{width:100%;background:#0b1220;color:var(--t);border:1px so
 @media(min-width:900px){.more{display:contents}.mb{display:none}}
 .lap{display:none}.wk{display:block}@media(min-width:900px){.oc{display:block}.of{display:none}.opanel{display:block;margin-top:12px}main{max-width:1500px}.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wk .row button{padding:8px;font-size:12px}.wk .card{padding:8px;font-size:14px}.wk h3{font-size:15px}.lap{display:block}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}}
 #wydruk{display:none}
+/* kropki zamiast znaków. Zwykłe pole, bo przy polu „password” przeglądarka proponuje zapisanie hasła */
+.ukryte{-webkit-text-security:disc;text-security:disc}
+#klodka{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+body.zamk>*:not(#klodka),body.zaslona>*{visibility:hidden!important}
 @media print{body{background:#fff;color:#000;padding:0}body>*:not(#wydruk){display:none!important}#wydruk{display:block;font-size:13px}#wydruk table{width:100%;border-collapse:collapse}#wydruk th,#wydruk td{border:1px solid #000;padding:5px;text-align:left;vertical-align:top}}

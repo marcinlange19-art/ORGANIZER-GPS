@@ -31,12 +31,12 @@ function card(j){const i=` data-i="${j.id}"`,p=j.status==='Zaplanowane',isCanc=j
   const all=jobsOf(j.date),next=all.filter(x=>x.status==='Zaplanowane').sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'))[0];
   if(next&&next.id===j.id){
    const done=all.filter(x=>x.status==='Wykonane').sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''))[0];
-   const sh=getShift(j.date),skad=done?done.city:startLoc(j.date);
+   const sh=getShift(j.date),skad=done?mj(done):startLoc(j.date),cel=mj(j);
    const wolny=done?doneEnd(j.date):sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():null; // od kiedy możesz jechać do domu
-   const dom=wolny!==null&&przezDom(j.date,wolny,tm(j.start)),from=dom?S.base:skad;
-   const mins=Math.round((done||dom?tv(from,j.city):bt(j.city,j.date))*60),buf=Math.round(TB*60);
-   const est=from!==j.city&&!isRealPair(from,j.city);
-   depInfo=`<div style="background:var(--y);color:#1c1100;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:800">🚗 Musisz wyjechać o ${hm(Math.max(tm(j.start)-mins/60,0))}<br><span style="font-weight:600;font-size:13px">z: ${esc(from)} · ${from===j.city?'na miejscu, '+mins+' min zapasu':'dojazd '+(mins-buf)+' min + '+buf+' min zapasu'}${est?' (czas szacowany)':''}</span></div>`;
+   const zDomu=wolny!==null&&przezDom(j.date,wolny,tm(j.start)),from=zDomu?dom():skad;
+   const mins=Math.round((done||zDomu?tv(from,cel):bt(cel,j.date))*60),buf=Math.round(TB*60);
+   const est=from!==cel&&!isRealPair(from,cel);
+   depInfo=`<div style="background:var(--y);color:#1c1100;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:800">🚗 Musisz wyjechać o ${hm(Math.max(tm(j.start)-mins/60,0))}<br><span style="font-weight:600;font-size:13px">z: ${esc(nazwaMiejsca(from))} · ${from===cel?'na miejscu, '+mins+' min zapasu':'dojazd '+(mins-buf)+' min + '+buf+' min zapasu'}${est?' (czas szacowany)':''}</span></div>`;
   }
  }
  return`<div class=card><b>${esc(j.ord)}</b> · ${esc(j.city)}${dateTxt}${j.start?' · '+(j.fix===false?'':'🔒 ')+'<span class=m>'+j.start+'–'+hm(tm(j.start)+ +j.h)+'</span>':''}<br>${esc(j.what)} <small>(${fh(+j.h)}${j.price?' · '+j.price+' zł':''}${j.trav?' + dojazd '+j.trav+' zł':''})</small>${j.status==='Wykonane'?' ✔':''}${isCanc?' ✖':''}${j.sob&&j.status!=='Wykonane'?'<br><small style="color:var(--y)">📅 tylko soboty</small>':''}
@@ -110,7 +110,7 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
    Object.assign(j,extra[k],{date,start,status,price});
    if(status!=='Wykonane')delete j.end;
    else if(j.end&&start&&prev.start&&start!==prev.start)j.end=koniecOd(tm(j.end)+tm(start)-tm(prev.start));
-   if(status==='Zaplanowane'&&!j.start)j.start=startOf(date,j.id,j.city,j.h,j.price,{f:j.wf,t:j.wt});
+   if(status==='Zaplanowane'&&!j.start)j.start=startOf(date,j.id,mj(j),j.h,j.price,{f:j.wf,t:j.wt});
    if(status!==prev.status||j.dev!==prev.dev||j.ord!==prev.ord)stk(prev,j);
    if(wGrafiku(prev)&&(!wGrafiku(j)||j.date!==prev.date))zwolnione.push(prev.date);
    if(status==='Zaplanowane'&&(date!==prev.date||j.start!==prev.start||status!==prev.status))dates.push(date);

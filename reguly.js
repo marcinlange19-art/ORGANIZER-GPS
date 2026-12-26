@@ -12,7 +12,21 @@ function getShift(s){
  return isAlt?(baseType==='morn'?'aft':'morn'):baseType;
 }
 
-const wp=()=>normCity((S.etat&&S.etat.workplace)||'Brzoza');
+const wp=()=>normCity((S.etat&&S.etat.workplace)||'');
+
+/* MIEJSCE to napis: sama miejscowość („Świecie”) albo miejscowość z punktem na mapie dokładnego adresu
+   („Bydgoszcz@53.1234,18.0123”). Wszystkie czasy dojazdu liczą się między miejscami. */
+const zPunktem=(m,p)=>m&&p&&p.lat!=null&&p.lng!=null?m+'@'+(+p.lat).toFixed(4)+','+(+p.lng).toFixed(4):m||'';
+const miasto=m=>String(m||'').split('@')[0];
+const dom=()=>zPunktem(S.base,S.basePt);
+const zaklad=()=>zPunktem(wp(),S.etat&&S.etat.workPt);
+const adrKlucz=j=>j.city+'|'+fold(j.addr||'').replace(/\s+/g,' ').trim();
+// Miejsce zlecenia: z ulicą dokładny punkt, bez ulicy środek miejscowości
+const mj=j=>!j||!j.city?'':!j.addr?j.city:zPunktem(j.city,j.lat!=null&&j.lng!=null?j:(S.adr||{})[adrKlucz(j)]);
+const bezPunktu=j=>!!(j.city&&j.addr&&mj(j)===j.city);
+const punkt=m=>{const x=String(m).split('@')[1];if(x){const[lat,lng]=x.split(',');return{lat:+lat,lng:+lng}}return m!==S.base&&S.geo&&S.geo[m]||null};
+// Nazwa miejsca do pokazania
+const nazwaMiejsca=m=>{if(m===dom())return S.base+(S.baseAdr?', '+S.baseAdr:'');if(m===zaklad()&&S.etat.workAdr)return wp()+', '+S.etat.workAdr;if(!String(m).includes('@'))return m;const j=S.jobs.find(x=>mj(x)===m);return miasto(m)+(j&&j.addr?', '+j.addr:'')};
 
 const etMornDep=()=>tm((S.etat&&S.etat.mornDepart)||'14:00');
 
@@ -20,9 +34,9 @@ const etSatDep=()=>tm((S.etat&&S.etat.satDepart)||'14:00');
 
 const etAftArr=()=>tm((S.etat&&S.etat.targetArrival)||'13:45');
 
-const startLoc=s=>{const sh=getShift(s);return(sh==='morn'||sh==='sat_morn')?wp():S.base};
+const startLoc=s=>{const sh=getShift(s);return(sh==='morn'||sh==='sat_morn')&&zaklad()||dom()};
 
-const endLoc=s=>{const sh=getShift(s);return sh==='aft'?wp():S.base};
+const endLoc=s=>getShift(s)==='aft'&&zaklad()||dom();
 
 function cap(s){
  const w=dt(s).getDay();if(w==0||hol1(s))return 0;
@@ -52,17 +66,22 @@ function cap(s){
 // Czy w tym dniu da się w ogóle coś umówić (blokada z godzinami zostawia resztę dnia wolną)
 const dzienOtwarty=s=>dt(s).getDay()!==0&&!hol1(s)&&!S.blocks.some(b=>s>=b.from&&s<=b.to&&!(b.s&&b.e))&&!(getShift(s)==='aft'&&etAftArr()<=8);
 
-const cm=c=>c===S.base?0:(pm(S.base,c)??S.cities[c]??BASE),jobsOf=(s,ex)=>S.jobs.filter(j=>j.date===s&&(j.status==='Zaplanowane'||j.status==='Wykonane')&&j.id!==ex);
+// Czas, gdy Google nie podał jeszcze dokładnego: między miejscowościami, a w jednym mieście z odległości na mapie
+const szacuj=(a,b)=>{const A=miasto(a),B=miasto(b),p=A!==B?pm(A,B):null;if(p!=null)return p;
+ const x=punkt(a),y=punkt(b);if(x&&y){const km=kmMiedzy(x,y)*1.3;return Math.max(Math.round(km<=12?km*2.2+3:km*1.1+15),1)}
+ return A===B?10:null};
+const czas=(a,b)=>a===b?0:pm(a,b)??szacuj(a,b); // minuty albo null, gdy nic nie wiadomo
+const cm=c=>czas(dom(),c)??S.cities[miasto(c)]??BASE,jobsOf=(s,ex)=>S.jobs.filter(j=>j.date===s&&(j.status==='Zaplanowane'||j.status==='Wykonane')&&j.id!==ex);
 
-function load(s,ex,x){const js=jobsOf(s,ex);let w=js.reduce((a,j)=>a+ +j.h+.25,0);const cs=new Set(js.map(j=>j.city));if(x){w+=x.h+.25;cs.add(x.city)}
+function load(s,ex,x){const js=jobsOf(s,ex);let w=js.reduce((a,j)=>a+ +j.h+.25,0);const cs=new Set(js.map(mj));if(x){w+=x.h+.25;cs.add(x.city)}
  const tr=cs.size?tour([...cs],s)/60+TB*(cs.size+1):0;return{work:w,trav:tr,tot:w+tr,est:miss([...cs]).length>0}}
 
 function conflict(s,city,h,ex,price,start,w2){const w=dt(s).getDay();if(w==0)return'niedziela';if(hol1(s))return'święto: '+hol1(s);if(!dzienOtwarty(s))return'blokada na cały dzień';
  if(start)return checkAt(s,city,h,ex,price,tm(start),w2);return slot(s,city,h,ex,price,w2,true)?'':'brak wolnego okna w tym dniu'}
 
-const DS=8,TB=10/60,odM=(m,c)=>m===c?0:pm(m,c)??cm(c),bt=(c,s)=>odM(s?startLoc(s):S.base,c)/60+TB,bb=(c,s)=>odM(s?endLoc(s):S.base,c)/60+TB; // odM: minuty z domu lub zakładu do klienta
+const DS=8,TB=10/60,odM=(m,c)=>czas(m,c)??cm(c),bt=(c,s)=>odM(s?startLoc(s):dom(),c)/60+TB,bb=(c,s)=>odM(s?endLoc(s):dom(),c)/60+TB; // odM: minuty z domu lub zakładu do klienta
 
-const tv=(a,b)=>{if(!a||!b)return 0;if(a===b)return 10/60;const x=pm(a,b);return(x!=null?x:cm(a)+cm(b))/60+TB};
+const tv=(a,b)=>{if(!a||!b)return 0;return(czas(a,b)??cm(a)+cm(b))/60+TB};
 
 const pk=(a,b)=>[a,b].sort().join('|');
 
@@ -72,30 +91,36 @@ const pm=(a,b)=>{const p=pe(a,b);return p?p.min:null};
 
 const isRealPair=(a,b)=>{const p=pe(a,b);return p&&!p.err};
 
-const Tt=(a,b)=>{if(a===b)return 0;const x=pm(a,b);return x!=null?x:(a===S.base?cm(b):b===S.base?cm(a):cm(a)+cm(b))};
+const Tt=(a,b)=>czas(a,b)??cm(a)+cm(b);
 
-const miss=cs=>{
+const miss=(cs,zgrubnie)=>{ // zgrubnie: wystarczy czas szacowany
  const o=[];
  const hasEtat=!!(S.etat&&S.etat.active);
- const L=[...new Set([S.base,hasEtat?wp():null,...cs])].filter(Boolean);
- for(let i=0;i<L.length;i++)for(let k=i+1;k<L.length;k++)if(!isRealPair(L[i],L[k]))o.push(L[i]+'–'+L[k]);
+ const L=[...new Set([dom(),hasEtat?zaklad():null,...cs])].filter(Boolean);
+ for(let i=0;i<L.length;i++)for(let k=i+1;k<L.length;k++)if(zgrubnie?czas(L[i],L[k])==null:!isRealPair(L[i],L[k]))o.push(L[i]+'–'+L[k]);
  return o;
 };
 
-function tour(cs,s){cs=[...new Set(cs)].slice(0,7);if(!cs.length)return 0;const sl=s?startLoc(s):S.base,el=s?endLoc(s):S.base;let best=1e9;
- const rec=(p,rem,t)=>{if(!rem.length){best=Math.min(best,t+Tt(p,el));return}rem.forEach((c,i)=>rec(c,rem.filter((_,k)=>k!==i),t+Tt(p,c)))};rec(sl,cs,0);return best}
+// Najkrótsza jazda przez wszystkie miejsca, od startu do końca dnia
+function tour(cs,s){cs=[...new Set(cs)].slice(0,9);const n=cs.length;if(!n)return 0;const sl=s?startLoc(s):dom(),el=s?endLoc(s):dom();
+ const t=cs.map(a=>cs.map(b=>Tt(a,b))),N=1<<n,naj=Array.from({length:N},()=>Array(n).fill(1e9));let best=1e9;
+ cs.forEach((c,i)=>naj[1<<i][i]=Tt(sl,c));
+ for(let m=1;m<N;m++)for(let i=0;i<n;i++){const x=naj[m][i];if(x>=1e9)continue;
+  if(m===N-1)best=Math.min(best,x+Tt(cs[i],el));
+  else for(let k=0;k<n;k++)if(!(m&1<<k)&&x+t[i][k]<naj[m|1<<k][k])naj[m|1<<k][k]=x+t[i][k]}
+ return best}
 
 const loopR=(C,x,s)=>{const solo=odM(startLoc(s),x)+odM(endLoc(s),x);return solo?(tour(C.concat(x),s)-tour(C,s))/solo:0};
 
-function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start),b:(j.status==='Wykonane'&&j.end?tm(j.end):tm(j.start)+ +j.h)+.25,city:j.city}));
- S.blocks.forEach(b=>{if(s>=b.from&&s<=b.to&&b.s&&b.e)a.push({a:tm(b.s),b:tm(b.e),city:S.base,blk:true})});return a.sort((x,y)=>x.a-y.a)}
+function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start),b:(j.status==='Wykonane'&&j.end?tm(j.end):tm(j.start)+ +j.h)+.25,city:mj(j)}));
+ S.blocks.forEach(b=>{if(s>=b.from&&s<=b.to&&b.s&&b.e)a.push({a:tm(b.s),b:tm(b.e),city:dom(),blk:true})});return a.sort((x,y)=>x.a-y.a)}
 
 const nowH=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};
 
 // Powrót na koniec dnia: od roboty, która kończy się najpóźniej (nowej albo już wpisanej)
 function powrotDnia(s,ex,city,koniec){
  let k=koniec,m=city;
- jobsOf(s,ex).forEach(j=>{const e=j.status==='Wykonane'&&j.end?tm(j.end)+.25:j.start?tm(j.start)+ +j.h+.25:0;if(e>k+1e-9){k=e;m=j.city}});
+ jobsOf(s,ex).forEach(j=>{const e=j.status==='Wykonane'&&j.end?tm(j.end)+.25:j.start?tm(j.start)+ +j.h+.25:0;if(e>k+1e-9){k=e;m=mj(j)}});
  return k+bb(m,s);
 }
 
@@ -103,8 +128,8 @@ function powrotDnia(s,ex,city,koniec){
 function poPracyBlokada(s,b){
  const sh=getShift(s),dep=sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():null;
  if(dep===null||!b.s||!b.e||s<b.from||s>b.to||tm(b.e)<=dep+1e-9)return'';
- const dom=dep+tv(wp(),S.base);
- return tm(b.s)<dom-1e-9?'po pracy będziesz w domu ok. '+hm(dom)+', a blokada zaczyna się o '+b.s:'';
+ const wDomu=dep+tv(startLoc(s),dom());
+ return tm(b.s)<wDomu-1e-9?'po pracy będziesz w domu ok. '+hm(wDomu)+', a blokada zaczyna się o '+b.s:'';
 }
 
 // Od kiedy możesz być u klienta po wcześniejszych zajęciach. Gdy zachodzą na siebie, liczy się to, które kończy się później
@@ -139,8 +164,11 @@ function checkAt(s,city,h,ex,price,st,w2){
  if(sh==='sat_morn'&&st<etSatDep()+bt(city,s)-1e-9)return'wyjazd w sobotę o '+(S.etat?.satDepart||'14:00')+' + dojazd '+Math.round(bt(city,s)*60)+' min (start najwcześniej ok. '+hm(etSatDep()+bt(city,s))+')';
  return''}
 
+const DNI=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+const kierunki=()=>(Array.isArray(S.kier)?S.kier:[]).filter(k=>k&&k.m);
+
 function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
- const out=[],today=iso(new Date());from=from&&from>today?from:today;
+ const out=[],today=iso(new Date()),mm=miasto(city);from=from&&from>today?from:today;
  const userPickSat=dt(from).getDay()===6,solidMode=isSolid(ord);
  for(let i=0;i<35;i++){
   const s=add(from,i),w=dt(s).getDay();
@@ -148,29 +176,27 @@ function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
   if(sob?w!==6:w===6&&!userPickSat&&getShift(s)!=='sat_morn')continue;
   if(!dzienOtwarty(s))continue;
   const sl=slot(s,city,h,ex,price,w2,true);if(!sl)continue;
-  const js=jobsOf(s,ex),L=load(s,ex,{city,h}),dc=[...new Set(js.map(j=>j.city))],solo=odM(startLoc(s),city)+odM(endLoc(s),city),why=[];
+  const js=jobsOf(s,ex),L=load(s,ex,{city,h}),dc=[...new Set(js.map(mj))],solo=odM(startLoc(s),city)+odM(endLoc(s),city),why=[];
   const sh=getShift(s);
-  let sc=i*0.8,sameCity=dc.includes(city),isLoop=false;
+  let sc=i*0.8,sameCity=js.some(j=>j.city===mm),isLoop=false;
   if(sh==='morn')why.push('I zmiana (etat) · start po '+(S.etat.mornDepart||'14:00')+' spod '+wp());
   else if(sh==='aft')why.push('II zmiana (etat) · zjazd pod '+wp()+' na '+(S.etat.targetArrival||'13:45'));
   else if(sh==='sat_morn')why.push('pracująca sobota (etat) · start po '+(S.etat.satDepart||'14:00')+' spod '+wp());
 
-  const baseMins=pm(S.base,city)??cm(city);
-  if(w===1&&baseMins<=20){sc-=18;why.push('★ Poniedziałek – dzień organizacyjny na miejscu (Bydgoszcz i okolice)')}
+  const baseMins=cm(city);
+  if(w===1&&(mm===S.base||baseMins<=20)){sc-=18;why.push('★ Poniedziałek – dzień organizacyjny na miejscu ('+S.base+' i okolice)')}
 
-  // Wykluczenie Bydgoszczy z pętli Świecia
-  if(w===3&&city!==S.base){
-   const swMins=pm('Świecie',city)??(cm(city)+30);
-   const isSwDir=city==='Świecie'||swMins<=45||loopR(['Świecie'],city,s)<=0.65;
-   if(isSwDir){sc-=25;isLoop=true;why.push('★ Środa – pętla ze Świecia (po drodze powrotnej)')}
-  }
+  // Stałe kierunki z Ustawień: luźna sugestia na dzień tygodnia. Zleceń w mieście bazy nie dotyczą
+  const kier=mm===S.base?null:kierunki().find(k=>k.d===w&&(mm===k.m||(czas(k.m,city)??cm(city)+30)<=45||loopR([k.m],city,s)<=0.65));
+  if(kier){sc-=25;isLoop=true;why.push('★ '+DNI[w]+' – stały kierunek: '+kier.m)}
 
   if(sameCity){
    sc-=(travPaid?45:60);
-   why.push(solidMode?'★ Brak pustych km (SOLID w tym samym mieście)':'już masz zlecenia w '+city+' – zero pustych km');
+   const dd=Math.round(tour(dc.concat(city),s)-tour(dc,s)),km=dd<2?' – zero pustych km':' – dokładasz '+dd+' min jazdy';
+   why.push(solidMode?'★ SOLID w tym samym mieście'+km:'już masz zlecenia w '+mm+km);
   }
   else if(dc.length){
-   if(miss(dc.concat(city)).length){sc+=5;why.push('trasa w tym kierunku')}
+   if(miss(dc.concat(city),true).length){sc+=5;why.push('trasa w tym kierunku')}
    else{const dd=tour(dc.concat(city),s)-tour(dc,s),r=solo>0?dd/solo:1,tx=(dd<1?'bez dodatkowej jazdy':'dokładasz '+Math.round(dd)+' min jazdy');
     if(r<=.35){sc-=(travPaid?25:35);isLoop=true;why.push((solidMode?'★ SOLID bardzo po drodze: ':'bardzo po drodze: ')+tx)}
     else if(r<=.6){sc-=(travPaid?15:22);isLoop=true;why.push((solidMode?'★ SOLID w pętli: ':'dobra pętla: ')+tx)}
@@ -197,7 +223,7 @@ function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
   out.push({s,sc,start:hm(sl.start),long:sl.long,backHome:sl.backHome?hm(sl.backHome):'',sameCity,isLoop,isSolo:dc.length===0,js:js.length,est:L.est,sh,why:why.join(' · '),dayInfo:js.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')).map(j=>(j.start||'')+' '+j.city).join(' → ')})}
  
  if(sob)return out; // wszystkie wolne soboty po kolei
- // Sortowanie wolnych dni według punktacji opłacalności (aby poniedziałek w Bydgoszczy wygrywał)
+ // Sortowanie wolnych dni według punktacji opłacalności (aby poniedziałek w mieście bazy wygrywał)
  const loops=out.filter(o=>o.sameCity||o.isLoop).sort((a,b)=>a.sc-b.sc);
  const solos=out.filter(o=>o.isSolo&&!o.long).sort((a,b)=>a.sc-b.sc);
  const styks=out.filter(o=>o.long&&(o.sameCity||o.isLoop)).sort((a,b)=>a.sc-b.sc);

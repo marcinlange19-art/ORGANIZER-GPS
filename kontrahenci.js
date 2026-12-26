@@ -3,7 +3,7 @@ const ordName=n=>{const o=S.ords.find(x=>x.n.toLowerCase()===String(n).toLowerCa
 
 const addOrd=n=>{if(n&&!S.ords.some(o=>o.n.toLowerCase()===n.toLowerCase()))S.ords.push({n})};
 
-const addCity=c=>{c=normCity(c);if(c&&c!==S.base&&!(c in S.cities)){S.cities[c]=BASE;if(S.cfg.url&&S.cfg.token)gFetchPair(S.base,c).then(()=>render()).catch(()=>{})}};
+const addCity=c=>{c=normCity(c);if(c&&c!==S.base&&!(c in S.cities)){S.cities[c]=BASE;if(S.cfg.url&&S.cfg.token)gFetchPair(dom(),c).then(()=>{if(V!=='set')render()}).catch(()=>{})}};
 
 const ordIn=j=>{
  const L=S.ords.filter(x=>!x.arch).map(x=>x.n);

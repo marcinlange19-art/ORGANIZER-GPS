@@ -17,12 +17,35 @@ function fmtBlockItem(b,idx){
 }
 // Miejscowości z pamięci programu, których nie ma w żadnym zleceniu
 function wolneMiasta(){
- const uz=new Set([S.base,wp(),'Świecie',...S.jobs.map(j=>normCity(j.city))]);
+ const uz=new Set([S.base,wp(),...kierunki().map(k=>k.m),...S.jobs.map(j=>normCity(j.city))]);
  return Object.keys(S.cities||{}).filter(c=>!uz.has(normCity(c))).sort((a,b)=>a.localeCompare(b,'pl'));
 }
+// Pełny tekst adresu do pola: miejscowość i ulica
+const adresTekst=(m,ul)=>[m,ul].filter(Boolean).join(', ');
+const wierszKier=k=>`<div data-kier style="display:flex;gap:6px;align-items:flex-start;margin-bottom:8px"><select data-kd style="margin:0;flex:0 0 42%">${[1,2,3,4,5,6].map(d=>`<option value=${d}${d===k.d?' selected':''}>${DNI[d]}</option>`).join('')}</select><div style="flex:1;min-width:0"><input data-km placeholder="np. Toruń" autocomplete=off value="${esc(k.m)}" style="margin:0"></div><button class=d data-kx aria-label="Usuń kierunek" style="padding:11px 13px">✖</button></div>`;
+
+function sekcjaBlokady(){
+ const x=kl();
+ return`<details data-k=klodka ${SO.klodka?'open':''}><summary>🔐 Blokada aplikacji (${x?'WŁĄCZONA':'wyłączona'})</summary><div style="margin-top:8px">
+${x?`<small>Kłódka pojawia się przy każdym uruchomieniu i po czasie bez dotykania albo poza aplikacją. Dotyczy tylko tego urządzenia.</small>
+<label for=kl_min style="display:block;margin-top:10px">Zamykaj po</label><select id=kl_min>${[1,5,15].map(m=>`<option value=${m}${m===(x.min||5)?' selected':''}>${m===1?'1 minucie':m+' minutach'}</option>`).join('')}</select>
+<div class=row><button data-a=kl_teraz>🔒 Zamknij teraz</button><span id=kl_odc_box></span><button data-a=kl_zmien>Zmień PIN</button><button class=d data-a=kl_wyl>Wyłącz blokadę</button></div>`
+:`<small>Po włączeniu program po otwarciu pokazuje tylko kłódkę, bez zleceń i kwot. Na telefonie odblokujesz go odciskiem albo PIN-em, na laptopie PIN-em. Ustawiasz osobno na każdym urządzeniu.</small>
+<div class=row><button class=p data-a=kl_wlacz>Włącz blokadę</button></div>`}</div></details>`;
+}
+
 function ekranUstawienia(t,w,old){let h='';
  const blocks=getBlocksList(),miasta=wolneMiasta();
  h=`<small>ORGANIZER GPS · wersja ${APP_VERSION}</small>
+<div class=card><b>🏠 Adres firmy (start i powrót)</b>
+<label for=baza_adr>Miejscowość albo pełny adres z ulicą i numerem</label>
+<input id=baza_adr autocomplete=off placeholder="np. Bydgoszcz, Grunwaldzka 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
+${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, więc czasy liczą się od środka miejscowości. Wpisz ulicę, wybierz adres z listy i zapisz.</small>'}
+<div class=row><button class=p data-a=baza_sv>Zapisz adres firmy</button></div></div>
+${sekcjaBlokady()}
+<details data-k=kier ${SO.kier?'open':''}><summary>🧭 Stałe kierunki (${kierunki().length})</summary><div style="margin-top:8px"><small>Luźna sugestia: w wybrany dzień program chętniej podpowiada zlecenia w tę stronę. Niczego nie blokuje. Pusta lista wyłącza tę zasadę.</small>
+<div id=kier_l style="margin-top:10px">${kierunki().map(wierszKier).join('')}</div>
+<div class=row><button data-a=kier_plus>＋ Dodaj kierunek</button><button class=p data-a=kier_sv>Zapisz kierunki</button></div></div></details>
 <h3>Zleceniodawcy (Kontrahenci)</h3><div class=row style="margin:0 0 8px"><input id=newo placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
 <details data-k=ords ${SO.ords?'open':''}><summary>Lista zleceniodawców (${S.ords.length})</summary>${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}</details>
 <details data-k=blocks ${SO.blocks?'open':''}><summary>⛔ Blokady czasu (${blocks.length})</summary>
@@ -49,7 +72,7 @@ function ekranUstawienia(t,w,old){let h='';
   <option value="manual" ${(S.etat&&S.etat.mode)==='manual'?'selected':''}>✍️ Grafik z ręki / nieregularny (sam klikasz zmiany w kalendarzu)</option>
  </select>
  <label>Miejscowość / adres zakładu pracy (brama fabryki)</label>
- <input id=et_place placeholder="np. Brzoza lub Ciele" value="${esc((S.etat&&S.etat.workplace)||'Brzoza')}">
+ <input id=et_place autocomplete=off placeholder="miejscowość albo pełny adres" value="${esc(adresTekst(wp(),S.etat.workAdr))}">
  <div id=et_geostat></div>
  <label>Godzina wyjazdu spod fabryki po I zmianie (Pn–Pt)</label>
  <input id=et_mdep type=time value="${esc((S.etat&&S.etat.mornDepart)||'14:00')}">
@@ -87,19 +110,46 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też wybrać „Zapisz mimo to”.<br>
 • <b>„Umów” przy anulowanym:</b> Gdy stara data już minęła, okno otwiera się z dzisiejszą datą i bez godziny.<br><br>
 
+<b>🏠 Adres firmy i czasy dojazdu:</b><br>
+• <b>Jak ustawić:</b> Ustawienia, „Adres firmy (start i powrót)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
+• <b>Dokładne adresy:</b> Czas dojazdu liczy się do adresu klienta, także w tym samym mieście. Tak samo między klientami, z zakładu i z powrotem.<br>
+• <b>Zlecenie bez ulicy:</b> Czas liczy się do środka miejscowości. Po dopisaniu ulicy program przeliczy go sam.<br>
+• <b>Zapas i korki:</b> Do każdego przejazdu dochodzi 10 min zapasu. Czasy z Google są bez korków.<br>
+• <b>Najpewniej:</b> wybieraj adres z listy pod polem. Adres wpisany bez wyboru program sprawdza w Google sam, a gdy go nie rozpozna, liczy do środka miejscowości.<br><br>
+
+<b>🔐 Blokada aplikacji (kłódka):</b><br>
+• <b>Telefon:</b> Ustawienia, „Blokada aplikacji”, „Włącz blokadę”. Wpisz dwa razy PIN z 6 cyfr i kliknij „Dalej”. Program zapyta, czy włączyć też odcisk palca. Odcisk włączysz także później przyciskiem „Włącz odcisk palca”.<br>
+• <b>Laptop:</b> Tak samo, tylko PIN. Blokadę ustawiasz osobno na każdym urządzeniu.<br>
+• <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
+• <b>Niedokończone zlecenie</b> zostaje pod kłódką. Po odblokowaniu piszesz dalej.<br>
+• <b>Zapomniany PIN:</b> Na kłódce kliknij „Nie pamiętam PIN-u” i wpisz hasło (token) ze skryptu Google. Blokada się wyłączy i ustawisz nowy PIN. Zapisz sobie to hasło w bezpiecznym miejscu.<br>
+• <b>Po 5 pomyłkach</b> trzeba poczekać 30 sekund.<br>
+• <b>Zmiana i wyłączenie:</b> „Zmień PIN” i „Wyłącz blokadę” pytają o obecny PIN. PIN nie trafia do kopii ani na Dysk.<br>
+• <b>Przed czym chroni:</b> Przed kimś, kto weźmie Twój telefon i zacznie klikać. Same dane w urządzeniu nie są zaszyfrowane.<br><br>
+
+<b>🎯 Kółka na Starcie:</b><br>
+• Pełne kółko to wykonany plan: 1000 zł na dzień, 15 000 zł na miesiąc. Plan tygodnia to część miesięcznego według dni roboczych.<br>
+• Jasny kolor to zlecenia wykonane, ciemniejszy to zaplanowane. Kwota w środku to jedno i drugie razem.<br>
+• <b style="color:var(--g)">Zielony:</b> idziesz zgodnie z planem. <b style="color:var(--y)">Żółty:</b> trochę brakuje. <b style="color:var(--r)">Czerwony:</b> brakuje dużo. W tygodniu i miesiącu liczy się to, ile powinno być do dziś.<br><br>
+
+<b>◀ „Wstecz” w telefonie:</b><br>
+• Zamyka otwarte okno, a z innej zakładki wraca na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
+• O niewysłanych zmianach przypomina żółty pasek na górze.<br><br>
+
 <b>🏭 Praca na etacie / Dwie zmiany:</b><br>
-• <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu (np. Brzoza) → montaż u klienta → zjazd do Bydgoszczy.<br>
-• <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z Bydgoszczy. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45). Zamiast „powrót ok.” program pisze wtedy „dojazd do pracy ok.”<br>
+• <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu → montaż u klienta → zjazd do domu (adres firmy).<br>
+• <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z adresu firmy. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45). Zamiast „powrót ok.” program pisze wtedy „dojazd do pracy ok.”<br>
 • <b>Pracująca sobota na etacie:</b> Start montaży po godzinie wyjazdu z fabryki (domyślnie 14:00).<br>
+• <b>Adres zakładu:</b> Możesz wpisać samą miejscowość albo pełny adres i wybrać go z listy.<br>
 • <b>Od kiedy działa etat:</b> W cyklu tygodniowym etat działa od wpisanej daty. Wcześniejsze dni są bez etatu i nie mają plakietki zmiany w kalendarzu.<br>
 • <b>Święta ustawowe w tygodniu:</b> Program wie, że fabryka ma wolne – nie planuje wtedy I ani II zmiany.<br>
 • <b>Szybka zmiana w kalendarzu:</b> Kliknij plakietkę zmiany w nagłówku dnia, aby błyskawicznie ustawić urlop, wolne lub zamienić rano/popołudnie.<br>
-• <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół Twojej bazy w Bydgoszczy i nie wymaga czasów dojazdu do fabryki.<br><br>
+• <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół adresu firmy i nie wymaga czasów dojazdu do fabryki.<br><br>
 
 <b>🧭 Jak działa pętla i planowanie tras:</b><br>
-• Główna baza wypadowa to Bydgoszcz (lub brama zakładu w dni pracy na I zmianę).<br>
-• <b>Poniedziałki:</b> Preferowane dla Bydgoszczy i bliskich okolic (dojazd do 20 min z bazy – dzień organizacyjny na miejscu).<br>
-• <b>Środy:</b> Stały kierunek na Świecie i pętlę północną/powrotną (Chełmno, Grudziądz, Tuchola, Śliwice, Toruń).<br>
+• Główna baza wypadowa to adres firmy z Ustawień (lub brama zakładu w dni pracy na I zmianę).<br>
+• <b>Poniedziałki:</b> Program chętniej podpowiada całe miasto Twojej bazy i miejsca do 20 min jazdy.<br>
+• <b>Stałe kierunki:</b> W Ustawieniach, „Stałe kierunki”, wpisujesz dzień tygodnia i miejscowość. Przycisk „＋ Dodaj kierunek” dodaje następny wiersz, także na ten sam dzień, ✖ usuwa. Potem „Zapisz kierunki”. To luźna sugestia, niczego nie blokuje. Na początku jest środa i Świecie.<br>
 • <b>SOLID:</b> Promowane łączenie w pętlę bez pustych km. Osobny wyjazd sugerowany od 400 zł (do 50 km) lub 500 zł (> 50 km).<br>
 • <b>⚡ Ułóż godziny dnia:</b> Układa trasę całego dnia w pętlę, pozwala ręcznie przestawiać zlecenia strzałkami ⬆️/⬇️, pilnuje godzin klienta i blokad. Zapis dopiero po kliknięciu „Zatwierdź”. Blokada między zleceniami oznacza powrót do domu i ponowny wyjazd, a oba przejazdy liczą się do łącznej jazdy. Tak samo jest z blokadą po I zmianie: zakład → dom → klient. Umówione zlecenia stoją zawsze po kolei według godzin, strzałki przesuwają tylko nieumówione. Pierwsze zlecenie może być umówione przed 8:00.<br>
 • <b>🧭 Ułóż kolejność w mieście:</b> Układa najkrótszą trasę między adresami w jednym mieście. Pokazuje podgląd ze zmianami i ostrzeżeniami przed zatwierdzeniem.<br>
@@ -147,15 +197,14 @@ function ekranUstawienia(t,w,old){let h='';
 • <b>Dwie miejscowości o tej samej nazwie:</b> Lista pokazuje obie z powiatem i województwem. Wybierz właściwą. Druga zapisze się z dopiskiem, np. „Ślesin (nakielski)”, a czas dojazdu liczy się do jej punktu na mapie.<br>
 • <b>Miejscowości bez zlecenia:</b> W Ustawieniach możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
 • <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów i czasy przejazdu dla danych, które są teraz wpisane w polach.<br>
-• <b>Miasto bazy:</b> Po zmianie i zapisaniu program pyta Google o nowe czasy dojazdu do Twoich miejscowości.<br>
 • <b>Kod pocztowy z podpowiedzi „z bazy”:</b> Gdy dopiszesz do niego ulicę ręcznie, program go nie zapisze, bo ulica może mieć inny kod.<br>
-• <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
-• <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google i etatu przed nadpisaniem.<br><br>
+• <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, szacuje go z odległości na mapie albo przyjmuje tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
+• <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy i etatu przed nadpisaniem.<br><br>
 
 <b>⌨️ Skróty klawiszowe (laptop):</b><br>
 • <b>N</b> – Nowe zlecenie · <b>F</b> – Szukaj terminu · <b>◀ / ▶</b> – Tydzień w kalendarzu · <b>Esc</b> – Zamyka aktywne okno na wierzchu
 </div></details>
-<details data-k=goog ${SO.goog?'open':''}><summary>🔒 Połączenie z Google (${S.cfg.url?'✔ skonfigurowane':'brak'})</summary><small>Nie zmieniaj bez potrzeby. Aby edytować, kliknij Odblokuj.</small><label>Adres skryptu (…/exec)</label><input id=gurl disabled value="${esc(S.cfg.url)}"><label>Token</label><input id=gtok type=password disabled value="${esc(S.cfg.token)}"><label>Miasto bazy</label><input id=gbase disabled value="${esc(S.base)}"><div class=row><button data-a=gunlock>🔓 Odblokuj edycję</button><button class=p data-a=gsave disabled>Zapisz</button><button data-a=gtest>Test</button></div></details>
+<details data-k=goog ${SO.goog?'open':''}><summary>🔒 Połączenie z Google (${S.cfg.url?'✔ skonfigurowane':'brak'})</summary><small>Nie zmieniaj bez potrzeby. Aby edytować, kliknij Odblokuj.</small><label>Adres skryptu (…/exec)</label><input id=gurl disabled value="${esc(S.cfg.url)}"><label>Token</label><input id=gtok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false disabled value="${esc(S.cfg.token)}"><div class=row><button data-a=gunlock>🔓 Odblokuj edycję</button><button class=p data-a=gsave disabled>Zapisz</button><button data-a=gtest>Test</button></div></details>
 <details data-k=dane ${SO.dane?'open':''}><summary>Dane i synchronizacja</summary>
 <small>Synchronizacja przez Twój Dysk Google (folder „Petla”):</small>
 <div class=row style="margin:6px 0 10px"><button class=p data-a=csave>☁️ Wyślij na Dysk</button><button data-a=cload>☁️ Pobierz z Dysku</button></div>
@@ -170,8 +219,88 @@ function ekranUstawienia(t,w,old){let h='';
  return h;
 }
 
+let POLA={}; // adresy wybrane z podpowiedzi w polach Ustawień
+
+// Adres z pola Ustawień: null = pole nieruszone, inaczej miejscowość, ulica i punkt na mapie
+async function adresZPola(id){
+ const inp=$('#'+id),g=POLA[id];if(!g)return null;
+ const x=zPola(inp,g);if(!x.city)return x;
+ if(x.addr&&x.lat==null){await znajdzPunkt(x);const p=S.adr[adrKlucz(x)];if(p){x.lat=p.lat;x.lng=p.lng}}
+ // sama miejscowość: punkt tylko przy nazwie z dopiskiem, bo zwykłą nazwę Google zna
+ if(!x.addr&&bezDopisku(x.city)===x.city){x.lat=x.lng=null}
+ return{...x,pt:x.lat!=null&&x.lng!=null?{lat:+x.lat,lng:+x.lng}:null};
+}
+
+AKCJE.baza_sv=async()=>{
+ const x=await adresZPola('baza_adr');
+ if(!x)return toast('Adres bez zmian');
+ if(!x.city)return toast('Wpisz miejscowość');
+ if(x.addr&&!x.pt&&!await askC('Google nie potwierdził tego adresu, więc czasy będą liczone od środka miejscowości '+x.city+'.\n\nNajlepiej wybierz adres z listy pod polem.','Zapisz mimo to','Popraw adres'))return;
+ const stara=S.base,dawne=dom();
+ S.base=x.city;S.baseAdr=x.addr;S.basePt=x.pt;
+ const nowe=dom()!==dawne,czasy=nowe?czasyOdBazy(stara):null;
+ save();render();toast(nowe?'Zapisano. Liczę czasy dojazdu z nowego adresu':'Zapisano adres firmy');
+ if(czasy)await czasy;
+};
+
+function ozywKier(w){
+ const inp=w.querySelector('[data-km]');inp._geo=null;
+ attachGeoBox(inp,null,g=>{inp._geo=g.city;inp.value=g.city},'',()=>{inp._geo=null});
+ w.querySelector('[data-kx]').onclick=()=>w.remove();
+}
+AKCJE.kier_plus=async()=>{
+ const l=$('#kier_l');l.insertAdjacentHTML('beforeend',wierszKier({d:1,m:''}));
+ const w=[...l.querySelectorAll('[data-kier]')].pop();ozywKier(w);w.querySelector('[data-km]').focus();
+};
+AKCJE.kier_sv=async()=>{
+ const l=[...document.querySelectorAll('[data-kier]')].map(w=>({d:+w.querySelector('[data-kd]').value,m:normCity(bezKodu((w.querySelector('[data-km]')._geo||w.querySelector('[data-km]').value).split(',')[0]))}));
+ if(l.some(k=>!k.m))return toast('Wpisz miejscowość w każdym wierszu albo usuń pusty wiersz');
+ S.kier=l.filter((k,i)=>l.findIndex(x=>x.d===k.d&&x.m===k.m)===i).sort((a,b)=>a.d-b.d);
+ S.kier.forEach(k=>addCity(k.m));save();render();toast('✔ Zapisano stałe kierunki: '+S.kier.length);
+};
+
+// Okno z polami na PIN. Zwraca wpisane wartości albo null po „Anuluj”
+function oknoPin(tytul,pola,sprawdz){
+ return new Promise(r=>{
+  const o=modal(`<h3>${tytul}</h3>${pola.map((p,i)=>`<label for=pin${i}>${p}</label><input id=pin${i} type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false inputmode=numeric maxlength=6>`).join('')}<p id=pin_e aria-live=polite style="color:var(--r);font-weight:700;min-height:20px;margin:4px 0"></p><div class=row><button id=x>Anuluj</button><button class=p id=pin_ok>Dalej</button></div>`);
+  let koniec=false;const done=w=>{if(koniec)return;koniec=true;o.close();r(w)};
+  o.querySelector('#x').onclick=()=>done(null);o._onPop=()=>done(null);
+  o.querySelector('#pin_ok').onclick=async()=>{const w=pola.map((_,i)=>v(o,'pin'+i)),e=await sprawdz(w);if(e)o.querySelector('#pin_e').textContent=e;else done(w)};
+  o.querySelector('#pin0').focus();
+ });
+}
+const nowyPinBlad=(a,b)=>!/^\d{6}$/.test(a)?'PIN musi mieć 6 cyfr.':a!==b?'Oba PIN-y muszą być takie same.':'';
+
+AKCJE.kl_wlacz=async()=>{
+ if(!window.crypto||!crypto.subtle)return toast('Ta przeglądarka nie pozwala włączyć blokady');
+ if(!S.cfg.token&&!await askC('Na tym urządzeniu nie ma hasła (tokenu) Google. Gdy zapomnisz PIN-u, nie będzie jak wejść do programu.\n\nWłączyć mimo to?','Tak, włącz','Anuluj'))return;
+ const w=await oknoPin('🔐 Nowy PIN',['PIN (6 cyfr)','Powtórz PIN'],([a,b])=>nowyPinBlad(a,b));if(!w)return;
+ klZapisz({...await nowyPin(w[0]),min:5});OSTATNI_RUCH=Date.now();render();
+ if(await odciskMozliwy()&&await askC('PIN zapisany.\n\nWłączyć też odblokowanie odciskiem palca?','Tak, włącz','Tylko PIN'))return AKCJE.kl_odc_wl();
+ toast('✔ Blokada włączona');
+};
+AKCJE.kl_zmien=async()=>{
+ const w=await oknoPin('🔐 Zmiana PIN-u',['Obecny PIN','Nowy PIN (6 cyfr)','Powtórz nowy PIN'],async([s,a,b])=>nowyPinBlad(a,b)||await sprawdzPin(s));if(!w)return;
+ klZapisz({...kl(),...await nowyPin(w[1])});toast('✔ PIN zmieniony');
+};
+AKCJE.kl_wyl=async()=>{
+ const w=await oknoPin('Wyłączenie blokady',['Obecny PIN'],([s])=>sprawdzPin(s));if(!w)return;
+ klZapisz(null);render();toast('Blokada wyłączona');
+};
+AKCJE.kl_teraz=async()=>{zablokuj()};
+AKCJE.kl_odc_wl=async()=>{
+ try{const id=await odciskDodaj();klZapisz({...kl(),odcisk:id});render();toast('✔ Odcisk włączony')}
+ catch(_){render();toast('Nie udało się włączyć odcisku. PIN działa.')}
+};
+AKCJE.kl_odc_wyl=async()=>{const x=kl();delete x.odcisk;klZapisz(x);render();toast('Odcisk wyłączony, zostaje PIN')};
+
 function poUstawieniach(){
-  $('#et_place')&&attachGeoBox($('#et_place'),$('#et_geostat'),g=>{if(g.city)$('#et_place').value=g.city},S.etat?.workplace||'Brzoza');
+  $('#et_place')&&attachGeoBox($('#et_place'),$('#et_geostat'),g=>{POLA.et_place=g},S.etat.workPt?adresTekst(wp(),S.etat.workAdr):'',()=>{POLA.et_place={}});
+  $('#baza_adr')&&attachGeoBox($('#baza_adr'),$('#baza_stat'),g=>{POLA.baza_adr=g},S.basePt?adresTekst(S.base,S.baseAdr):'',()=>{POLA.baza_adr={}});
+  POLA={};
+  document.querySelectorAll('[data-kier]').forEach(ozywKier);
+  const km=$('#kl_min');if(km)km.onchange=()=>{klZapisz({...kl(),min:+km.value});toast('Zapisano: kłódka po '+km.value+' min')};
+  const ob=$('#kl_odc_box');if(ob)odciskMozliwy().then(ok=>{if(ok||kl()?.odcisk)ob.innerHTML=kl()?.odcisk?'<button data-a=kl_odc_wyl>👆 Wyłącz odcisk</button>':'<button class=p data-a=kl_odc_wl>👆 Włącz odcisk palca</button>'});
   const mSel=$('#et_mode');if(mSel)mSel.onchange=()=>{const cw=$('#et_cycle_wrap');if(cw)cw.style.display=mSel.value==='manual'?'none':''};
   const updCnt=()=>{const c=$('#blk_cnt');if(c)c.textContent=document.querySelectorAll('.blk_chk:checked').length};
   document.querySelectorAll('.blk_chk').forEach(x=>x.addEventListener('change',updCnt));
@@ -208,10 +337,13 @@ AKCJE.cit_del=async()=>{
 };
 
 AKCJE.etsv=async({b,a,i,j})=>{
+  const wlacz=$('#et_act').checked,z=await adresZPola('et_place');
+  if(wlacz&&!(z?z.city:wp()))return toast('Wpisz miejscowość zakładu pracy');
+  if(z&&z.addr&&!z.pt&&!await askC('Google nie potwierdził adresu zakładu, więc czasy będą liczone od środka miejscowości '+z.city+'.\n\nNajlepiej wybierz adres z listy pod polem.','Zapisz mimo to','Popraw adres'))return;
   S.etat=S.etat||{};
-  S.etat.active=$('#et_act').checked;
+  S.etat.active=wlacz;
   S.etat.mode=$('#et_mode').value||'cycle';
-  S.etat.workplace=normCity($('#et_place').value.trim()||'Brzoza');
+  if(z){S.etat.workplace=z.city;S.etat.workAdr=z.addr;S.etat.workPt=z.pt||null}
   S.etat.mornDepart=$('#et_mdep').value||'14:00';
   S.etat.satDepart=$('#et_sdep').value||'14:00';
   S.etat.targetArrival=$('#et_arr').value||'13:45';

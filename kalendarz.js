@@ -52,11 +52,18 @@ function sumR(a,b){let d=0,p=0;S.jobs.forEach(j=>{if(j.date>=a&&j.date<=b){if(j.
 
 const wdc=(a,b)=>{let n=0;for(let s=a;s<=b;s=add(s,1)){const w=dt(s).getDay();if(w>0&&w<6&&!hol1(s))n++}return n};
 
-function bub(lbl,r,th,pace){const tot=r.d+r.p,mx=th[2],col=tot<th[0]?'#be123c':tot<th[1]?'#f59e0b':tot<th[2]?'#059669':'#065f46',dp=Math.min(r.d/mx,1)*100,pp=Math.min(tot/mx,1)*100,ang=pace==null?null:Math.min(th[1]*pace/mx,1)*360;
- return`<div style="text-align:center;min-width:120px"><div style="position:relative;width:112px;height:112px;border-radius:50%;background:conic-gradient(${col} 0 ${dp}%,${col}88 ${dp}% ${pp}%,#334155 ${pp}% 100%);display:flex;align-items:center;justify-content:center;margin:auto"><div style="width:84px;height:84px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:18px">${Math.round(tot)}</b><small>zł</small></div>${ang==null?'':`<div style="position:absolute;inset:0;transform:rotate(${ang}deg)"><i style="position:absolute;left:50%;top:-4px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px"></i></div>`}</div><b>${lbl}</b></div>`}
+const PLAN_DNIA=1000,PLAN_MIESIACA=15000;
+const zlote=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g,'\u00a0');
 
-function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6),k=Math.max(wdc(w0,w1),1)/Math.max(wdc(m0,m1),1),G=[10000,15000,20000];
- return`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0">${bub('Dziś',sumR(t,t),[500,1000,1500])}${bub('Tydzień',sumR(w0,w1),G.map(x=>Math.round(x*k)),wdc(w0,t)/Math.max(wdc(w0,w1),1))}${bub('Miesiąc',sumR(m0,m1),G,wdc(m0,t)/Math.max(wdc(m0,m1),1))}</div>`}
+// Kółko: pełne = plan, jasne = wykonane, ciemniejsze = zaplanowane. „ma” to kwota, która powinna już być, od niej zależy kolor
+function bub(lbl,r,plan,ma,malo){
+ const suma=r.d+r.p,col=suma>=ma?'#22c55e':suma>=ma*malo?'#f59e0b':'#ef4444',dp=Math.min(r.d/plan,1)*100,pp=Math.min(suma/plan,1)*100;
+ return`<div style="text-align:center;flex:1 1 0;min-width:0;max-width:124px"><div style="aspect-ratio:1;border-radius:50%;background:conic-gradient(${col} 0 ${dp}%,${col}77 ${dp}% ${pp}%,#334155 ${pp}% 100%);display:flex;align-items:center;justify-content:center"><div style="width:78%;height:78%;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap"><b style="font-size:18px;line-height:1.2">${zlote(suma)}</b><small style="font-size:11px">z ${zlote(plan)} zł</small></div></div><b>${lbl}</b></div>`}
+
+function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6),
+ dniT=Math.max(wdc(w0,w1),1),dniM=Math.max(wdc(m0,m1),1),planT=Math.round(PLAN_MIESIACA*dniT/dniM/10)*10,
+ opis=(c,n)=>`<span style="white-space:nowrap"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:5px"></i>${n}</span>`;
+ return`<div style="display:flex;gap:10px;justify-content:center;margin:10px 0 4px">${bub('Dziś',sumR(t,t),PLAN_DNIA,PLAN_DNIA,.5)}${bub('Tydzień',sumR(w0,w1),planT,planT*Math.min(wdc(w0,t)/dniT,1),.7)}${bub('Miesiąc',sumR(m0,m1),PLAN_MIESIACA,PLAN_MIESIACA*Math.min(wdc(m0,t)/dniM,1),.7)}</div><small style="display:flex;gap:16px;justify-content:center;margin-bottom:10px">${opis('#22c55e','wykonane')}${opis('#22c55e77','zaplanowane')}</small>`}
 
 function returnInfo(s,js,baseName){
  if(!js.length)return'';
@@ -65,7 +72,7 @@ function returnInfo(s,js,baseName){
  if(!last.start&&!hasEnd)return cel;
  try{
   const endH=hasEnd?tm(last.end):tm(last.start)+(+last.h||1)+.25;
-  const backH=(typeof bb==='function'&&last.city)?(+bb(last.city,s)||0):0;
+  const backH=last.city?(+bb(mj(last),s)||0):0;
   if(!Number.isFinite(endH))return cel;
   return`${cel} ok. ${hm(endH+backH)}`;
  }catch(_){
@@ -78,13 +85,10 @@ function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.star
  const shBadge=etatDziala(s)?`<button data-a=shov data-i="${s}" style="padding:2px 7px;font-size:11px;min-height:auto;line-height:1.2;background:${sh==='morn'?'#0284c7':sh==='aft'?'#8b5cf6':sh==='sat_morn'?'#d97706':'#10b981'};color:#fff;border-radius:6px;margin-left:4px">${sh==='morn'?'☀️ I zm':sh==='aft'?'🌙 II zm':sh==='sat_morn'?'💼 Sobota':'🏖️ Wolne'}${isOv?' ✏️':''}</button>`:'';
  const plJobs=js.filter(j=>j.status==='Zaplanowane');
  const baseName=S.base||'Bydgoszcz';
- if(S.cfg.url&&S.cfg.token&&typeof WARMING!=='undefined'&&!WARMING[s]){
-  const cs=[...new Set(js.map(j=>j.city))];
-  const unk=cs.some(a=>cs.some(b=>a<b&&!isRealPair(a,b)));
-  if(cs.length>=2&&unk){
-   WARMING[s]=true;
-   ensureDayPairs(s).finally(()=>{delete WARMING[s]});
-  }
+ // brakujące adresy i czasy na dziś i dalej: pytamy Google w tle, o to samo najwyżej raz na 10 minut
+ if(S.cfg.url&&S.cfg.token&&js.length&&s>=iso(new Date())){
+  const m=miejscaDnia(s),k=s+m.join('|')+js.filter(bezPunktu).map(adrKlucz).join('|');
+  if(!(WARMING[k]>Date.now()-6e5)&&(js.some(bezPunktu)||paryZ(m).some(([a,b])=>!isRealPair(a,b)))){WARMING[k]=Date.now();ensureDayPairs(s)}
  }
  return`${cp?'<div data-a=opd data-i="'+s+'" style="cursor:pointer">':''}<h3>${tag?tag+' · ':''}${lab(s)} ${shBadge} ${js.length?`<button data-a=druk data-i="${s}" style="padding:2px 9px;font-size:13px;min-height:32px">🖨 Drukuj</button> `:''}${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)}${c?' z '+fh(c):''} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}
 ${cp?'':bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small>${poPracyBlokada(s,b)?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(poPracyBlokada(s,b))+'</small>':''}<div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div></div>`).join('')}${cp?bl.map(b=>'<div class=chip>⛔ '+esc(b.note||'Blokada')+'</div>').join('')+js.map(j=>'<div class=chip>'+(j.start||'')+' '+esc(j.city)+' · '+esc(j.ord)+(j.status==='Wykonane'?' ✔':'')+'</div>').join('')+'</div>':js.map(card).join('')+(js.length?`<small style="color:var(--m);display:block;margin:4px 0 6px">${returnInfo(s,js,baseName)}</small>`:'')+(js.length||bl.length?'':'<small>Wolny dzień</small>')+`<div class=row>${plJobs.length>=2?`<button class=p data-a=sched_day data-i="${s}">⚡ Ułóż godziny dnia</button>`:''}${grp(s).length?`<button class=p data-a=ordd data-i="${s}">🧭 Ułóż kolejność w mieście</button>`:''}<button class=p data-a=addd data-i="${s}">➕ Zlecenie na ten dzień</button><button class=p data-a=blkd data-i="${s}">⛔ Blokada</button><button data-a=opd data-i="${s}">Zwiń</button></div>`}`}

@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.61',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.62',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -23,10 +23,15 @@ const ph=t=>{
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 OPEN=iso(new Date());S.pairs=S.pairs||{};S.cfg=S.cfg||{};S.base=S.base||'Bydgoszcz';
 
+// Braki w starszych danych: punkty adresów i stałe kierunki. Pusta lista kierunków zostaje pusta
+function uzupelnij(){S.adr=S.adr||{};if(!Array.isArray(S.kier))S.kier=[{d:3,m:'Świecie'}]}
+uzupelnij();
+
+
 S.etat=S.etat||{};
 S.etat.active=!!S.etat.active;
 S.etat.mode=S.etat.mode||'cycle';
-S.etat.workplace=S.etat.workplace||'Brzoza';
+S.etat.workplace=S.etat.workplace||'';
 S.etat.mornDepart=S.etat.mornDepart||'14:00';
 S.etat.satDepart=S.etat.satDepart||'14:00';
 S.etat.targetArrival=S.etat.targetArrival||'13:45';
@@ -77,6 +82,13 @@ const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base
 const kodWpisany=(inp,ulica)=>{const k=kodZ(inp.value);return ulica&&k&&k===inp._kodZInnego?'':k};
 const kodZInnego=(inp,j)=>{if(j.postal&&!j.addr&&S.jobs.some(x=>x.id!==j.id&&x.city===j.city&&x.postal===j.postal))inp._kodZInnego=j.postal};
 
+// Co jest w polu adresu: wybrane z podpowiedzi (geo) albo wpisane ręcznie
+function zPola(inp,geo){
+ const raw=inp.value.trim();let city=normCity(geo.city),addr=geo.addr||'';
+ if(!city){const sp=splitCity(raw);if(sp){city=normCity(sp.city);addr=sp.addr}else if(raw.includes(',')){const p=raw.split(',');city=normCity(p[0].trim());addr=p.slice(1).join(',').trim()}else city=normCity(raw)}
+ return{city,addr:addr||'',postal:geo.postal||kodWpisany(inp,addr),lat:geo.lat??null,lng:geo.lng??null};
+}
+
 const v=(o,id)=>{const el=o.querySelector('#'+id);return el?el.value.trim():''};
 
 function askC(msg,yes='Tak',no='Anuluj'){
@@ -126,7 +138,7 @@ document.addEventListener('change',e=>{
     if(!Array.isArray(d.jobs)||!Array.isArray(d.blocks))throw 0;
     if(await askC('Wczytanie ZASTĄPI obecne zlecenia i kalendarz.\nUstawienia Google i etatu zostaną zachowane.\nNajpierw pobiorę kopię obecnych danych.','Tak, wczytaj')){
      dl('petla-kopia-przed-importem');
-     const curCfg=S.cfg,curBase=S.base,curEtat=S.etat;
+     const curCfg=S.cfg,curEtat=S.etat,curBaza={base:S.base,baseAdr:S.baseAdr,basePt:S.basePt};
      S=d;
      S.ords=S.ords||[];
      S.cities=S.cities||{};
@@ -134,10 +146,10 @@ document.addEventListener('change',e=>{
      S.blocks=S.blocks||[];
      S.jobs=S.jobs||[];
      S.cfg=(curCfg&&(curCfg.url||curCfg.token))?curCfg:(d.cfg||curCfg||{});
-     const bazaPliku=d.base;S.base=curBase||d.base||'Bydgoszcz';
+     const bazaPliku=d.base;Object.assign(S,curBaza);uzupelnij();
      S.etat=curEtat||d.etat||{};
      if(bazaPliku&&bazaPliku!==S.base)czasyOdBazy(bazaPliku);
-     save();render();toast('Wczytano bazę');
+     sprzatnijPary();save();render();toast('Wczytano bazę');
     }
    }catch(x){askC('To nie jest prawidłowy plik kopii Pętli.','OK','')}
    e.target.value='';
