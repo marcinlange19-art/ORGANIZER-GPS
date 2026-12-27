@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.67',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.68',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -126,6 +126,11 @@ const godzZl=j=>j.start?j.start+(+j.h?'–'+hm(tm(j.start)+ +j.h):''):'';
 const opisZl=j=>[j.ord,j.city,j.date?lab(j.date)+'.'+j.date.slice(0,4):'do umówienia',j.date?godzZl(j):''].filter(Boolean).join(' · ');
 const godzBl=b=>b.s?b.s+'–'+b.e:'cały dzień';
 const opisBl=b=>[b.note||'Blokada',lab(b.from)+(b.to&&b.to!==b.from?' – '+lab(b.to):'')+'.'+(b.to||b.from).slice(0,4),godzBl(b)].join(' · ');
+
+// Zlecenie z „Zaplanuj tydzień”: ma termin i zajmuje dzień, ale klient jeszcze go nie potwierdził (dp).
+// np = termin, który klientowi nie pasował, zd = „Zrobić do” od zleceniodawcy
+const doPotw=j=>!!j.dp&&j.status==='Zaplanowane';
+const poTerminie=j=>!!(j.zd&&j.date&&j.date>j.zd);
 
 const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
 

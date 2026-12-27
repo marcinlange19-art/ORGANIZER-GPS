@@ -241,3 +241,140 @@ function startOf(s,ex,city,h,price,w2){
  if(sh==='sat_morn')return S.etat?.satDepart||'14:00';
  return'08:00';
 }
+
+/* ===== „ZAPLANUJ TYDZIEŃ” =====
+   Rozkłada zlecenia z „Do umówienia” na dni. Niczego nie zapisuje. Umówionych zleceń nie rusza.
+   Najpierw kończące się „Zrobić do”, potem jak najmniej dni i jazdy. Powrót ok. 16:00, później tylko gdy jest po drodze i jest kwota.
+   Każda godzina pochodzi ze slot, więc przechodzi to samo sprawdzenie co godzina wpisana ręcznie. */
+const koniecDnia=s=>{const sh=getShift(s);return sh==='morn'?etMornDep()+4.5:sh==='sat_morn'?etSatDep()+4.5:sh==='aft'?etAftArr():dt(s).getDay()===6?14:16};
+const zDnia=s=>S.jobs.filter(j=>j.date===s&&(j.status==='Zaplanowane'||j.status==='Wykonane'));
+// Jazda w dniu (minuty, bez zapasu) i powrót, dla zleceń, które są teraz w S.jobs
+function jazdaDnia(s){let m=startLoc(s),t=0;const I=ivs(s);if(!I.length)return 0;I.forEach(x=>{t+=Tt(m,x.city);m=x.city});return t+Tt(m,endLoc(s))}
+const powrot=s=>jobsOf(s).length?powrotDnia(s,null,dom(),0):0;
+const zTerminem=(s,j,start)=>({...j,status:'Zaplanowane',date:s,start});
+// Wstawia nowe zlecenia w tej kolejności, każde w pierwszą wolną godzinę. null, gdy któreś się nie mieści
+function wstawPoKolei(s,stare,lista){
+ const l=stare.slice();
+ return withJobs(l,()=>{
+  for(const j of lista){const sl=slot(s,mj(j),+j.h||1,j.id,j.price,{f:j.wf,t:j.wt},true);if(!sl)return null;l.push(zTerminem(s,j,hm(sl.start)))}
+  return{jobs:l,trav:jazdaDnia(s),ret:powrot(s),kolej:lista};
+ });
+}
+const lepszy=(a,b)=>!a||b&&b.trav+b.ret*15<a.trav+a.ret*15-1e-6?b:a;
+// Najlepsza kolejność: do 3 zleceń wszystkie, każde następne w najlepsze miejsce
+function najlepszyDzien(s,stare,lista){
+ let naj=null;const pierwsze=lista.slice(0,3);
+ const perm=(r,m)=>{if(!r.length){naj=lepszy(naj,wstawPoKolei(s,stare,m));return}r.forEach((x,i)=>perm(r.filter((_,k)=>k!==i),m.concat(x)))};
+ perm(pierwsze,[]);
+ for(const x of lista.slice(3)){if(!naj)return null;const k=naj.kolej;naj=null;for(let i=0;i<=k.length;i++)naj=lepszy(naj,wstawPoKolei(s,stare,[...k.slice(0,i),x,...k.slice(i)]))}
+ return naj;
+}
+// Dzień po odznaczeniu części zleceń. Gdy nie da się ułożyć od nowa, zostają godziny z planu
+function ulozDzien(s,lista,godziny){
+ const stare=zDnia(s),n=lista.length?najlepszyDzien(s,stare,lista):null,jobs=n?n.jobs:stare.concat(lista.map(j=>zTerminem(s,j,godziny[j.id])));
+ const byl=powrot(s);
+ return withJobs(jobs,()=>({jobs,trav:jazdaDnia(s),ret:powrot(s),long:powrot(s)>Math.max(koniecDnia(s),byl)+.25+1e-9}));
+}
+
+function planujDni(od,ile){
+ const dzis=iso(new Date()),kon=add(od,ile-1),dni=[];
+ for(let s=od<dzis?dzis:od;s<=kon;s=add(s,1))if(dzienOtwarty(s))dni.push(s);
+ const L=S.jobs.filter(j=>j.status==='Do umówienia'&&j.city);
+ const sob=s=>dt(s).getDay()===6,pierwszy=od<dzis?dzis:od,spoznione=j=>!!j.zd&&j.zd<pierwszy; // termin minął: planujemy jak najszybciej, z ostrzeżeniem
+ const pilne=j=>!!j.zd&&j.zd<=kon,mozna=(j,s)=>!!j.sob===sob(s)&&(!j.zd||spoznione(j)||s<=j.zd),kw=j=>(+j.price||0)+(+j.trav||0);
+ const D={};dni.forEach((s,i)=>{const stare=zDnia(s);D[s]={i,stare,trav:jazdaDnia(s),ret:powrot(s),kon:koniecDnia(s)}});
+ const poId=new Map(L.map(j=>[j.id,j])),solo=(j,s)=>odM(startLoc(s),mj(j))+odM(endLoc(s),mj(j));
+ // luźne sugestie: poniedziałek blisko bazy i stałe kierunki
+ const sugestia=(j,s)=>{const w=dt(s).getDay(),m=mj(j),c=j.city;let x=0;
+  if(w===1&&(c===S.base||cm(m)<=20))x+=18;
+  if(c!==S.base&&kierunki().some(k=>k.d===w&&(c===k.m||(czas(k.m,m)??99)<=45)))x+=25;
+  if(j.np&&j.np.d===s)x-=20;
+  return x};
+ const pam=new Map();
+ // Koszt dnia z nowymi zleceniami (w minutach) albo null, gdy się nie da
+ const ocen=(s,ids)=>{
+  if(!ids.length)return{koszt:0};
+  const k=s+'|'+[...ids].sort().join('|');if(pam.has(k))return pam.get(k);
+  const l=ids.map(i=>poId.get(i)),d=D[s];let w=null;
+  if(l.every(j=>mozna(j,s))){
+   const n=najlepszyDzien(s,d.stare,l);
+   if(n){
+    const dod=n.trav-d.trav,gr=Math.max(d.kon,d.ret),po=n.ret-gr,long=po>.25+1e-9,sam=l.length===1&&!d.stare.length;
+    // dłuższy dzień tylko wtedy, gdy nowe są po drodze i mają kwotę
+    if(!long||sam||dod<=.6*l.reduce((a,j)=>a+solo(j,s),0)&&l.every(j=>kw(j)>0))
+     w={...n,long,koszt:dod+(d.stare.length?0:90)+(long?20+30*po:0)+d.i*(1+l.filter(spoznione).length*20)-l.reduce((a,j)=>a+sugestia(j,s),0)};
+   }
+  }
+  pam.set(k,w);return w;
+ };
+ const koszt=(s,ids)=>{const w=ocen(s,ids);return w?w.koszt:1e9}; // bez jednego zlecenia dzień może się nie dać ułożyć
+ const kara=j=>(pilne(j)?6000:1500)+Math.min(kw(j),3000)/4;
+ let P={};dni.forEach(s=>P[s]=[]);
+ let poza=L.map(j=>j.id);
+ const suma=(p,z)=>dni.reduce((a,s)=>a+koszt(s,p[s]),0)+z.reduce((a,i)=>a+kara(poId.get(i)),0);
+ const opcje=(p,i)=>dni.map(s=>{const w=ocen(s,[...p[s],i]);return w&&{s,k:w.koszt-koszt(s,p[s])}}).filter(Boolean).sort((a,b)=>a.k-b.k);
+ // Dokłada po jednym: najpierw kończące się terminy, potem te, które mają najmniej dobrych miejsc
+ const dokladaj=(p,z)=>{
+  z=z.slice();const zostaly=[];
+  while(z.length){
+   let naj=null;
+   for(const i of z){const j=poId.get(i),op=opcje(p,i);
+    if(!op.length){zostaly.push(i);continue}
+    const waga=(pilne(j)?1e5-dni.filter(s=>s<=j.zd).length*1e3:0)+Math.min((op[1]?op[1].k:op[0].k+200)-op[0].k,200)-op[0].k;
+    if(!naj||waga>naj.waga)naj={i,s:op[0].s,waga}}
+   z=z.filter(i=>!zostaly.includes(i));
+   if(naj){p[naj.s]=[...p[naj.s],naj.i];z=z.filter(i=>i!==naj.i)}
+  }
+  return zostaly;
+ };
+ const kopia=p=>Object.fromEntries(dni.map(s=>[s,p[s]]));
+ poza=dokladaj(P,poza);
+ let teraz=suma(P,poza);const t0=Date.now();
+ const probuj=f=>{if(Date.now()-t0>2500)return false;const p=kopia(P),z=f(p);if(!z)return false;const n=suma(p,z);if(n<teraz-1e-6){P=p;poza=z;teraz=n;return true}return false};
+ // Poprawki: przenosiny jednego, opróżnianie całego dnia, zamiana z niezmieszczonym
+ for(let r=0,zm=true;r<6&&zm;r++){zm=false;
+  for(const s of dni)for(const i of P[s].slice()){if(P[s].includes(i))zm=probuj(p=>{p[s]=p[s].filter(x=>x!==i);return dokladaj(p,[...poza,i])})||zm}
+  for(const s of dni)if(P[s].length)zm=probuj(p=>{const l=p[s];p[s]=[];const inne=dokladajBez(p,l,s);return inne&&[...poza,...inne]})||zm;
+  for(const u of poza.slice())for(const s of dni)for(const i of P[s].slice()){if(!poza.includes(u)||!P[s].includes(i))continue;
+   zm=probuj(p=>{const z=[...p[s].filter(x=>x!==i),u];if(!ocen(s,z))return null;p[s]=z;return dokladaj(p,[...poza.filter(x=>x!==u),i])})||zm}
+ }
+ function dokladajBez(p,l,bez){const zost=[];for(const i of l){const op=opcje(p,i).filter(x=>x.s!==bez)[0];if(op)p[op.s]=[...p[op.s],i];else zost.push(i)}return zost.length?null:[]}
+
+ const wynik=dni.filter(s=>P[s].length).map(s=>{
+  const w=ocen(s,P[s]),start={};w.jobs.forEach(j=>{if(P[s].includes(j.id))start[j.id]=j.start});
+  return{s,start,nowe:P[s].map(i=>{const j=poId.get(i),samotny=P[s].length===1&&!D[s].stare.length&&solo(j,s)/2>60;return{j,start:start[i],samotny,tak:!samotny||pilne(j)}})};
+ });
+ // Dlaczego się nie zmieściło: sprawdzamy na pustych dniach
+ const powod=j=>{
+  const dobre=dni.filter(s=>!!j.sob===sob(s));
+  if(!dobre.length)return j.sob?'tylko soboty, a w tym okresie nie ma wolnej soboty':'w tym okresie nie ma dni do planowania';
+  if(j.zd&&!spoznione(j)){const w=dobre.some(s=>s>j.zd&&slotPusty(j,s));return'nie ma miejsca do „Zrobić do” ('+lab(j.zd)+')'+(w?'. Umów osobno, najlepiej od razu':'')}
+  if(!dobre.some(s=>withJobs([],()=>slotPusty(j,s))))return'robota z dojazdem nie mieści się w jednym dniu'+(j.wf||j.wt?' w godzinach klienta':'');
+  return'brak wolnego miejsca w tym okresie';
+ };
+ const slotPusty=(j,s)=>!!slot(s,mj(j),+j.h||1,j.id,j.price,{f:j.wf,t:j.wt},true);
+ return{dni:wynik,reszta:poza.map(i=>({j:poId.get(i),powod:powod(poId.get(i))})).sort((a,b)=>(a.j.zd||'9').localeCompare(b.j.zd||'9'))};
+}
+
+// Plan na prawdziwych czasach: pyta Google tylko o potrzebne przejazdy i liczy jeszcze raz
+async function planujPewne(od,ile,aktualne=()=>true){
+ const L=S.jobs.filter(j=>j.status==='Do umówienia'&&j.city),zDni=S.jobs.filter(j=>wGrafiku(j)&&j.date>=od&&j.date<add(od,ile));
+ const online=!!(S.cfg.url&&S.cfg.token)&&navigator.onLine!==false;
+ const miejsca=()=>[...new Set([...L,...zDni].map(mj))];
+ if(online){
+  for(const j of L.filter(bezPunktu))await znajdzPunkt(j);
+  if(!aktualne())return null;
+  await pobierzPary(miejsca().map(m=>[dom(),m]));
+  // przejazdy, o których nic nie wiadomo (nie ma nawet odległości na mapie). Limit, żeby nie zużyć dziennych pytań do Google
+  await pobierzPary(paryZ(miejsca()).filter(([a,b])=>czas(a,b)==null).slice(0,300));
+ }
+ let p,pary;
+ for(let i=0;i<5;i++){
+  if(!aktualne())return null;
+  p=planujDni(od,ile);
+  pary=p.dni.flatMap(d=>paryZ(miejscaDnia(d.s,d.nowe.map(x=>mj(x.j)))));
+  if(!online||i===4||!await pobierzPary(pary))break;
+ }
+ p.szac=pary.some(([a,b])=>!isRealPair(a,b));
+ return p;
+}

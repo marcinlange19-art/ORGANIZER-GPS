@@ -116,6 +116,16 @@ ${sekcjaBlokady()}
 • <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też wybrać „Zapisz mimo to”.<br>
 • <b>„Umów” przy anulowanym:</b> Gdy stara data już minęła, okno otwiera się z dzisiejszą datą i bez godziny.<br><br>
 
+<b>🗓 „Zaplanuj tydzień”:</b><br>
+• <b>Gdzie:</b> Zlecenia, grupa „Do umówienia”. Program ustawia najbliższy poniedziałek i 1 tydzień. Możesz zmienić dzień albo wybrać 2 tygodnie.<br>
+• <b>Co robi:</b> Rozkłada zlecenia z „Do umówienia”: dokłada do dni, które już masz, albo tworzy nowe pętle. Ma być jak najmniej dni i powrót ok. 16:00. Dłużej tylko wtedy, gdy zlecenia są po drodze i mają kwotę. Umówionych zleceń nie rusza. Omija niedziele, święta, blokady i etat.<br>
+• <b>„Zrobić do”:</b> Nieobowiązkowy termin od zleceniodawcy, w „Dodaj zlecenie” i „Znajdź termin”. Takie zlecenia program planuje najpierw i najdalej na ten dzień. Gdy nie ma miejsca, zlecenie jest na dole listy z powodem.<br>
+• <b>Podgląd:</b> Przy każdym dniu widać zlecenia z godzinami, zarobek i powrót. Odznacz to, co Ci nie pasuje, dzień przeliczy się sam. Daleki wyjazd do jednego zlecenia (ponad godzina w jedną stronę) jest na początku odznaczony, chyba że kończy się jego „Zrobić do”. Soboty są tylko dla zleceń z ptaszkiem „Tylko soboty”.<br>
+• <b>„Zatwierdź”:</b> Dopiero teraz zlecenia wchodzą do grafiku jako „do potwierdzenia”, z różowym paskiem. Zajmują miejsce w dniu i liczą się jako zaplanowane. Są w osobnej grupie „Do potwierdzenia” z licznikiem.<br>
+• <b>Po rozmowie z klientem:</b> „Potwierdzone” ustawia godzinę na sztywno (🔒). „Nie pasuje” zwraca zlecenie do „Do umówienia” z notatką, jaki termin nie pasował. To tylko notatka, niczego nie blokuje. Gdy klient oddzwoni, że jednak może, kliknij „Jednak pasuje”. „Umów” i „Przesuń” z wpisanym terminem też oznaczają potwierdzenie.<br>
+• <b>Następne planowanie:</b> Układa tylko nowe zlecenia. Te, które czekają na potwierdzenie, zostają na swoich miejscach.<br>
+• <b>Bez zasięgu:</b> Program liczy na szacowanych czasach dojazdu i to pisze. Gdy wróci zasięg i program jest otwarty, sprawdzi je sam. Jeśli coś się nie mieści, na kafelku będzie ostrzeżenie i „Przelicz dzień”.<br><br>
+
 <b>🏠 Adres firmy i czasy dojazdu:</b><br>
 • <b>Jak ustawić:</b> Ustawienia, „Adres firmy (start i powrót)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
 • <b>Dokładne adresy:</b> Czas dojazdu liczy się do adresu klienta, także w tym samym mieście. Tak samo między klientami, z zakładu i z powrotem.<br>

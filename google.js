@@ -169,6 +169,20 @@ async function ensureDayPairs(dateStr, extraCity) {
   if ((doszlo || Object.keys(S.adr).length !== ile) && V !== 'set') render();
 }
 
+// Dni zaplanowane bez zasięgu: gdy Google jest znów dostępny, dociąga dokładne czasy. Co się nie mieści, pokaże ostrzeżenie na kafelku
+const czasySzacowane = s => paryZ(miejscaDnia(s)).some(([a, b]) => !isRealPair(a, b));
+async function dokladneCzasy(odNowa) {
+  if (!S.cfg.url || !S.cfg.token || navigator.onLine === false) return;
+  const dzis = iso(new Date()), kon = add(dzis, 35);
+  const dni = [...new Set(S.jobs.filter(j => j.status === 'Zaplanowane' && j.date >= dzis && j.date <= kon).map(j => j.date))].sort();
+  for (const s of dni) {
+    const k = 'plan' + s + miejscaDnia(s).join('|');
+    if (!odNowa && WARMING[k] > Date.now() - 36e5 || !czasySzacowane(s)) continue;
+    WARMING[k] = Date.now();
+    await ensureDayPairs(s);
+  }
+}
+
 // Dokładne czasy trzymamy tylko dla adresów, które są jeszcze potrzebne (45 dni wstecz i dalej)
 function sprzatnijPary() {
   const od = add(iso(new Date()), -45), l = S.jobs.filter(j => !j.date || j.date >= od);
@@ -449,10 +463,10 @@ function ordDoPorownania(o, jobs) {
   return { arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
 }
 
-const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
 function roznice(x, y) {
   if (!x) return 'usunięte';
-  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to'].includes(k) ? lab(w) : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
+  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' || k === 'dp' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
   const l = Object.keys(ETYK).filter(k => (k in x || (y && k in y)) && (!y || !rowne(x[k], y[k])) && !(!y && (x[k] === undefined || x[k] === null || x[k] === '')));
   return l.map(k => ETYK[k] + ': ' + pokaz(k, x[k])).join('\n') || 'inny punkt adresu na mapie';
 }
@@ -799,7 +813,9 @@ function startSynchro() {
   setInterval(() => { if (widac() && dawno(300000) && !SY.stan) synchro(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (widac() ? dawno(15000) : S.cloudDirty && !SY.stan) synchro(); });
   window.addEventListener('focus', () => { if (dawno(60000)) synchro(); });
-  window.addEventListener('online', () => synchro());
+  window.addEventListener('online', () => { synchro(); dokladneCzasy(true); });
+  setTimeout(() => dokladneCzasy(), 5000);
+  setInterval(() => { if (widac()) dokladneCzasy(); }, 120000);
   document.addEventListener('input', e => {
     if (!e.target.closest || !e.target.closest('#app') || e.target.type === 'file') return;
     SY.wpis = Date.now();

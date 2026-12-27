@@ -423,7 +423,7 @@ async function dayWindow(s,draft){
  });
 }
 function applyTo(j,p){
- if(p.status==='Do umówienia'){j.status=p.status;j.date='';j.start='';delete j.fix;j.created=iso(new Date())}
+ if(p.status==='Do umówienia'){j.status=p.status;j.date='';j.start='';delete j.fix;delete j.dp;j.created=iso(new Date())}
  else{j.date=p.date;j.start=p.start;j.status=p.status}
 }
 const applyPlan=plan=>S.jobs.forEach(j=>{if(plan[j.id])applyTo(j,plan[j.id])});
