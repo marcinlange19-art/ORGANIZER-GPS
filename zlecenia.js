@@ -95,7 +95,7 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
  o.querySelector('#a_go').onclick=()=>{rows.forEach((r,k)=>{
   if(v(o,'a_date'))el(r,'date').value=v(o,'a_date');if(v(o,'a_price'))el(r,'price').value=v(o,'a_price');if(v(o,'a_st'))el(r,'status').value=v(o,'a_st');
   if(v(o,'a_ord'))extra[k].ord=v(o,'a_ord');if(v(o,'a_dev'))extra[k].dev=v(o,'a_dev')});info();toast('Wstawiono do podglądu')};
- o.querySelector('#a_cen').onclick=()=>{let n=0;rows.forEach((r,k)=>{const c=pr(extra[k].ord||list[k].ord,list[k].what);if(c){el(r,'price').value=c.p;n++}});toast('Ceny z cennika: '+n+' z '+rows.length+' (nazwa usługi musi być taka sama)')};
+ o.querySelector('#a_cen').onclick=()=>{let n=0;rows.forEach((r,k)=>{const c=list[k].usl&&pr(extra[k].ord||list[k].ord,list[k].usl);if(c){el(r,'price').value=c.p;n++}});toast('Ceny z cennika: '+n+' z '+rows.length+' (tylko zlecenia z wybraną usługą z cennika)')};
  o.querySelector('#zok').onclick=async()=>{
   const dates=[],zwolnione=[]; // dni, z których coś wypadło
   const bez=rows.map((r,k)=>el(r,'status').value==='Wykonane'&&!el(r,'date').value?(extra[k].ord||list[k].ord)+' · '+list[k].city:'').filter(Boolean);

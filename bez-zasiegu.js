@@ -2,6 +2,8 @@
 // Z zasięgiem zawsze najpierw pyta o nową wersję. Nową pokazuje dopiero, gdy ma ją w całości, inaczej zostaje poprzednia.
 // Danych (zlecenia, klienci) ten plik nie dotyka.
 const NAZWA = 'organizer-gps-';
+// Nasze komplety mają w nazwie datę. Dawny program (v3.9) zostawił „organizer-gps-v1”: tego nie wolno otwierać, trzeba usunąć
+const nasz = k => /^organizer-gps-\d{15}-\d{5}$/.test(k);
 const STRONA = new URL('index.html', self.registration.scope).href;
 const CZEKAJ = 4000; // przy słabym zasięgu po tylu ms otwiera się wersja z urządzenia
 
@@ -12,7 +14,7 @@ const strona = html => new Response(html, { headers: { 'Content-Type': 'text/htm
 
 // Najnowszy pełny komplet. Strona jest do niego wkładana na końcu, więc komplet ze stroną jest pełny
 async function komplet() {
-  const n = (await caches.keys()).filter(k => k.startsWith(NAZWA)).sort().reverse();
+  const n = (await caches.keys()).filter(nasz).sort().reverse();
   for (const k of n) {
     const c = await caches.open(k), s = await c.match(STRONA);
     if (s) return { c, k, html: await s.text() };
@@ -41,7 +43,7 @@ async function odloz(html) {
     }));
     await c.put(STRONA, strona(html));
   } catch (e) { await caches.delete(k); throw e; }
-  for (const x of await caches.keys()) if (x.startsWith(NAZWA) && x < k) await caches.delete(x);
+  for (const x of await caches.keys()) if (x.startsWith(NAZWA) && (x < k || !nasz(x))) await caches.delete(x);
 }
 
 async function otworz(e) {

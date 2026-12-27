@@ -406,6 +406,8 @@ function wczytajWspolne() {
   try { WSP = JSON.parse(localStorage.getItem(K_WSP) || 'null'); } catch (_) { WSP = null; }
   // pierwsze uruchomienie po zmianie wersji: bez niewysłanych zmian stan jest taki jak na Dysku
   if ((!WSP || WSP.ver !== S.cloudVer) && S.cloudVer && !S.cloudDirty) zapiszWspolne(S.cloudVer, S);
+  // dane inne niż po ostatniej synchronizacji, choć nic nie czeka na wysłanie: zmiana, o której program nie wiedział. Trzeba ją wysłać
+  else if (WSP && S.cloudVer && !S.cloudDirty && !taSama(S, WSP.data)) { S.cloudDirty = true; nrZmiany++; save(false); }
 }
 wczytajWspolne();
 
@@ -447,7 +449,7 @@ function ordDoPorownania(o, jobs) {
   return { arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
 }
 
-const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
 function roznice(x, y) {
   if (!x) return 'usunięte';
   const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to'].includes(k) ? lab(w) : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
@@ -773,7 +775,7 @@ async function pilnujPlikow() {
     await navigator.serviceWorker.register('bez-zasiegu.js', { updateViaCache: 'none' });
     for (let i = 0; i < 20 && !BEZ_ZASIEGU; i++) {
       for (const k of await caches.keys()) {
-        const s = k.startsWith('organizer-gps-') && await (await caches.open(k)).match(new URL('index.html', location.href).href);
+        const s = /^organizer-gps-\d{15}-\d{5}$/.test(k) && await (await caches.open(k)).match(new URL('index.html', location.href).href);
         if (s && (await s.text()).includes(APP_VERSION + '<')) BEZ_ZASIEGU = true;
       }
       if (!BEZ_ZASIEGU) await czekaj(1500);
@@ -787,7 +789,7 @@ function stanHtml() {
 }
 function pokazStan() {
   const a = $('#chmura'), b = $('#chm_stan');
-  if (a) a.innerHTML = pasek() || znak();
+  if (a) { a.innerHTML = pasek() || znak(); a.className = pasek() ? 'uwaga' : ''; }
   if (b) b.innerHTML = stanHtml();
 }
 

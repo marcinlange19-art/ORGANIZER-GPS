@@ -100,7 +100,7 @@ function render(){
  if(V==='cal')h=ekranKalendarz(t,w,old);
  if(V==='jobs')h=ekranZlecenia(t,w,old);
  if(V==='set')h=ekranUstawienia(t,w,old);
- h='<div id=chmura>'+(pasek()||znak())+'</div>'+h;
+ h='<div id=chmura'+(pasek()?' class=uwaga':'')+'>'+(pasek()||znak())+'</div>'+h;
  PISZE=false;
  $('#app').innerHTML=h;
  document.body.classList.toggle('h',V==='home'||V==='cal');

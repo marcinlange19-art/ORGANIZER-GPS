@@ -107,6 +107,8 @@ ${sekcjaBlokady()}
 • <b>Ptaszek „Tylko soboty”:</b> Jest w „Znajdź termin” i w „Dodaj zlecenie”, na początku odznaczony. Po zaznaczeniu program proponuje same wolne soboty z 5 tygodni od wpisanej daty. Zapamiętuje się przy zleceniu: na kafelku jest napis „tylko soboty”, a po „Umów” ptaszek jest już zaznaczony. Datę wpisaną ręcznie możesz mieć dowolną.<br>
 • <b>Szukaj innych propozycji (pętli):</b> Przeszukuje 5 tygodni wprzód i proponuje najbardziej opłacalne dni w oparciu o pętle i inne zlecenia w okolicy.<br>
 • <b>„Dodaj zlecenie”:</b> Przycisk „💡 Podpowiedz termin” liczy terminy tak samo jak „Znajdź termin”.<br>
+• <b>„Co do zrobienia” i kwota:</b> „Co do zrobienia” to Twój opis, niczego nie zmienia. „Kwota netto za całe zlecenie” jest w obu oknach zaraz pod nim i to ona, razem z płatnym dojazdem, liczy się do zysku.<br>
+• <b>„Więcej szczegółów”:</b> Nic tam nie musisz wpisywać. Możesz wybrać z listy usługę z cennika i urządzenie z magazynu. Usługa wstawia kwotę i czas tylko wtedy, gdy kwota jest pusta. Gdy masz już swoją kwotę, zobaczysz cenę z cennika i przycisk „Wstaw”.<br>
 • <b>Licznik w poczekalni:</b> W obu oknach pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br>
 • <b>Dojazd płatny przez klienta:</b> Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br>
 • <b>Godziny klienta:</b> Jeśli zlecenie ma wpisane „Klient dostępny od / do”, zaznaczony jest przycisk „Godziny klienta” i te godziny zostają. „Rano” i „Po południu” je zmieniają, a „Cały dzień” czyści.<br>
@@ -140,7 +142,7 @@ ${sekcjaBlokady()}
 
 <b>◀ „Wstecz” w telefonie:</b><br>
 • Zamyka otwarte okno, a z innej zakładki wraca na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
-• O niewysłanych zmianach przypomina żółty pasek na górze.<br><br>
+• O niewysłanych zmianach przypomina żółty pasek na górze, widoczny także po przewinięciu.<br><br>
 
 <b>🏭 Praca na etacie / Dwie zmiany:</b><br>
 • <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu → montaż u klienta → zjazd do domu (adres firmy).<br>
@@ -164,6 +166,9 @@ ${sekcjaBlokady()}
 • <b>Żółty kafelek „Musisz wyjechać o…”:</b> Precyzyjnie wylicza godzinę wyjazdu z bazy lub od poprzedniego klienta z bezpiecznym zapasem. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu. Przy zleceniach z minionych dni się nie pokazuje.<br>
 • <b>Powrót do bazy w kalendarzu:</b> W rozwiniętym dniu ze zleceniami pod listą wyświetla się przypomnienie o powrocie do bazy. Przy II zmianie jest tam „Dojazd do pracy” z godziną dojazdu do zakładu.<br><br>
 
+<b>🗓 Kalendarz:</b><br>
+• <b>„Idź do dnia”:</b> Wybierz datę, a program od razu pokaże ten tydzień i rozwinie ten dzień. „Dziś” wraca do bieżącego tygodnia.<br><br>
+
 <b>🏷️ Kolory propozycji przy szukaniu terminu:</b><br>
 • <b style="color:var(--g)">Zielony:</b> Najbardziej opłacalny termin (to samo miasto lub korzystna pętla).<br>
 • <b style="color:var(--y)">Żółty:</b> Czas na styk / dłuższy dzień – powrót po 16:00, ale oszczędzasz osobny wyjazd.<br>
@@ -184,7 +189,7 @@ ${sekcjaBlokady()}
 • Ukrycie zleceń przez wyszukiwarkę automatycznie usuwa je z zaznaczonych – nigdy przypadkowo nie usuniesz ani nie zmienisz niewidocznych zleceń.<br>
 • Gdy nic nie pasuje, zobaczysz napis „Nic nie pasuje do wyszukiwania”. Przycisk „Pokaż wszystkie” czyści wyszukiwanie i filtry.<br>
 • <b>Wykonane zlecenie:</b> musi mieć datę, inaczej program go nie zapisze. W „Edytuj” ma pole „Godzina zakończenia”. Po zmianie startu lub czasu pracy przesuwa się ono samo i możesz je poprawić.<br>
-• „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem.<br>
+• „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem. „Ceny z cennika” działają dla zleceń, które mają wybraną usługę z cennika.<br>
 • <b>Przywracanie anulowanych:</b> Przy anulowanych zleceniach dostępny jest przycisk „Umów”, a po zapisaniu nowego terminu status wraca na „Zaplanowane”. Zwykłe „Zapisz” (np. po dopisaniu notatki) zostawia zlecenie anulowane. Po odznaczeniu „Klient płaci za dojazd” i zapisaniu kwota dojazdu jest usuwana. „Przesuń” i „Umów” zachowują zapisaną kwotę dojazdu, także u SOLID. Na liście blokad w Ustawieniach widać dzień i godziny. Na kafelkach widoczna jest data i dzień tygodnia.<br><br>
 
 <b>🏢 Kontrahenci, cennik i magazyn:</b><br>
@@ -199,7 +204,7 @@ ${sekcjaBlokady()}
 
 <b>☁️ Kopia i synchronizacja:</b><br>
 • <b>Synchronizacja sama:</b> Po otwarciu program sprawdza Dysk Google (folder „Petla”) i pobiera nowsze dane. Każdą zmianę wysyła sam po kilku sekundach. Gdy program jest otwarty, sprawdza Dysk co 5 minut i po powrocie do niego.<br>
-• <b>Bez zasięgu:</b> Pracujesz normalnie. Zmiany zostają w urządzeniu, także po jego wyłączeniu, i wyślą się same, gdy wróci zasięg i program będzie otwarty. Zamknięty program nic nie wysyła, więc po pracy bez zasięgu otwórz go na chwilę z zasięgiem.<br>
+• <b>Bez zasięgu:</b> Pracujesz normalnie. Zmiany zostają w urządzeniu, także po jego wyłączeniu, i wyślą się same, gdy wróci zasięg i program będzie otwarty. Przy otwarciu program porównuje dane z ostatnim wysłaniem i dosyła to, czego brakuje. Zamknięty program nic nie wysyła, więc po pracy bez zasięgu otwórz go na chwilę z zasięgiem.<br>
 • <b>Znak na górze:</b> „✔ wysłane” z godziną: wszystko jest na Dysku. „⏳ wysyłam zmiany”: zaraz pójdą. Żółty pasek: wysłanie się nie udało albo trzeba coś wybrać.<br>
 • <b>Otwieranie bez zasięgu:</b> Program otwiera się także bez internetu, ze wszystkimi zleceniami i telefonami klientów. Każde urządzenie musi go najpierw raz otworzyć z zasięgiem. W „Dane i synchronizacja” widać wtedy „Otwieranie bez zasięgu: ✔ gotowe”. Bez zasięgu nie działają mapy, podpowiedzi adresów i nowe czasy przejazdów.<br>
 • <b>Nowa wersja programu:</b> Wchodzi sama przy otwarciu z zasięgiem. Przy słabym zasięgu zobaczysz ją przy następnym otwarciu.<br>

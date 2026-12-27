@@ -93,7 +93,7 @@ function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.star
 ${cp?'':bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small>${poPracyBlokada(s,b)?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(poPracyBlokada(s,b))+'</small>':''}<div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div></div>`).join('')}${cp?bl.map(b=>'<div class=chip>⛔ '+esc(b.note||'Blokada')+'</div>').join('')+js.map(j=>'<div class=chip>'+(j.start||'')+' '+esc(j.city)+' · '+esc(j.ord)+(j.status==='Wykonane'?' ✔':'')+'</div>').join('')+'</div>':js.map(card).join('')+(js.length?`<small style="color:var(--m);display:block;margin:4px 0 6px">${returnInfo(s,js,baseName)}</small>`:'')+(js.length||bl.length?'':'<small>Wolny dzień</small>')+`<div class=row>${plJobs.length>=2?`<button class=p data-a=sched_day data-i="${s}">⚡ Ułóż godziny dnia</button>`:''}${grp(s).length?`<button class=p data-a=ordd data-i="${s}">🧭 Ułóż kolejność w mieście</button>`:''}<button class=p data-a=addd data-i="${s}">➕ Zlecenie na ten dzień</button><button class=p data-a=blkd data-i="${s}">⛔ Blokada</button><button data-a=opd data-i="${s}">Zwiń</button></div>`}`}
 
 function ekranKalendarz(t,w,old){let h='';
- {const m=add(mon(t),W*7);h=`<div class=row><button data-a=wprev>◀</button><button data-a=wnow>Dziś</button><button data-a=wnext>▶</button><button class=p data-a=badd>⛔ Blokada</button><button class=p data-a=add>➕ Zlecenie</button></div><h3>${ml(m)}${ml(m)!==ml(add(m,6))?' / '+ml(add(m,6)):''}</h3><small>${lab(m)} – ${lab(add(m,6))}</small><br>${wsum(m)}<div class=wk>${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<div class="${d===OPEN?'dx':''}" style="${d===t?'outline:2px solid var(--a);border-radius:12px;padding:3px':''}">${d===OPEN?'<div class=oc>'+day(d,'',true)+'</div><div class=of>'+day(d,'',false)+'</div>':day(d,'',true)}</div>`}).join('')}</div>${OPEN>=m&&OPEN<=add(m,6)?'<div class=opanel>'+day(OPEN,'',false)+'</div>':''}`}
+ {const m=add(mon(t),W*7);h=`<div class=row><button data-a=wprev>◀</button><button data-a=wnow>Dziś</button><button data-a=wnext>▶</button><button class=p data-a=badd>⛔ Blokada</button><button class=p data-a=add>➕ Zlecenie</button><label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--t)">📅 Idź do dnia<input type=date id=kal_d style="width:auto;margin:0;padding:8px 10px"></label></div><h3>${ml(m)}${ml(m)!==ml(add(m,6))?' / '+ml(add(m,6)):''}</h3><small>${lab(m)} – ${lab(add(m,6))}</small><br>${wsum(m)}<div class=wk>${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<div class="${d===OPEN?'dx':''}" style="${d===t?'outline:2px solid var(--a);border-radius:12px;padding:3px':''}">${d===OPEN?'<div class=oc>'+day(d,'',true)+'</div><div class=of>'+day(d,'',false)+'</div>':day(d,'',true)}</div>`}).join('')}</div>${OPEN>=m&&OPEN<=add(m,6)?'<div class=opanel>'+day(OPEN,'',false)+'</div>':''}`}
  return h;
 }
 
@@ -102,6 +102,14 @@ AKCJE.badd=async({b,a,i,j})=>{blockForm();};
 AKCJE.shov=async({b,a,i,j})=>{shiftModal(i);};
 
 AKCJE.done=async({b,a,i,j})=>{doneForm(j);};
+
+// „Idź do dnia”: pokazuje tydzień z wybraną datą i rozwija ten dzień
+function idzDoDnia(d){
+ if(!/^20\d\d-\d\d-\d\d$/.test(d))return; // rok jeszcze w trakcie pisania
+ W=Math.round((dt(mon(d))-dt(mon(iso(new Date()))))/6048e5);OPEN=d;render();
+ const p=$('.dx');if(p&&p.scrollIntoView)p.scrollIntoView({block:'start'});
+}
+document.addEventListener('change',e=>{if(e.target.id==='kal_d')idzDoDnia(e.target.value)});
 
 AKCJE.wprev=async({b,a,i,j})=>{W--;OPEN='';render()};
 

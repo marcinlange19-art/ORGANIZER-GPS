@@ -31,7 +31,8 @@ ${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
 <input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
 <div id=geostat></div>
-<label>Co do zrobienia</label><input id=what list=wl value="${esc(j.what)}"><datalist id=wl></datalist>
+<label>Co do zrobienia</label><input id=what value="${esc(j.what)}">
+<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number step=.01 placeholder="np. 450" value="${j.price||''}">
 <label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
 <label>Termin (puste = do umówienia)</label><input id=date type=date value="${j.date||''}">
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=sob type=checkbox ${j.sob?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Tylko soboty</b> <small>(podpowiadaj same soboty)</small></label>
@@ -40,11 +41,11 @@ ${j.id?`<div id=end_wrap style="${j.status==='Wykonane'?'':'display:none'}"><lab
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.fix===false?'':'checked'} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
 <div class=row><button id=sug>💡 Podpowiedz termin</button><span id=mk></span></div>
 <div id=sres></div>
-<details><summary>Więcej szczegółów (kwota, dojazd płatny, magazyn, kontakty)</summary>
-<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number step=.01 value="${j.price||''}">
+<details><summary>Więcej szczegółów (dojazd płatny, cennik, magazyn, kontakty)</summary>
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:4px 0 6px"><input id=trav_paid type=checkbox ${isTravPaid?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Klient płaci za dojazd</b></label>
 <label>Dojazd płatny – kwota zł (opcjonalnie)</label><input id=trav type=number step=.01 value="${j.trav||''}">
-<label>Urządzenie z magazynu</label><input id=dev list=dl value="${esc(j.dev)}"><datalist id=dl></datalist>
+<label for=usl>Usługa z cennika (opcjonalnie)</label><select id=usl></select><div id=usl_info></div>
+<label for=dsel>Urządzenie z magazynu (opcjonalnie)</label><select id=dsel></select><input id=dev placeholder="Wpisz nazwę urządzenia" value="${esc(j.dev)}" style="display:none">
 <label>Liczba urządzeń do zdjęcia z magazynu (szt.)</label><input id=qty type=number value="${j.qty||1}">
 <label>Notatka</label><textarea id=note rows=2>${esc(j.note)}</textarea>
 <label>Klient dostępny od (opcjonalnie)</label><input id=wf type=time value="${j.wf||''}">
@@ -57,7 +58,32 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
 </details>
 <div class=row><button id=x>Anuluj</button>${j.id?'<button class=d id=del>Usuń</button>':'<button id=ok2>Zapisz i dodaj następne</button>'}<button class=p id=ok>Zapisz</button></div>`);
 
- const wl=()=>{const od=S.ords.find(x=>x.n===v(o,'ord'));o.querySelector('#wl').innerHTML=((od&&od.prices)||[]).map(p=>`<option value="${esc(p.n)}">`).join('');o.querySelector('#dl').innerHTML=Object.keys((od&&od.stock)||{}).map(k=>`<option value="${esc(k)}">`).join('')};wl();
+ // Listy w „Więcej szczegółów”: usługi z cennika i urządzenia z magazynu wybranego kontrahenta
+ const uSel=o.querySelector('#usl'),dSel=o.querySelector('#dsel'),dInp=o.querySelector('#dev'),uInfo=o.querySelector('#usl_info');
+ let wpisane=false,listyDla=null; // wpisane: nazwa urządzenia wpisana z ręki
+ const opcja=(w,n,s)=>`<option value="${esc(w)}"${s?' selected':''}>${esc(n)}</option>`;
+ const listy=()=>{
+  const ord=v(o,'ord'),pierwszy=listyDla===null;if(ord===listyDla)return;listyDla=ord;
+  const od=S.ords.find(x=>x.n===ord)||{},us=(od.prices||[]).map(p=>p.n),st=od.stock||{};
+  const u=pierwszy?j.usl||'':us.includes(uSel.value)?uSel.value:'';
+  uSel.innerHTML=opcja('',us.length?'– bez usługi –':'– brak usług w cenniku –',!u)+us.map(n=>{const c=pr(ord,n);return opcja(n,n+(c.p?' · '+c.p+' zł':'')+(c.h?' · '+fhi(c.h):''),n===u)}).join('')+(u&&!us.includes(u)?opcja(u,u,true):'');
+  uSel.value=u;uInfo.innerHTML='';
+  if(!pierwszy&&!wpisane&&!(dInp.value in st))dInp.value='';
+  const d=dInp.value.trim();
+  dSel.innerHTML=opcja('','– bez urządzenia –',!d)+Object.entries(st).map(([k,n])=>opcja(k,k+' (na stanie: '+n+')',k===d)).join('')+(d&&!(d in st)?opcja(d,d,true):'')+opcja('__inne','＋ Inne, wpiszę nazwę…');
+  dSel.value=d;dInp.style.display='none';
+ };
+ dSel.onchange=()=>{wpisane=dSel.value==='__inne';dInp.style.display=wpisane?'block':'none';dInp.value=wpisane?'':dSel.value;if(wpisane)dInp.focus()};
+ // Usługa wstawia kwotę i czas tylko przy pustej kwocie. Wpisanej z ręki sama nie rusza
+ const wstawUsl=c=>{if(c.p)o.querySelector('#price').value=c.p;if(c.h)o.querySelector('#h').value=fhi(c.h);uInfo.innerHTML='';syncEnd();mark()};
+ uSel.onchange=()=>{
+  uInfo.innerHTML='';const c=uSel.value&&pr(v(o,'ord'),uSel.value);if(!c||!c.p&&!c.h)return;
+  if(!+v(o,'price'))return wstawUsl(c);
+  if((!c.p||+v(o,'price')===c.p)&&(!c.h||ph(v(o,'h'))===c.h))return;
+  uInfo.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><small>Z cennika: <b>${[c.p&&c.p+' zł',c.h&&'czas '+fhi(c.h)].filter(Boolean).join(', ')}</b>. Twoja kwota zostaje.</small><button type=button id=usl_w>Wstaw</button></div>`;
+  o.querySelector('#usl_w').onclick=()=>wstawUsl(c);
+ };
+ listy();
 
  // propozycje są ważne tylko dla danych, z których je policzono (tak samo jak w „Znajdź termin”)
  const sob=()=>o.querySelector('#sob').checked;
@@ -67,7 +93,7 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
  ['where','h','price','date','wf','wt'].forEach(id=>o.querySelector('#'+id).addEventListener('input',sprawdzListe));
  ['wf','wt','trav_paid','sob'].forEach(id=>o.querySelector('#'+id).addEventListener('change',sprawdzListe));
 
- bindOrd(o,()=>{wl();if(isSolid(v(o,'ord'))&&!j.id)o.querySelector('#trav_paid').checked=false;mark()});
+ bindOrd(o,()=>{listy();if(isSolid(v(o,'ord'))&&!j.id)o.querySelector('#trav_paid').checked=false;mark()});
 
  attachGeoBox(o.querySelector('#where'),o.querySelector('#geostat'),geo=>{curGeo=geo;curGeo.city=normCity(curGeo.city);mark();pewne()},initWhere,()=>{
   curGeo={city:'',addr:'',postal:'',lat:null,lng:null,formatted:''};
@@ -75,7 +101,6 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
  });
 
  kodZInnego(o.querySelector('#where'),j);
- o.querySelector('#what').onchange=()=>{const q=pr(v(o,'ord'),v(o,'what'));if(q){if(q.h)o.querySelector('#h').value=fhi(q.h);o.querySelector('#price').value=q.p;sprawdzListe()}};
  const adres=()=>zPola(o.querySelector('#where'),curGeo),getP=()=>mj(adres());
  // dociąga z Google punkt adresu i dokładne czasy na wybrany dzień
  const pewne=async()=>{const d=v(o,'date'),x=adres();if(!d||!x.city)return;await znajdzPunkt(x);await ensureDayPairs(d,mj(x));mark()};
@@ -134,7 +159,7 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   syncEnd();
 
   const travPaid=o.querySelector('#trav_paid').checked;
-  const n={...j,ord:ordName(v(o,'ord')),city:finalCity,addr:finalAddr||'',postal:curGeo.postal||kodWpisany(o.querySelector('#where'),finalAddr),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:+v(o,'price')||0,travPaid,trav:travPaid?+v(o,'trav')||0:0,dev:v(o,'dev'),start:v(o,'start'),sob:sob(),fix:o.querySelector('#fix').checked,qty:+v(o,'qty')||1,date:v(o,'date'),note:v(o,'note'),person:v(o,'person'),phone:v(o,'phone'),person2:v(o,'person2'),phone2:v(o,'phone2'),wf:v(o,'wf'),wt:v(o,'wt')};
+  const n={...j,ord:ordName(v(o,'ord')),city:finalCity,addr:finalAddr||'',postal:curGeo.postal||kodWpisany(o.querySelector('#where'),finalAddr),lat:curGeo.lat??null,lng:curGeo.lng??null,formatted:curGeo.formatted||'',what:v(o,'what'),h:workH,price:+v(o,'price')||0,travPaid,trav:travPaid?+v(o,'trav')||0:0,dev:v(o,'dev'),usl:uSel.value,start:v(o,'start'),sob:sob(),fix:o.querySelector('#fix').checked,qty:+v(o,'qty')||1,date:v(o,'date'),note:v(o,'note'),person:v(o,'person'),phone:v(o,'phone'),person2:v(o,'person2'),phone2:v(o,'phone2'),wf:v(o,'wf'),wt:v(o,'wt')};
   
   // Automatyczne ustawienie statusu na Zaplanowane po dodaniu daty (również przy przywracaniu z Anulowanych)
   const stEl=j.id?o.querySelector('#st'):null;
@@ -189,7 +214,7 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
 <input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
 <div id=geostat></div>
 <label>Co do zrobienia</label><input id=what value="${esc(j.what||'')}">
-<label>Kwota netto za montaż (zł - opcjonalnie)</label><input id=price type=number step=.01 placeholder="np. 450" value="${j.price||''}">
+<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number step=.01 placeholder="np. 450" value="${j.price||''}">
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0 6px"><input id=trav_paid type=checkbox ${isTravPaid?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Klient płaci za dojazd</b> <small style="color:var(--m)">(odznacz, jeśli dojazd na Twój koszt)</small></label>
 <div id=trav_wrap style="${isTravPaid?'':'display:none'};margin-bottom:8px">
  <label>Dojazd płatny – kwota zł (opcjonalnie)</label><input id=trav type=number step=.01 placeholder="np. 80" value="${j.trav||''}">
