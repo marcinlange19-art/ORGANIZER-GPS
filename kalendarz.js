@@ -2,7 +2,7 @@
 const dniOd=(a,b)=>{const l=[];for(let s=a;s<=b&&l.length<370;s=add(s,1))l.push(s);return l};
 
 function blockForm(b){b=b||{};const o=modal(`<h3>⛔ Blokada czasu</h3><label>Od dnia</label><input id=f type=date value="${b.from||iso(new Date())}"><label>Do dnia</label><input id=t type=date value="${b.to||''}">
-<label>Od godziny (puste = cały dzień)</label><input id=s type=time value="${b.s||''}"><label>Do godziny</label><input id=e type=time value="${b.e||''}"><label>Opis</label><input id=n value="${esc(b.note)}">
+<label>Od godziny (puste = cały dzień)</label><input id=s type=time value="${b.s||''}"><label>Do godziny</label><input id=e type=time value="${b.e||''}"><label>Opis</label><input id=n type=search value="${esc(b.note)}">
 <div class=row><button id=x>Anuluj</button><button class=p id=ok>Zapisz</button></div>`);
  o.querySelector('#ok').onclick=async()=>{
   const n={...b,from:v(o,'f'),to:v(o,'t'),s:v(o,'s'),e:v(o,'e'),note:v(o,'n')};
@@ -42,7 +42,7 @@ function shiftModal(s){
  }});
 }
 
-function doneForm(j){const o=modal(`<h3>✔ Wykonane</h3><p>${esc(j.ord)} · ${esc(j.city)}</p><label>Godzina zakończenia (zmień, jeśli inna niż w planie)</label><input id=end type=time value="${j.start?hm(tm(j.start)+ +j.h):''}"><div class=row><button id=x>Anuluj</button><button class=p id=ok>Zatwierdź</button></div>`);
+function doneForm(j){const o=modal(`<h3>✔ Wykonane</h3><p>${esc(opisZl(j))}</p><label>Godzina zakończenia (zmień, jeśli inna niż w planie)</label><input id=end type=time value="${j.start?hm(tm(j.start)+ +j.h):''}"><div class=row><button id=x>Anuluj</button><button class=p id=ok>Zatwierdź</button></div>`);
  o.querySelector('#ok').onclick=async()=>{const end=v(o,'end'),pv={...j};let sh=0;if(end&&j.start){const d=Math.round((tm(end)-(tm(j.start)+ +j.h))*60);if(d>0){const l=jobsOf(j.date,j.id).filter(x=>x.status==='Zaplanowane'&&!isFix(x)&&x.start&&tm(x.start)>=tm(j.start));if(l.length&&await askC('Kolejne zlecenia tego dnia ('+l.length+') przesunąć o '+d+' min?','Tak, przesuń','Nie')){l.forEach(x=>x.start=hm(tm(x.start)+d/60));sh=1}}j.end=end}
   j.status='Wykonane';stk(pv,j);save();o.close();render();if(sh)toast('Kolejne zlecenia przesunięte');checkPlan(j.date,j.date)}}
 
@@ -119,7 +119,7 @@ AKCJE.wnow=async({b,a,i,j})=>{W=0;OPEN=iso(new Date());render()};
 
 AKCJE.bed=async({b,a,i,j})=>{blockForm(S.blocks.find(x=>x.id===i));};
 
-AKCJE.bdel=async({b,a,i,j})=>{if(await askC('Usunąć tę blokadę?','Tak, usuń')){S.blocks=S.blocks.filter(x=>x.id!==i);save();render()}};
+AKCJE.bdel=async({b,a,i,j})=>{const x=S.blocks.find(k=>k.id===i);if(x&&await askC('Usunąć tę blokadę?\n\n'+opisBl(x),'Tak, usuń')){S.blocks=S.blocks.filter(x=>x.id!==i);save();render()}};
 
 AKCJE.opd=async({b,a,i,j})=>{OPEN=OPEN===i?'':i;render()};
 

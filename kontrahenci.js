@@ -14,7 +14,7 @@ const ordIn=j=>{
    ${L.map(n=>`<option${n===j.ord?' selected':''}>${esc(n)}</option>`).join('')}
    <option value="__new">＋ Nowy kontrahent…</option>
  </select>
- <input id=ord placeholder="Nazwa nowego kontrahenta" value="${esc(j.ord)}" style="display:none">`;
+ <input id=ord type=search placeholder="Nazwa nowego kontrahenta" value="${esc(j.ord)}" style="display:none">`;
 };
 
 function bindOrd(o,cb){
@@ -42,7 +42,7 @@ const short=j=>{
 const stockSum=o=>o.stock&&Object.keys(o.stock).length?'<br><small>📦 '+Object.entries(o.stock).map(([k,n])=>esc(k)+': '+(n<=0?'<b style="color:var(--r)">'+n+'</b>':n)).join(' · ')+'</small>':'';
 
 function priceForm(n){
- const od=S.ords.find(x=>x.n===n),row=p=>`<div class=row2><input placeholder="Usługa" value="${esc(p.n)}"><input type=number step=.01 placeholder="zł" value="${p.p??''}"><input type=number step=.25 placeholder="h" value="${p.h??''}"></div>`;
+ const od=S.ords.find(x=>x.n===n),row=p=>`<div class=row2><input type=search placeholder="Usługa" value="${esc(p.n)}"><input type=number step=.01 placeholder="zł" value="${p.p??''}"><input type=number step=.25 placeholder="h" value="${p.h??''}"></div>`;
  const o=modal(`<h3>Cennik: ${esc(n)}</h3><label>Domyślny upust / rabat (%)</label><input id=disc type=number min=0 max=99 value="${od.disc||0}"><small>Usługa · cena netto bez upustu (zł) · czas (h)</small><div id=rows>${(od.prices||[]).map(row).join('')}${row({})}</div><div class=row><button id=more>＋ Nowa pozycja</button></div><div class=row><button class=d id=delm>🗑 Usuń</button><button id=x>Anuluj</button><button class=p id=ok>Zapisz cennik</button></div>`);
  bindUsuwanie(o);
  o.querySelector('#more').onclick=()=>o.querySelector('#rows').insertAdjacentHTML('beforeend',row({}));
@@ -54,7 +54,7 @@ function priceForm(n){
 }
 
 function stockForm(n){
- const od=S.ords.find(x=>x.n===n),row=(k,c)=>`<div class=row2 style="grid-template-columns:2fr 1fr"><input placeholder="Typ urządzenia" value="${esc(k)}"><input type=number placeholder="szt." value="${c??''}"></div>`;
+ const od=S.ords.find(x=>x.n===n),row=(k,c)=>`<div class=row2 style="grid-template-columns:2fr 1fr"><input type=search placeholder="Typ urządzenia" value="${esc(k)}"><input type=number placeholder="szt." value="${c??''}"></div>`;
  const o=modal(`<h3>Magazyn: ${esc(n)}</h3><small>Typ urządzenia · ile sztuk masz na stanie. Po „Wykonane" liczba sama się zmniejsza.</small><div id=rows>${Object.entries(od.stock||{}).map(([k,c])=>row(k,c)).join('')}${row('','')}</div><div class=row><button id=more>＋ Nowy typ</button></div><div class=row><button class=d id=delm>🗑 Usuń</button><button id=x>Anuluj</button><button class=p id=ok>Zapisz magazyn</button></div>`);
  bindUsuwanie(o);
  o.querySelector('#more').onclick=()=>o.querySelector('#rows').insertAdjacentHTML('beforeend',row('',''));
@@ -71,7 +71,7 @@ function ordEditForm(oldName){
  const od=S.ords.find(x=>x.n===oldName);if(!od)return;
  const o=modal(`<h3>✏ Edytuj kontrahenta</h3>
 <label>Nazwa kontrahenta / firmy</label>
-<input id=new_ord_name value="${esc(od.n)}">
+<input id=new_ord_name type=search value="${esc(od.n)}">
 <label>Domyślny upust / rabat (%)</label>
 <input id=new_ord_disc type=number min=0 max=99 value="${od.disc||0}">
 <small style="color:var(--m);display:block;margin-top:4px">Zmiana nazwy bezpiecznie zaktualizuje wszystkie dotychczasowe zlecenia w Twojej historii oraz zachowa powiązany cennik i magazyn.</small>

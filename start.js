@@ -29,11 +29,11 @@ function jobForm(j){j=j||{};
  const o=modal(`<h3>${j.id?'Edytuj zlecenie':'Dodaj zlecenie'}</h3>
 ${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
-<input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
+<input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
 <div id=geostat></div>
-<label>Co do zrobienia</label><input id=what value="${esc(j.what)}">
+<label>Co do zrobienia</label><textarea id=what class=rosnie rows=1>${esc(j.what)}</textarea>
 <label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number step=.01 placeholder="np. 450" value="${j.price||''}">
-<label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
+<label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h type=search value="${fhi(j.h||1)}">
 <label>Termin (puste = do umówienia)</label><input id=date type=date value="${j.date||''}">
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=sob type=checkbox ${j.sob?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Tylko soboty</b> <small>(podpowiadaj same soboty)</small></label>
 <label>Godzina rozpoczęcia (puste = podpowiem)</label><input id=start type=time value="${j.start||''}">
@@ -45,15 +45,15 @@ ${j.id?`<div id=end_wrap style="${j.status==='Wykonane'?'':'display:none'}"><lab
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:4px 0 6px"><input id=trav_paid type=checkbox ${isTravPaid?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Klient płaci za dojazd</b></label>
 <label>Dojazd płatny – kwota zł (opcjonalnie)</label><input id=trav type=number step=.01 value="${j.trav||''}">
 <label for=usl>Usługa z cennika (opcjonalnie)</label><select id=usl></select><div id=usl_info></div>
-<label for=dsel>Urządzenie z magazynu (opcjonalnie)</label><select id=dsel></select><input id=dev placeholder="Wpisz nazwę urządzenia" value="${esc(j.dev)}" style="display:none">
+<label for=dsel>Urządzenie z magazynu (opcjonalnie)</label><select id=dsel></select><input id=dev type=search placeholder="Wpisz nazwę urządzenia" value="${esc(j.dev)}" style="display:none">
 <label>Liczba urządzeń do zdjęcia z magazynu (szt.)</label><input id=qty type=number value="${j.qty||1}">
 <label>Notatka</label><textarea id=note rows=2>${esc(j.note)}</textarea>
 <label>Klient dostępny od (opcjonalnie)</label><input id=wf type=time value="${j.wf||''}">
 <label>Klient dostępny do</label><input id=wt type=time value="${j.wt||''}">
-<label>Osoba kontaktowa 1 (np. zlecający / szef)</label><input id=person value="${esc(j.person)}">
-<label>Telefon 1</label><input id=phone type=tel value="${esc(j.phone)}">
-<label>Osoba kontaktowa 2 (np. kierowca / montaż na miejscu)</label><input id=person2 value="${esc(j.person2)}">
-<label>Telefon 2</label><input id=phone2 type=tel value="${esc(j.phone2)}">
+<label>Osoba kontaktowa 1 (np. zlecający / szef)</label><input id=person type=search value="${esc(j.person)}">
+<label>Telefon 1</label><input id=phone type=search inputmode=tel value="${esc(j.phone)}">
+<label>Osoba kontaktowa 2 (np. kierowca / montaż na miejscu)</label><input id=person2 type=search value="${esc(j.person2)}">
+<label>Telefon 2</label><input id=phone2 type=search inputmode=tel value="${esc(j.phone2)}">
 ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' selected':''}>${x}</option>`).join('')}</select>`:''}
 </details>
 <div class=row><button id=x>Anuluj</button>${j.id?'<button class=d id=del>Usuń</button>':'<button id=ok2>Zapisz i dodaj następne</button>'}<button class=p id=ok>Zapisz</button></div>`);
@@ -142,7 +142,7 @@ ${j.id?`<label>Status</label><select id=st>${ST.map(x=>`<option${x==j.status?' s
   if(!sprawdzListe()||moje!==szukNr)return;
   r.innerHTML=czekaObok(c,j.id)+(l.length?propHtml(l,c,'Wybierz'):'<p>Brak wolnych '+(sob()?'sobót':'terminów')+' w najbliższych 5 tygodniach.</p>');
   r.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!sprawdzListe())return;kluczListy='';o.querySelector('#date').value=b.dataset.s;o.querySelector('#start').value=b.closest('.pc').querySelector('input').value;r.innerHTML='';syncEnd();mark()})};
- if(j.id)o.querySelector('#del').onclick=async()=>{if(await askC('Usunąć to zlecenie na stałe?','Tak, usuń')){const oldD=j.date;stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==j.id);save();o.close();render();if(wGrafiku(j))await checkDayRecalc(oldD)}};
+ if(j.id)o.querySelector('#del').onclick=async()=>{if(await askC('Usunąć to zlecenie na stałe?\n\n'+opisZl(j),'Tak, usuń')){const oldD=j.date;stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==j.id);save();o.close();render();if(wGrafiku(j))await checkDayRecalc(oldD)}};
  
  let savingNow=false;
  const sv=async(again)=>{
@@ -211,15 +211,15 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
  const godzKl=[j.wf&&(j.wt?j.wf:'od '+j.wf),j.wt&&(j.wf?j.wt:'do '+j.wt)].filter(Boolean).join('–');
  const o=modal(`<h3>📞 Znajdź termin</h3>${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
-<input id=where autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
+<input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
 <div id=geostat></div>
-<label>Co do zrobienia</label><input id=what value="${esc(j.what||'')}">
+<label>Co do zrobienia</label><textarea id=what class=rosnie rows=1>${esc(j.what||'')}</textarea>
 <label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number step=.01 placeholder="np. 450" value="${j.price||''}">
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0 6px"><input id=trav_paid type=checkbox ${isTravPaid?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Klient płaci za dojazd</b> <small style="color:var(--m)">(odznacz, jeśli dojazd na Twój koszt)</small></label>
 <div id=trav_wrap style="${isTravPaid?'':'display:none'};margin-bottom:8px">
  <label>Dojazd płatny – kwota zł (opcjonalnie)</label><input id=trav type=number step=.01 placeholder="np. 80" value="${j.trav||''}">
 </div>
-<label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h value="${fhi(j.h||1)}">
+<label>Czas pracy (np. 1:30, 90 min, 1,5)</label><input id=h type=search value="${fhi(j.h||1)}">
 <label>Pora klienta (szybki wybór)</label>
 <div class=row style="margin:0 0 10px">
   ${godzKl?`<button type=button id=b_own class=p style="padding:9px 12px;font-size:14px;border:1px solid #475569">🔒 Godziny klienta ${esc(godzKl)}</button>`:''}

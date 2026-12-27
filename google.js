@@ -483,8 +483,8 @@ function polacz(B0, L0, R0, wyb = {}) {
   const W = { ...L };
 
   const bezUzytku = (a, b) => !a || !b ? a === b : rowne(bezPol(a, ['used', 'created']), bezPol(b, ['used', 'created']));
-  W.jobs = listy(B.jobs, L.jobs, R.jobs, kluczId, 'zl:', (l, r) => { const x = l || r; return { tytul: 'Zlecenie: ' + [x.ord, x.city, x.date ? lab(x.date) : 'do umówienia'].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; }, bezUzytku);
-  W.blocks = listy(B.blocks, L.blocks, R.blocks, kluczId, 'bl:', (l, r) => { const x = l || r; return { tytul: 'Blokada: ' + [x.note, x.from && lab(x.from)].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; });
+  W.jobs = listy(B.jobs, L.jobs, R.jobs, kluczId, 'zl:', (l, r) => { const x = l || r; return { tytul: 'Zlecenie: ' + [x.ord, x.city, x.date ? lab(x.date) : 'do umówienia', x.date && (!l || !r || (l.start === r.start && l.date === r.date)) && x.start].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; }, bezUzytku);
+  W.blocks = listy(B.blocks, L.blocks, R.blocks, kluczId, 'bl:', (l, r) => { const x = l || r; return { tytul: 'Blokada: ' + [x.note, x.from && lab(x.from), (!l || !r || (l.s === r.s && l.e === r.e)) && godzBl(x)].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; });
 
   // Kontrahenci, cenniki, magazyn
   const kto = o => o.n, mb = poKluczu(B.ords, kto), mo = poKluczu(L.ords, kto), mr = poKluczu(R.ords, kto), RAZEM = new Map();

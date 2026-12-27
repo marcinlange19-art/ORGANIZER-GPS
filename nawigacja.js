@@ -107,23 +107,33 @@ function render(){
  if(V==='set')poUstawieniach();
 }
 
-// „Wstecz”: w historii czeka jeden „strażnik”. Cofnięcie zamyka okno, potem wraca na Start.
-// Na Starcie pierwsze „Wstecz” zdejmuje strażnika i pokazuje napis, drugie w ciągu 3 sekund naprawdę wychodzi.
-function straznik(){clearTimeout(straznik.t);isExiting=false;if(!history.state||!history.state.straz)history.pushState({straz:true},'')}
-window.addEventListener('popstate',()=>{
- if(history.state&&history.state.straz)return;
+// „Wstecz” zamyka okno, potem wraca na Start. Zwraca false, gdy pora wychodzić: pokazuje napis, drugie „Wstecz” w ciągu 3 sekund wychodzi
+function cofnij(){
  const ovs=document.querySelectorAll('.ov');
- if(!ZAMK&&(ovs.length||V!=='home')){
-  straznik();
-  if(ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return}
-  V='home';render();return;
- }
+ if(!ZAMK&&ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return true}
+ if(!ZAMK&&V!=='home'){V='home';render();return true}
  isExiting=true; // drugie „Wstecz” wychodzi bez dodatkowych pytań
  const t='Naciśnij jeszcze raz, aby wyjść';
  if(ZAMK){const e=$('#kl_info');if(e)e.textContent=t}else toast(t);
- clearTimeout(straznik.t);straznik.t=setTimeout(straznik,3000);
-});
-if(!history.state||!history.state.straz)history.replaceState({root:true},''); // po odświeżeniu strażnik już jest, drugi dokładałby zbędne „Wstecz”
+ return false;
+}
+// Telefon: Chrome sam zgłasza „Wstecz” (CloseWatcher). Działa też bez dotknięcia ekranu, np. zaraz po odcisku.
+// Reszta: w historii czeka jeden „strażnik”. Na telefonie Chrome go pomija, jeśli po jego dołożeniu nikt nie dotknął ekranu.
+const CZUWA='CloseWatcher' in window&&/Android/i.test(navigator.userAgent||'');
+let CZUJKA=null;
+function straznik(){
+ clearTimeout(straznik.t);isExiting=false;
+ if(!CZUWA){if(!history.state||!history.state.straz)history.pushState({straz:true},'');return}
+ if(CZUJKA)return;
+ CZUJKA=new window.CloseWatcher();
+ CZUJKA.onclose=()=>{CZUJKA=null;poCofnieciu(cofnij())};
+}
+// Po napisie przez 3 sekundy nikt nie pilnuje, więc drugie „Wstecz” naprawdę wychodzi
+function poCofnieciu(zostaje){if(zostaje)return straznik();clearTimeout(straznik.t);straznik.t=setTimeout(straznik,3000)}
+if(!CZUWA){
+ window.addEventListener('popstate',()=>{if(!history.state||!history.state.straz)poCofnieciu(cofnij())});
+ if(!history.state||!history.state.straz)history.replaceState({root:true},''); // po odświeżeniu strażnik już jest, drugi dokładałby zbędne „Wstecz”
+}
 straznik();
 document.addEventListener('pointerdown',straznik,true);
 window.addEventListener('beforeunload',e=>{if(!isExiting&&S.cloudDirty&&S.cfg.url&&S.cfg.token){e.preventDefault();e.returnValue=''}});
@@ -140,8 +150,13 @@ document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.datase
 // Przeglądarka ma nie proponować zapisywania ani wpisywania danych w żadnym polu programu
 document.addEventListener('focusin',e=>{const p=e.target;if(p.matches&&p.matches('input,textarea')&&!p.hasAttribute('list')&&!p.hasAttribute('autocomplete'))p.setAttribute('autocomplete','off')});
 
+// Pola typu „search” są po to, żeby Chrome nie pokazywał nad klawiaturą klucza do haseł. Esc nie ma ich czyścić, Enter działa jak w zwykłym polu
+document.addEventListener('focusin',e=>{const p=e.target;if(p.type==='search'&&p.id!=='jq'&&!p.hasAttribute('enterkeyhint'))p.setAttribute('enterkeyhint','next')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.type==='search')e.preventDefault()});
+
 document.addEventListener('keydown',e=>{
  if(ZAMK)return;
+ if(CZUWA&&e.key==='Escape')return; // na telefonie robi to „Wstecz”
  if(e.target.matches&&e.target.matches('input,textarea,select'))return;
  const ovs=document.querySelectorAll('.ov');
  if(e.key==='Escape'&&ovs.length){

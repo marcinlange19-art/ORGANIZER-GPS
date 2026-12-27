@@ -53,9 +53,9 @@ ${p?`<button data-a=done${i}>✔ Wykonane</button><button class=mb data-a=more>�
 
 function ekranZlecenia(t,w,old){
  const ords=[...new Set(S.jobs.map(j=>j.ord))].sort();
- return`<input id=jq placeholder="🔍 Szukaj (zleceniodawca, miasto, ulica, co, telefon, kontakt…)" value="${esc(JQ)}">
+ return`<input id=jq type=search placeholder="🔍 Szukaj (zleceniodawca, miasto, ulica, co, telefon, kontakt…)" value="${esc(JQ)}">
 <details data-k=filtr ${SO.filtr?'open':''}><summary>⚙ Filtry${filtrOn()?' (włączone)':''}</summary>
-<label>Kontrahent</label><select data-f=ord><option value="">wszyscy</option>${ords.map(n=>`<option${n===FILTR.ord?' selected':''}>${esc(n)}</option>`).join('')}</select>
+<label>Kontrahent (tylko ze zleceniami)</label><select data-f=ord><option value="">wszyscy</option>${ords.map(n=>`<option${n===FILTR.ord?' selected':''}>${esc(n)}</option>`).join('')}</select>
 <label>Termin od</label><input type=date data-f=od value="${FILTR.od}"><label>Termin do</label><input type=date data-f=doo value="${FILTR.doo}">
 <label>Kwota od (zł)</label><input type=number data-f=min value="${FILTR.min}"><label>Kwota do (zł)</label><input type=number data-f=max value="${FILTR.max}">
 <button data-a=fclr>Wyczyść filtry</button></details>
@@ -135,7 +135,7 @@ AKCJE.drop=AKCJE.canc=async({b,a,i,j})=>{const set={drop:'Do umówienia',canc:'A
  };
 
 AKCJE.jdel=async({b,a,i,j})=>{
-  if(await askC('Usunąć to zlecenie na stałe?','Tak, usuń')){
+  if(await askC('Usunąć to zlecenie na stałe?\n\n'+opisZl(j),'Tak, usuń')){
    const oldD=j.date,wasInCal=!!oldD&&(j.status==='Zaplanowane'||j.status==='Wykonane');
    stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==i);save();render();
    if(wasInCal)await checkDayRecalc(oldD);

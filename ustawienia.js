@@ -22,7 +22,7 @@ function wolneMiasta(){
 }
 // Pełny tekst adresu do pola: miejscowość i ulica
 const adresTekst=(m,ul)=>[m,ul].filter(Boolean).join(', ');
-const wierszKier=k=>`<div data-kier style="display:flex;gap:6px;align-items:flex-start;margin-bottom:8px"><select data-kd style="margin:0;flex:0 0 42%">${[1,2,3,4,5,6].map(d=>`<option value=${d}${d===k.d?' selected':''}>${DNI[d]}</option>`).join('')}</select><div style="flex:1;min-width:0"><input data-km placeholder="np. Toruń" autocomplete=off value="${esc(k.m)}" style="margin:0"></div><button class=d data-kx aria-label="Usuń kierunek" style="padding:11px 13px">✖</button></div>`;
+const wierszKier=k=>`<div data-kier style="display:flex;gap:6px;align-items:flex-start;margin-bottom:8px"><select data-kd style="margin:0;flex:0 0 42%">${[1,2,3,4,5,6].map(d=>`<option value=${d}${d===k.d?' selected':''}>${DNI[d]}</option>`).join('')}</select><div style="flex:1;min-width:0"><input data-km type=search placeholder="np. Toruń" autocomplete=off value="${esc(k.m)}" style="margin:0"></div><button class=d data-kx aria-label="Usuń kierunek" style="padding:11px 13px">✖</button></div>`;
 
 function sekcjaBlokady(){
  const x=kl();
@@ -39,18 +39,18 @@ function ekranUstawienia(t,w,old){let h='';
  h=`<small>ORGANIZER GPS · wersja ${APP_VERSION}</small>
 <div class=card><b>🏠 Adres firmy (start i powrót)</b>
 <label for=baza_adr>Miejscowość albo pełny adres z ulicą i numerem</label>
-<input id=baza_adr autocomplete=off placeholder="np. Bydgoszcz, Grunwaldzka 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
+<input id=baza_adr type=search autocomplete=off placeholder="np. Bydgoszcz, Grunwaldzka 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
 ${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, więc czasy liczą się od środka miejscowości. Wpisz ulicę, wybierz adres z listy i zapisz.</small>'}
 <div class=row><button class=p data-a=baza_sv>Zapisz adres firmy</button></div></div>
 <details data-k=plan ${SO.plan?'open':''}><summary>🎯 Plan zarobku (dzień ${zlote(S.plan.d)} zł, miesiąc ${zlote(S.plan.m)} zł)</summary><div style="margin-top:8px"><small>Od planu zależą kółka na Starcie i kolory kwot przy dniach. Plan tygodnia liczy się sam z miesięcznego. Zleceń i kwot to nie zmienia.</small>
-<label for=plan_d style="display:block;margin-top:10px">Plan na dzień (zł)</label><input id=plan_d type=text inputmode=numeric autocomplete=off value="${zlote(S.plan.d)}">
-<label for=plan_m>Plan na miesiąc (zł)</label><input id=plan_m type=text inputmode=numeric autocomplete=off value="${zlote(S.plan.m)}">
+<label for=plan_d style="display:block;margin-top:10px">Plan na dzień (zł)</label><input id=plan_d type=search inputmode=numeric autocomplete=off value="${zlote(S.plan.d)}">
+<label for=plan_m>Plan na miesiąc (zł)</label><input id=plan_m type=search inputmode=numeric autocomplete=off value="${zlote(S.plan.m)}">
 <div class=row><button class=p data-a=plan_sv>Zapisz plan</button></div></div></details>
 ${sekcjaBlokady()}
 <details data-k=kier ${SO.kier?'open':''}><summary>🧭 Stałe kierunki (${kierunki().length})</summary><div style="margin-top:8px"><small>Luźna sugestia: w wybrany dzień program chętniej podpowiada zlecenia w tę stronę. Niczego nie blokuje. Pusta lista wyłącza tę zasadę.</small>
 <div id=kier_l style="margin-top:10px">${kierunki().map(wierszKier).join('')}</div>
 <div class=row><button data-a=kier_plus>＋ Dodaj kierunek</button><button class=p data-a=kier_sv>Zapisz kierunki</button></div></div></details>
-<h3>Zleceniodawcy (Kontrahenci)</h3><div class=row style="margin:0 0 8px"><input id=newo placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
+<h3>Zleceniodawcy (Kontrahenci)</h3><div class=row style="margin:0 0 8px"><input id=newo type=search placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
 <details data-k=ords ${SO.ords?'open':''}><summary>Lista zleceniodawców (${S.ords.length})</summary>${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}</details>
 <details data-k=blocks ${SO.blocks?'open':''}><summary>⛔ Blokady czasu (${blocks.length})</summary>
 <div style="margin-top:8px">
@@ -76,7 +76,7 @@ ${sekcjaBlokady()}
   <option value="manual" ${(S.etat&&S.etat.mode)==='manual'?'selected':''}>✍️ Grafik z ręki / nieregularny (sam klikasz zmiany w kalendarzu)</option>
  </select>
  <label>Miejscowość / adres zakładu pracy (brama fabryki)</label>
- <input id=et_place autocomplete=off placeholder="miejscowość albo pełny adres" value="${esc(adresTekst(wp(),S.etat.workAdr))}">
+ <input id=et_place type=search autocomplete=off placeholder="miejscowość albo pełny adres" value="${esc(adresTekst(wp(),S.etat.workAdr))}">
  <div id=et_geostat></div>
  <label>Godzina wyjazdu spod fabryki po I zmianie (Pn–Pt)</label>
  <input id=et_mdep type=time value="${esc((S.etat&&S.etat.mornDepart)||'14:00')}">
@@ -187,6 +187,7 @@ ${sekcjaBlokady()}
 <b>📋 Zlecenia – filtry, wyszukiwanie i zmiany hurtem:</b><br>
 • Wyszukiwarka na bieżąco filtruje listę po kontrahencie, mieście, ulicy, telefonie czy uwagach.<br>
 • Ukrycie zleceń przez wyszukiwarkę automatycznie usuwa je z zaznaczonych – nigdy przypadkowo nie usuniesz ani nie zmienisz niewidocznych zleceń.<br>
+• W filtrze „Kontrahent” są tylko ci, którzy mają zlecenia. Wszystkich masz w Ustawieniach, „Lista zleceniodawców”.<br>
 • Gdy nic nie pasuje, zobaczysz napis „Nic nie pasuje do wyszukiwania”. Przycisk „Pokaż wszystkie” czyści wyszukiwanie i filtry.<br>
 • <b>Wykonane zlecenie:</b> musi mieć datę, inaczej program go nie zapisze. W „Edytuj” ma pole „Godzina zakończenia”. Po zmianie startu lub czasu pracy przesuwa się ono samo i możesz je poprawić.<br>
 • „Zmień”: masowa edycja terminu, kwoty, statusu czy urządzeń z czytelnym podglądem. „Ceny z cennika” działają dla zleceń, które mają wybraną usługę z cennika.<br>
