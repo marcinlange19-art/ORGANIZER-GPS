@@ -749,7 +749,7 @@ function synchro(op = {}) {
   });
 }
 function zaplanuj(ms) { clearTimeout(SY.t); SY.t = setTimeout(() => synchro(), ms); }
-poZmianie = () => { if (polaczony()) zaplanuj(4000); };
+poZmianie = () => { if (polaczony()) { zaplanuj(4000); pokazStan(); } };
 
 const pasekTekst = () => {
   if (!polaczony() || !S.cloudDirty || !SY.stan) return '';
@@ -758,13 +758,36 @@ const pasekTekst = () => {
     : '☁️ Masz niewysłane zmiany: ' + SY.opis + '. Program spróbuje sam';
 };
 const pasek = () => { const t = pasekTekst(); return t ? `<button data-a=csave style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">${esc(t)}</button>` : ''; };
+// Mały znak na górze: czy wszystko jest wysłane. Gdy jest kłopot, w tym miejscu stoi żółty pasek
+function znak() {
+  if (!polaczony()) return '';
+  const g = S.cloudSyncedAt ? ' o ' + new Date(S.cloudSyncedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
+  const t = S.cloudDirty ? '⏳ wysyłam zmiany…' : SY.stan === 'blad' ? '✔ wysłane · nie mogę sprawdzić Dysku (' + SY.opis + ')' : S.cloudSyncedAt ? '✔ wysłane' + g : '⏳ sprawdzam Dysk…';
+  return `<small style="display:block;text-align:right;margin:0 0 6px">${esc(t)}</small>`;
+}
+let BEZ_ZASIEGU = false; // czy w urządzeniu jest komplet plików do otwarcia bez zasięgu
+async function pilnujPlikow() {
+  if (!navigator.serviceWorker || !window.caches) return;
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // prosimy, żeby telefon sam nie czyścił danych programu
+    await navigator.serviceWorker.register('bez-zasiegu.js', { updateViaCache: 'none' });
+    for (let i = 0; i < 20 && !BEZ_ZASIEGU; i++) {
+      for (const k of await caches.keys()) {
+        const s = k.startsWith('organizer-gps-') && await (await caches.open(k)).match(new URL('index.html', location.href).href);
+        if (s && (await s.text()).includes(APP_VERSION + '<')) BEZ_ZASIEGU = true;
+      }
+      if (!BEZ_ZASIEGU) await czekaj(1500);
+    }
+    pokazStan();
+  } catch (_) {}
+}
 function stanHtml() {
   const kiedy = S.cloudSyncedAt ? 'Ostatnia synchronizacja: ' + new Date(S.cloudSyncedAt).toLocaleString('pl-PL') : 'Jeszcze nie synchronizowano z Dyskiem Google';
-  return `<small style="color:${S.cloudDirty || SY.stan ? 'var(--y)' : 'var(--m)'};display:block;margin-bottom:12px">${!polaczony() ? 'Najpierw wpisz adres skryptu i token w „Połączenie z Google”.<br>' : SY.stan ? '⚠️ ' + esc(pasekTekst() || SY.opis) + '<br>' : S.cloudDirty ? '⏳ Są zmiany do wysłania, program wyśle je sam za chwilę.<br>' : '✔ Wszystko wysłane.<br>'}${kiedy}${SY.skrypt === 1 ? '<br>Kopie dzienne na Dysku: potrzebny nowy skrypt Google.' : SY.skrypt > 1 ? '<br>Kopie dzienne na Dysku: ✔ działają (14 ostatnich dni ze zmianami).' : ''}</small>`;
+  return `<small style="color:${S.cloudDirty || SY.stan ? 'var(--y)' : 'var(--m)'};display:block;margin-bottom:12px">${!polaczony() ? 'Najpierw wpisz adres skryptu i token w „Połączenie z Google”.<br>' : SY.stan ? '⚠️ ' + esc(pasekTekst() || SY.opis) + '<br>' : S.cloudDirty ? '⏳ Są zmiany do wysłania, program wyśle je sam za chwilę.<br>' : '✔ Wszystko wysłane.<br>'}${kiedy}${SY.skrypt === 1 ? '<br>Kopie dzienne na Dysku: potrzebny nowy skrypt Google.' : SY.skrypt > 1 ? '<br>Kopie dzienne na Dysku: ✔ działają (14 ostatnich dni ze zmianami).' : ''}<br>Otwieranie bez zasięgu: ${BEZ_ZASIEGU ? '✔ gotowe' : '⏳ jeszcze niegotowe, otwórz program z zasięgiem i odczekaj chwilę'}</small>`;
 }
 function pokazStan() {
   const a = $('#chmura'), b = $('#chm_stan');
-  if (a) a.innerHTML = pasek();
+  if (a) a.innerHTML = pasek() || znak();
   if (b) b.innerHTML = stanHtml();
 }
 

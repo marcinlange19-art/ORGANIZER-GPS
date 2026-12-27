@@ -199,7 +199,10 @@ ${sekcjaBlokady()}
 
 <b>☁️ Kopia i synchronizacja:</b><br>
 • <b>Synchronizacja sama:</b> Po otwarciu program sprawdza Dysk Google (folder „Petla”) i pobiera nowsze dane. Każdą zmianę wysyła sam po kilku sekundach. Gdy program jest otwarty, sprawdza Dysk co 5 minut i po powrocie do niego.<br>
-• <b>Bez zasięgu:</b> Pracujesz normalnie. Zmiany zostają w urządzeniu, także po jego wyłączeniu, i wyślą się same, gdy wróci zasięg i program będzie otwarty. Pasek na górze pojawia się tylko wtedy, gdy wysłanie się nie udało albo trzeba coś wybrać.<br>
+• <b>Bez zasięgu:</b> Pracujesz normalnie. Zmiany zostają w urządzeniu, także po jego wyłączeniu, i wyślą się same, gdy wróci zasięg i program będzie otwarty. Zamknięty program nic nie wysyła, więc po pracy bez zasięgu otwórz go na chwilę z zasięgiem.<br>
+• <b>Znak na górze:</b> „✔ wysłane” z godziną: wszystko jest na Dysku. „⏳ wysyłam zmiany”: zaraz pójdą. Żółty pasek: wysłanie się nie udało albo trzeba coś wybrać.<br>
+• <b>Otwieranie bez zasięgu:</b> Program otwiera się także bez internetu, ze wszystkimi zleceniami i telefonami klientów. Każde urządzenie musi go najpierw raz otworzyć z zasięgiem. W „Dane i synchronizacja” widać wtedy „Otwieranie bez zasięgu: ✔ gotowe”. Bez zasięgu nie działają mapy, podpowiedzi adresów i nowe czasy przejazdów.<br>
+• <b>Nowa wersja programu:</b> Wchodzi sama przy otwarciu z zasięgiem. Przy słabym zasięgu zobaczysz ją przy następnym otwarciu.<br>
 • <b>Zmiany na telefonie i laptopie:</b> Program łączy je sam. Gdy to samo (np. jedno zlecenie) zmienisz w obu miejscach inaczej, pokaże obie wersje i zapyta, która ma zostać. „Później” odkłada wybór, nic nie ginie. Przed łączeniem program zapisuje kopię, znajdziesz ją w „Dane i synchronizacja”.<br>
 • <b>Otwarte okno:</b> Gdy wpisujesz zlecenie albo coś w Ustawieniach, program czeka z wczytaniem nowszych danych, aż skończysz.<br>
 • <b>„Wyślij na Dysk” i „Pobierz z Dysku”:</b> Pierwszy przycisk synchronizuje od razu. Drugi zastępuje dane na tym urządzeniu tymi z Dysku, ostrzega o niewysłanych zmianach i zapisuje kopię do pliku.<br>

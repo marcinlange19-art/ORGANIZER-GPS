@@ -100,7 +100,7 @@ function render(){
  if(V==='cal')h=ekranKalendarz(t,w,old);
  if(V==='jobs')h=ekranZlecenia(t,w,old);
  if(V==='set')h=ekranUstawienia(t,w,old);
- if(V!=='set')h='<div id=chmura>'+pasek()+'</div>'+h;
+ h='<div id=chmura>'+(pasek()||znak())+'</div>'+h;
  PISZE=false;
  $('#app').innerHTML=h;
  document.body.classList.toggle('h',V==='home'||V==='cal');
@@ -162,3 +162,4 @@ sprzatnijPary();
 zablokuj(); // przed pierwszym rysowaniem, żeby nic nie mignęło
 render();
 startSynchro();
+pilnujPlikow();
