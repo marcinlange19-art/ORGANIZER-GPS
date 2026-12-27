@@ -220,7 +220,7 @@ function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
   }
 
   if(sl.long){sc+=14;why.push('dłuższy dzień – powrót ok. '+hm(sl.backHome))}
-  out.push({s,sc,start:hm(sl.start),long:sl.long,backHome:sl.backHome?hm(sl.backHome):'',sameCity,isLoop,isSolo:dc.length===0,js:js.length,est:L.est,sh,why:why.join(' · '),dayInfo:js.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')).map(j=>(j.start||'')+' '+j.city).join(' → ')})}
+  out.push({s,sc,start:hm(sl.start),long:sl.long,backHome:sl.backHome?hm(sl.backHome):'',sameCity,isLoop,isSolo:dc.length===0,js:js.length,kw:dayRev(s,ex),est:L.est,sh,why:why.join(' · '),dayInfo:js.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')).map(j=>(j.start||'')+' '+j.city).join(' → ')})}
  
  if(sob)return out; // wszystkie wolne soboty po kolei
  // Sortowanie wolnych dni według punktacji opłacalności (aby poniedziałek w mieście bazy wygrywał)
