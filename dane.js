@@ -1,10 +1,16 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.63',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.64',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
 let nrZmiany=0; // rośnie przy każdej zmianie, po tym widać zmiany zrobione w trakcie wysyłania
-const save=(dirty=true)=>{if(dirty){S.cloudDirty=true;nrZmiany++}localStorage.setItem(K,JSON.stringify(S))};
+let poZmianie=()=>{}; // google.js wstawia tu wysyłanie na Dysk
+const save=(dirty=true)=>{
+ if(dirty){S.cloudDirty=true;nrZmiany++}
+ const t=JSON.stringify(S);
+ try{localStorage.setItem(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(k=>localStorage.removeItem(k));localStorage.setItem(K,t)} // brak miejsca: najważniejsze są dane
+ if(dirty)poZmianie();
+};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fh=h=>{const m=Math.round(h*60),a=m/60|0,b=m%60;return a?a+' h'+(b?' '+b+' min':''):b+' min'},fhi=h=>{const m=Math.round(h*60);return(m/60|0)+':'+String(m%60).padStart(2,'0')};
@@ -117,7 +123,7 @@ function modal(html){
 
 const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
 
-const dl=p=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=p+'-'+iso(new Date())+'.json';a.click()};
+const dl=(p,dane=S)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(dane,null,1)],{type:'application/json'}));a.download=p+'-'+iso(new Date())+'.json';a.click()};
 
 AKCJE.exp=async({b,a,i,j})=>{dl('petla-kopia');};
 
@@ -138,10 +144,11 @@ document.addEventListener('change',e=>{
    try{
     const d=JSON.parse(r.result);
     if(!Array.isArray(d.jobs)||!Array.isArray(d.blocks))throw 0;
-    if(await askC('Wczytanie ZASTĄPI obecne zlecenia i kalendarz.\nUstawienia Google i etatu zostaną zachowane.\nNajpierw pobiorę kopię obecnych danych.','Tak, wczytaj')){
+    if(await askC('Wczytanie ZASTĄPI obecne zlecenia i kalendarz.\nUstawienia Google i etatu zostaną zachowane.\nNajpierw pobiorę kopię obecnych danych.'+(S.cfg.url&&S.cfg.token?'\nPotem program wyśle wczytane dane na Dysk i trafią też na drugie urządzenie.':''),'Tak, wczytaj')){
      dl('petla-kopia-przed-importem');
      const curCfg=S.cfg,curEtat=S.etat,curBaza={base:S.base,baseAdr:S.baseAdr,basePt:S.basePt};
-     S=d;
+     const chmura={cloudVer:S.cloudVer,cloudSyncedAt:S.cloudSyncedAt,wyslId:S.wyslId,wyslTrwa:S.wyslTrwa};
+     S=d;Object.assign(S,chmura); // na Dysku dalej jest to samo co przed wczytaniem pliku
      S.ords=S.ords||[];
      S.cities=S.cities||{};
      S.pairs=S.pairs||{};

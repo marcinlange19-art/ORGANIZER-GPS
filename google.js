@@ -1,5 +1,11 @@
 // Dysk Google, mapy i czasy przejazdów
+const W_SIECI = new Set(); // trwające pytania o czasy i adresy
 async function gcall(bodyData, config = S.cfg) {
+  const znak = { t: ['matrix', 'geocode'].includes(bodyData.action) ? Date.now() : 0 };
+  W_SIECI.add(znak);
+  try { return await gcall1(bodyData, config); } finally { W_SIECI.delete(znak); }
+}
+async function gcall1(bodyData, config) {
   if (!config.url || !config.token) {
     throw new Error('uzupełnij adres i token w Ustawieniach');
   }
@@ -337,6 +343,7 @@ AKCJE.gunlock = async ({ b, a, i, j }) => {
 AKCJE.gsave = async ({ b, a, i, j }) => {
   if (!await askC('Zapisać nowe dane połączenia z Google?', 'Tak, zapisz')) return;
   S.cfg = { url: $('#gurl').value.trim(), token: $('#gtok').value.trim() };
+  SY.skrypt = 0;
   save();
   render();
   toast('Zapisano ustawienia Google');
@@ -363,104 +370,469 @@ AKCJE.gtest = async ({ b, a, i, j }) => {
     const it = d.items && d.items[0];
     return it && it.status === 'OK' ? '✔ działa (' + S.base + ' – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
   });
-  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
+  const kopie = await proba(async () => {
+    const d = await gcall({ action: 'stan' }, cfg);
+    if (!nowe && d.skrypt) SY.skrypt = d.skrypt;
+    return d.skrypt ? '✔ działają' : '✖ potrzebny nowy skrypt Google';
+  });
+  pokazStan();
+  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + '\nKopie dzienne: ' + (kopie === '✖ nieznana akcja' ? '✖ potrzebny nowy skrypt Google' : kopie) + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
 };
 
-AKCJE.csave = async ({ b, a, i, j }) => {
-  if (!S.cfg.url || !S.cfg.token) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
+/* ===== SYNCHRONIZACJA Z DYSKIEM =====
+   Program sam sprawdza Dysk i sam wysyła zmiany. Gdy zmiany są w obu miejscach, łączy je na podstawie
+   stanu z ostatniej synchronizacji (WSP). Pyta tylko o to samo zmienione w obu miejscach inaczej. */
+const K_WSP = 'petla3-wspolne', K_KOPIA = 'petla3-przed-laczeniem';
+const SY = { trwa: null, stan: '', opis: '', skrypt: 0, sprawdzono: 0, proby: 0, nacisk: false, pytano: false, wpis: 0, t: 0, t2: 0 };
+let PISZE = false; // w Ustawieniach są wpisane, jeszcze niezapisane pola
+const META = ['cloudVer', 'cloudSyncedAt', 'cloudDirty', 'wyslId', 'wyslTrwa'], PAMIEC = ['pairs', 'adr', 'geo'];
+const polaczony = () => !!(S.cfg && S.cfg.url && S.cfg.token);
+const klon = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+
+// Porównywanie bez zważania na kolejność pól i na puste pola
+const kanon = x => Array.isArray(x) ? x.map(kanon) : x && typeof x === 'object'
+  ? Object.keys(x).sort().reduce((a, k) => { const w = x[k]; if (w !== undefined && w !== null && w !== '') a[k] = kanon(w); return a; }, {}) : x;
+const rowne = (a, b) => JSON.stringify(kanon(a)) === JSON.stringify(kanon(b));
+const bezPol = (o, pola) => { const w = { ...o }; pola.forEach(p => delete w[p]); return w; };
+const tresc = d => { const w = bezPol(d, [...META, ...PAMIEC]); w.cities = Object.keys(d.cities || {}).sort(); return w; };
+const taSama = (a, b) => rowne(tresc(a), tresc(b));
+
+let WSP = null; // { ver, data }: co było na Dysku po ostatniej synchronizacji
+function zapiszWspolne(ver, data) {
+  WSP = { ver: String(ver), data: bezPol(klon(data), ['pairs', 'adr', 'geo']) };
+  try { localStorage.setItem(K_WSP, JSON.stringify(WSP)); } catch (_) { localStorage.removeItem(K_WSP); }
+}
+function wczytajWspolne() {
+  try { WSP = JSON.parse(localStorage.getItem(K_WSP) || 'null'); } catch (_) { WSP = null; }
+  // pierwsze uruchomienie po zmianie wersji: bez niewysłanych zmian stan jest taki jak na Dysku
+  if ((!WSP || WSP.ver !== S.cloudVer) && S.cloudVer && !S.cloudDirty) zapiszWspolne(S.cloudVer, S);
+}
+wczytajWspolne();
+
+function kopiaPrzed() {
+  try { localStorage.setItem(K_KOPIA, JSON.stringify({ kiedy: new Date().toISOString(), data: bezPol(S, ['pairs']) })); } catch (_) {}
+}
+
+const listaZ = x => Array.isArray(x) ? x : Object.entries(x || {}).map(([k, w]) => ({ id: k, ...w }));
+// Mapa po kluczu. Dwa wpisy o tym samym kluczu zostają oba
+function poKluczu(l, klucz) {
+  const m = new Map();
+  l.forEach(x => { let k = String(klucz(x)); while (m.has(k)) k += '#'; m.set(k, x); });
+  return m;
+}
+const kluczId = x => x.id != null ? x.id : 'bez:' + JSON.stringify(kanon(x));
+
+// Nazwy kontrahentów zmienione po ostatniej synchronizacji: stara -> nowa
+function zmianyNazw(B, X) {
+  const m = {};
+  (B.ords || []).forEach(o => {
+    if (X.ords.some(x => x.n === o.n)) return;
+    const nowy = X.ords.find(x => (x.dawne || []).includes(o.n) && !(B.ords || []).some(y => y.n === x.n));
+    if (nowy) m[o.n] = nowy.n;
+  });
+  return m;
+}
+function przemianuj(X, m) {
+  if (!Object.keys(m).length) return;
+  X.ords.forEach(o => { if (m[o.n]) o.n = m[o.n]; });
+  X.jobs.forEach(j => { if (m[j.ord]) j.ord = m[j.ord]; });
+}
+
+// Magazyn: „razem” = na stanie + zdjęte przez wykonane zlecenia. Dzięki temu ta sama sztuka nie znika dwa razy
+const zdjete = (jobs, ord, dev) => jobs.reduce((a, j) => a + (j.used && j.ord === ord && j.dev === dev ? +j.qty || 1 : 0), 0);
+function ordDoPorownania(o, jobs) {
+  if (!o) return undefined;
+  const razem = {};
+  Object.entries(o.stock || {}).forEach(([k, n]) => { razem[k] = (+n || 0) + zdjete(jobs, o.n, k); });
+  return { arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
+}
+
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+function roznice(x, y) {
+  if (!x) return 'usunięte';
+  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to'].includes(k) ? lab(w) : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
+  const l = Object.keys(ETYK).filter(k => (k in x || (y && k in y)) && (!y || !rowne(x[k], y[k])) && !(!y && (x[k] === undefined || x[k] === null || x[k] === '')));
+  return l.map(k => ETYK[k] + ': ' + pokaz(k, x[k])).join('\n') || 'inny punkt adresu na mapie';
+}
+
+/* Łączy: B = stan z ostatniej synchronizacji, L = to urządzenie, R = Dysk.
+   Niczego nie zapisuje. Zwraca gotowe dane i listę pytań (kon). wyb: klucz pytania -> 'l' albo 'r' */
+function polacz(B0, L0, R0, wyb = {}) {
+  const kon = [], [B, L, R] = [B0, L0, R0].map(x => {
+    const w = klon(bezPol(x || {}, ['pairs']));
+    ['jobs', 'blocks'].forEach(k => { w[k] = listaZ(w[k]); });
+    w.ords = w.ords || []; w.cities = w.cities || {};
+    return w;
+  });
+  const nazwyL = zmianyNazw(B, L), nazwyR = zmianyNazw(B, R);
+  // ta sama firma nazwana inaczej w obu miejscach: zostaje nazwa z Dysku
+  Object.keys(nazwyL).forEach(n => { if (nazwyR[n] && nazwyR[n] !== nazwyL[n]) przemianuj(L, { [nazwyL[n]]: nazwyR[n] }); });
+  przemianuj(R, bezPol(nazwyL, Object.keys(nazwyR)));
+  przemianuj(L, nazwyR);
+  przemianuj(B, { ...nazwyL, ...nazwyR });
+  R.ords.forEach(o => { const ten = L.ords.find(x => x.n !== o.n && x.n.toLowerCase() === o.n.toLowerCase()); if (ten && !L.ords.some(x => x.n === o.n)) przemianuj(R, { [o.n]: ten.n }); });
+
+  const wybor = (k, l, r, opis) => { kon.push({ k, ...opis(l, r) }); return wyb[k] === 'r' ? r : l; };
+  const trzy = (b, l, r, k, opis, eq = rowne) => eq(l, r) ? l : eq(l, b) ? r : eq(r, b) ? l : opis ? wybor(k, l, r, opis) : l;
+  const listy = (b, l, r, klucz, k, opis, eq = rowne) => {
+    const mb = poKluczu(b, klucz), ml2 = poKluczu(l, klucz), mr = poKluczu(r, klucz);
+    return [...new Set([...ml2.keys(), ...mr.keys()])].map(x => trzy(mb.get(x), ml2.get(x), mr.get(x), k + x, opis, eq)).filter(x => x !== undefined);
+  };
+  const W = { ...L };
+
+  const bezUzytku = (a, b) => !a || !b ? a === b : rowne(bezPol(a, ['used', 'created']), bezPol(b, ['used', 'created']));
+  W.jobs = listy(B.jobs, L.jobs, R.jobs, kluczId, 'zl:', (l, r) => { const x = l || r; return { tytul: 'Zlecenie: ' + [x.ord, x.city, x.date ? lab(x.date) : 'do umówienia'].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; }, bezUzytku);
+  W.blocks = listy(B.blocks, L.blocks, R.blocks, kluczId, 'bl:', (l, r) => { const x = l || r; return { tytul: 'Blokada: ' + [x.note, x.from && lab(x.from)].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; });
+
+  // Kontrahenci, cenniki, magazyn
+  const kto = o => o.n, mb = poKluczu(B.ords, kto), mo = poKluczu(L.ords, kto), mr = poKluczu(R.ords, kto), RAZEM = new Map();
+  const wez1 = (o, jobs) => { RAZEM.set(o.n, ordDoPorownania(o, jobs).razem); return o; };
+  W.ords = [...new Set([...mo.keys(), ...mr.keys()])].map(n => {
+    const b = mb.get(n), l = mo.get(n), r = mr.get(n), pb = ordDoPorownania(b, B.jobs), pl = ordDoPorownania(l, L.jobs), pr2 = ordDoPorownania(r, R.jobs);
+    if (!l || !r) {
+      const jest = l || r, zJobs = l ? L.jobs : R.jobs;
+      if (!b) return wez1(jest, zJobs);
+      if (rowne(l ? pl : pr2, pb)) return null; // usunięty w jednym miejscu, w drugim bez zmian
+      const w = wybor('or:' + n, l, r, () => ({ tytul: 'Kontrahent: ' + n, l: l ? 'zmieniony cennik lub magazyn' : 'usunięty', r: r ? 'zmieniony cennik lub magazyn' : 'usunięty' }));
+      return w ? wez1(w, zJobs) : null;
+    }
+    const o = { ...l }, bb2 = pb || { prices: [], razem: {} };
+    o.arch = trzy(bb2.arch, pl.arch, pr2.arch); if (!o.arch) delete o.arch;
+    const disc = trzy(bb2.disc, pl.disc, pr2.disc, 'up:' + n, (x, y) => ({ tytul: 'Upust: ' + n, l: (x || 0) + ' %', r: (y || 0) + ' %' }));
+    if (disc) o.disc = disc; else if (o.disc) o.disc = 0;
+    if (l.prices || r.prices) o.prices = listy(bb2.prices, pl.prices, pr2.prices, p => p.n, 'ce:' + n + ':', (x, y) => ({ tytul: 'Cennik ' + n + ': ' + (x || y).n, l: roznice(x, y), r: roznice(y, x) }));
+    const dawne = [...new Set([...(l.dawne || []), ...(r.dawne || [])])]; if (dawne.length) o.dawne = dawne;
+    if (l.stock || r.stock) {
+      const razem = {}; o.stock = {};
+      new Set([...Object.keys(pl.razem), ...Object.keys(pr2.razem)]).forEach(d => {
+        const sz = s => s && s.stock && d in s.stock ? s.stock[d] + ' szt.' : 'usunięte z listy';
+        const w = trzy(bb2.razem[d], pl.razem[d], pr2.razem[d], 'ma:' + n + ':' + d, () => ({ tytul: 'Magazyn ' + n + ': ' + d, l: sz(l), r: sz(r) }));
+        if (w !== undefined) { razem[d] = w; o.stock[d] = 0; }
+      });
+      RAZEM.set(n, razem);
+    }
+    return o;
+  }).filter(Boolean);
+  // zlecenie nie może zostać bez swojego kontrahenta
+  new Set(W.jobs.map(j => j.ord).filter(Boolean)).forEach(n => {
+    if (W.ords.some(o => o.n === n)) return;
+    const x = mo.get(n) || mr.get(n) || mb.get(n);
+    W.ords.push(x ? wez1(x, mo.get(n) ? L.jobs : mr.get(n) ? R.jobs : B.jobs) : { n });
+  });
+  W.ords.forEach(o => { const razem = RAZEM.get(o.n); if (razem && o.stock) Object.keys(o.stock).forEach(d => { o.stock[d] = razem[d] - zdjete(W.jobs, o.n, d); }); });
+
+  // Miejscowości: usunięte znikają, chyba że są potrzebne
+  const uzyte = new Set([...W.jobs.map(j => j.city)]);
+  W.cities = {};
+  [...new Set([...Object.keys(L.cities), ...Object.keys(R.cities)])].forEach(c => {
+    const l = L.cities[c], r = R.cities[c], b = B.cities[c];
+    if ((l === undefined || r === undefined) && b !== undefined && !uzyte.has(c)) return;
+    W.cities[c] = l === undefined ? r : r === undefined || l !== b ? l : r;
+  });
+
+  // Ustawienia. Czego w jednym miejscu nie ma wcale (starsza wersja), to bierzemy z drugiego
+  const obie = k => k in L && k in R, brak = k => { if (!(k in L) && k in R) W[k] = R[k]; };
+  if (obie('plan')) W.plan = Object.fromEntries([['d', 'dzień'], ['m', 'miesiąc']].map(([k, n]) => [k, trzy((B.plan || {})[k], L.plan[k], R.plan[k], 'pl:' + k, (x, y) => ({ tytul: 'Plan zarobku na ' + n, l: x + ' zł', r: y + ' zł' }))])); else brak('plan');
+  if (obie('kier')) W.kier = listy(B.kier || [], L.kier, R.kier, x => x.d + '|' + x.m, 'ki:').sort((x, y) => x.d - y.d); else brak('kier');
+  if (obie('etat')) {
+    const bez = x => bezPol(x || {}, ['days']), op = x => [x.active ? 'włączony' : 'wyłączony', x.mode === 'cycle' ? 'tygodnie na przemian od ' + x.cycleStart : 'grafik z ręki', x.workplace, 'po I zmianie ' + x.mornDepart + ', na II zmianę ' + x.targetArrival].filter(Boolean).join('\n');
+    const ZM = { morn: 'I zmiana', aft: 'II zmiana', off: 'wolne', sat_morn: 'pracująca sobota' }, dn = x => (x.etat && x.etat.days) || {}, bd = dn(B), ld = dn(L), rd = dn(R), days = {};
+    new Set([...Object.keys(ld), ...Object.keys(rd)]).forEach(s => { const w = trzy(bd[s], ld[s], rd[s], 'zm:' + s, (x, y) => ({ tytul: 'Zmiana w dniu ' + lab(s), l: ZM[x] || 'według cyklu', r: ZM[y] || 'według cyklu' })); if (w) days[s] = w; });
+    W.etat = { ...trzy(bez(B.etat), bez(L.etat), bez(R.etat), 'et', (x, y) => ({ tytul: 'Ustawienia etatu', l: op(x), r: op(y) })), days };
+  } else brak('etat');
+  const firma = x => ({ base: x.base, baseAdr: x.baseAdr, basePt: x.basePt }), nf = x => [x.base, x.baseAdr].filter(Boolean).join(', ');
+  if (L.base && R.base) Object.assign(W, firma('basePt' in R || R.base !== L.base ? trzy(firma(B), firma(L), firma(R), 'fi', (x, y) => ({ tytul: 'Adres firmy', l: nf(x), r: nf(y) })) : L)); else if (R.base) Object.assign(W, firma(R));
+  if (R.cfg && R.cfg.token) W.cfg = L.cfg && L.cfg.token ? trzy(B.cfg, L.cfg, R.cfg) : R.cfg;
+  const znane = new Set([...META, ...PAMIEC, 'jobs', 'blocks', 'ords', 'cities', 'plan', 'kier', 'etat', 'base', 'baseAdr', 'basePt', 'cfg']);
+  Object.keys(R).filter(k => !znane.has(k)).forEach(k => { W[k] = k in L ? trzy(B[k], L[k], R[k]) : R[k]; });
+  W.pairs = { ...(R0.pairs || {}), ...(L0.pairs || {}) };
+  W.adr = { ...(R.adr || {}), ...(L.adr || {}) };
+  W.geo = { ...(R.geo || {}), ...(L.geo || {}) };
+  return { dane: W, kon };
+}
+
+// Dni od dzisiaj, do których coś doszło i stąd, i z Dysku: tylko tam łączenie mogło zrobić kolizję
+function dniMieszane(W, L, R) {
+  const inne = X => {
+    const m = poKluczu(listaZ(X.jobs), kluczId), bl = poKluczu(listaZ(X.blocks), kluczId), s = new Set();
+    W.jobs.forEach(j => { if (j.date && !rowne(m.get(String(kluczId(j))), j)) s.add(j.date); });
+    W.blocks.forEach(b => { if (!rowne(bl.get(String(kluczId(b))), b)) dniOd(b.from, b.to || b.from).forEach(d => s.add(d)); });
+    return s;
+  };
+  const a = inne(L), b = inne(R), dzis = iso(new Date());
+  return [...a].filter(d => b.has(d) && d >= dzis).sort();
+}
+
+const czekaj = ms => new Promise(r => setTimeout(r, ms));
+// Podmiana danych dopiero, gdy nie ma otwartego okna, nic nie piszesz i program na nic nie czeka
+async function spokoj(zOknem) {
+  const ok = () => !document.querySelector('.ov') && ![...W_SIECI].some(x => x.t > Date.now() - 30000)
+    && (SY.nacisk || !PISZE && Date.now() - SY.wpis > 10000) && !(zOknem && ZAMK);
+  for (let dobrze = 0; dobrze < 2;) { dobrze = ok() ? dobrze + 1 : 0; if (dobrze < 2) await czekaj(400); }
+}
+
+// Okno wyboru przy tym samym zmienionym w obu miejscach. Zwraca wybory albo null po „Później”
+function oknoWyboru(kon) {
+  return new Promise(res => {
+    const wyb = {}, o = modal(`<h3>🔀 Zmienione w dwóch miejscach</h3><p style="font-size:14px;line-height:1.5">To samo zostało zmienione na telefonie i na laptopie, za każdym razem inaczej. Resztę połączyłem. Przy każdej pozycji kliknij wersję, która ma zostać.</p>`
+      + kon.map((x, i) => `<div class=card style="background:#0b1220"><b>${esc(x.tytul)}</b>${[['l', '📍 Na tym urządzeniu', x.l], ['r', '☁️ Na drugim (z Dysku)', x.r]].map(([s, n, t]) => `<button data-wk=${i} data-ws=${s} style="display:block;width:100%;text-align:left;margin-top:8px;white-space:pre-line;font-weight:400"><b>${n}</b>\n${esc(t)}</button>`).join('')}</div>`).join('')
+      + `<div class=row><button id=x>Później</button><button class=p id=w_ok>✔ Zapisz wybór</button></div>`);
+    const koniec = w => { o.close(); res(w); };
+    o.querySelectorAll('[data-wk]').forEach(b => { b.onclick = () => {
+      const i = b.dataset.wk; wyb[kon[i].k] = b.dataset.ws;
+      o.querySelectorAll('[data-wk]').forEach(z => { if (z.dataset.wk === i) z.classList.toggle('p', z === b); });
+    }; });
+    o.querySelector('#x').onclick = o._onPop = () => koniec(null);
+    o.querySelector('#w_ok').onclick = () => { const n = kon.filter(x => !wyb[x.k]).length; if (n) return toast('Wybierz jeszcze przy pozycjach: ' + n); koniec(wyb); };
+  });
+}
+
+// Program nie zna wspólnego punktu wyjścia (np. nowe urządzenie z własnymi zleceniami)
+function oknoKonfliktu(d) {
+  return new Promise(res => {
+    const kiedy = d.version !== '0' ? new Date(+d.version).toLocaleString('pl-PL') : 'inna wersja';
+    const o = modal(`<h3>⚠️ Inne dane tutaj i na Dysku</h3>
+<p style="font-size:14px;line-height:1.5">Na Dysku Google jest inna wersja:<br><b>${esc(kiedy)}</b>, zleceń: ${d.data.jobs.length}. Na tym urządzeniu: ${S.jobs.length}.<br><br>Wybierz, co chcesz zrobić:</p>
+<div class=row style="flex-direction:column;gap:8px;margin-top:12px">
+ <button id=c_lacz class=p style="text-align:left;padding:12px">🔗 <b>Połącz oba</b> (nic nie zginie, ale mogą wrócić rzeczy usunięte tylko w jednym miejscu)</button>
+ <button id=c_load style="background:#0284c7;color:#fff;text-align:left;padding:12px">⬇️ <b>Pobierz z Dysku</b> (zastąpi dane na tym urządzeniu, najpierw zapiszę kopię do pliku)</button>
+ <button id=c_save style="background:#be123c;color:#fff;text-align:left;padding:12px">⬆️ <b>Nadpisz Dysk</b> (zastąpi plik na Dysku danymi z tego urządzenia)</button>
+ <button id=c_cancel style="background:#334155;color:#fff;text-align:left;padding:12px">❌ <b>Później</b> (nie rób nic, zamknij okno)</button>
+</div>`);
+    const koniec = w => { o.close(); res(w); };
+    [['#c_lacz', 'lacz'], ['#c_load', 'load'], ['#c_save', 'save'], ['#c_cancel', null]].forEach(([s, w]) => { o.querySelector(s).onclick = () => koniec(w); });
+    o._onPop = () => koniec(null);
+  });
+}
+
+function zsynchronizowane(d) {
+  zapiszWspolne(d.version, d.data);
+  S.cloudVer = d.version;
+  S.cloudSyncedAt = new Date().toISOString();
+  S.wyslTrwa = false;
+}
+
+// Dane z Dysku w miejsce obecnych
+function wezZDysku(d, swojeCfg) {
+  const stare = S, inne = !taSama(S, d.data);
+  if (inne && stare.jobs.length && !d.data.jobs.length) kopiaPrzed();
+  S = klon(d.data);
+  zsynchronizowane(d);
+  S.cloudDirty = false;
+  poPobraniu(stare);
+  if (swojeCfg) { S.cfg = stare.cfg; S.cloudDirty = !rowne(S.cfg, d.data.cfg); }
+  PAMIEC.forEach(k => { S[k] = { ...(stare[k] || {}), ...(S[k] || {}) }; });
+  sprzatnijPary();
+  save(false);
+  if (inne) render();
+  return inne ? 'pobrano' : 'aktualne';
+}
+
+// Co zrobić z tym, co przyszło z Dysku. Zwraca 'pobrano', 'polaczono', 'aktualne', 'pytanie' albo '' (wysłać swoje)
+async function przyjmij(d, op) {
+  if (d.data && !Array.isArray(d.data.jobs)) throw new Error('plik na Dysku jest uszkodzony, nic nie zmieniam');
+  if (d.data) { d.data.blocks = listaZ(d.data.blocks); d.data.ords = d.data.ords || []; }
+  await spokoj();
+  if (!d.data) { S.cloudVer = d.version || '0'; S.cloudDirty = true; save(false); return ''; }
+  let wyb = {}, bezPunktuWyjscia = false;
+  for (;;) {
+    const R = d.data, moje = R.wyslId && S.wyslTrwa && R.wyslId === S.wyslId; // moje własne wysłanie, tylko odpowiedź nie doszła
+    const B = moje ? R : WSP && WSP.ver === String(S.cloudVer || '0') ? WSP.data : bezPunktuWyjscia ? {} : null;
+    if (!S.cloudDirty) return wezZDysku(d);
+    if (!B && !S.jobs.length && !listaZ(S.blocks).length && !(S.ords || []).length) return wezZDysku(d, true);
+    if (taSama(S, R)) { zsynchronizowane(d); S.cloudDirty = false; save(false); return 'aktualne'; }
+    const w = B ? polacz(B, S, R, wyb) : null, pytac = !w || w.kon.some(x => !wyb[x.k]);
+    if (pytac) {
+      if (SY.pytano && !op.reczne) return 'pytanie';
+      await spokoj(true);
+      SY.pytano = true;
+      const nr = nrZmiany;
+      if (!w) {
+        const co = await oknoKonfliktu(d);
+        if (!co) return 'pytanie';
+        if (co === 'load') { dl('petla-kopia-przed-pobraniem'); return wezZDysku(d) && 'pobrano'; }
+        if (co === 'save') { S.cloudVer = d.version; S.cloudDirty = true; save(false); return ''; }
+        bezPunktuWyjscia = true;
+        continue;
+      }
+      if (nr !== nrZmiany) continue;
+      const x = await oknoWyboru(w.kon);
+      if (!x) return 'pytanie';
+      wyb = { ...wyb, ...x };
+      continue; // liczymy jeszcze raz, już z wyborem
+    }
+    kopiaPrzed();
+    const dni = moje ? [] : dniMieszane(w.dane, S, R);
+    S = w.dane;
+    zsynchronizowane(d);
+    uzupelnij();
+    S.cloudDirty = !taSama(S, R);
+    sprzatnijPary();
+    save(false);
+    render();
+    const zly = dni.find(s => dayProblems(s).length);
+    if (zly) checkPlan(zly, zly);
+    return moje ? '' : 'polaczono';
+  }
+}
+
+const zLimitem = (p, ms = 60000) => { let t; return Promise.race([p, new Promise((_, z) => { t = setTimeout(() => z(new Error('Google nie odpowiada')), ms); })]).finally(() => clearTimeout(t)); };
+
+async function przebieg(op) {
+  let wynik = 'aktualne', wymus = op.wymus;
+  for (let k = 0; k < 5; k++) {
+    if (S.cloudDirty || wymus) {
+      // pustej bazy program nigdy nie wysyła sam
+      if (!S.jobs.length && !op.pusta && (WSP ? WSP.data.jobs.length : S.cloudVer)) return 'pusta';
+      const nr = nrZmiany;
+      if (!S.wyslTrwa) { S.wyslId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); S.wyslTrwa = true; }
+      save(false);
+      const wyslane = klon(S);
+      try {
+        const res = await zLimitem(gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: wyslane }));
+        zsynchronizowane({ version: res.version, data: wyslane });
+        S.cloudDirty = nrZmiany !== nr;
+        save(false);
+        return wynik === 'aktualne' ? 'wyslano' : wynik;
+      } catch (e) { if (e.message !== 'conflict') throw e; }
+      wymus = false;
+    } else if (SY.skrypt !== 1) {
+      try {
+        const s = await zLimitem(gcall({ action: 'stan' }));
+        if (s.skrypt) SY.skrypt = s.skrypt;
+        if (s.skrypt && String(s.version) === String(S.cloudVer || '0')) return wynik;
+      } catch (e) { if (e.message !== 'nieznana akcja') throw e; SY.skrypt = 1; }
+    }
+    const d = await zLimitem(gcall({ action: 'load' }));
+    if (d.data === undefined) throw new Error('Google nie podał danych');
+    const w = await przyjmij(d, op);
+    if (w === 'pytanie') return w;
+    if (w && w !== 'aktualne') wynik = w;
+    if (!S.cloudDirty) return wynik;
+  }
+  return wynik;
+}
+
+// Jedna operacja na Dysku naraz
+async function wKolejce(f) {
+  while (SY.trwa) await SY.trwa.catch(() => {});
+  const p = f();
+  SY.trwa = p;
+  try { return await p; } finally {
+    if (SY.trwa === p) SY.trwa = null;
+    if (polaczony() && S.cloudDirty && !SY.stan) zaplanuj(4000); // zmiana z tego czasu nie może czekać na następną
+  }
+}
+
+const bladPoLudzku = e => e.message === 'token' ? 'hasło (token) nie pasuje do skryptu Google' : e.name === 'TypeError' ? 'brak zasięgu' : e.name === 'SyntaxError' ? 'Google chwilowo nie odpowiada' : e.message;
+
+function synchro(op = {}) {
+  if (!polaczony()) return Promise.resolve('brak');
+  if (op.reczne) SY.nacisk = true; else if (SY.trwa) return SY.trwa.catch(() => {});
+  clearTimeout(SY.t);
+  return wKolejce(async () => {
+    let w;
+    try {
+      w = await przebieg(op);
+      SY.sprawdzono = Date.now(); SY.proby = 0;
+      SY.stan = w === 'pytanie' || w === 'pusta' ? w : ''; SY.opis = '';
+      if (!SY.stan) SY.pytano = false;
+      if (w === 'pobrano') toast('☁️ Pobrano nowsze dane z Dysku');
+      if (w === 'polaczono') toast('🔀 Połączono zmiany z telefonu i laptopa');
+    } catch (e) {
+      w = 'blad'; SY.stan = 'blad'; SY.opis = bladPoLudzku(e); SY.proby++;
+    }
+    SY.nacisk = false;
+    pokazStan();
+    if (SY.stan === 'blad') zaplanuj(Math.min(30000 * 2 ** (SY.proby - 1), 300000));
+    return w;
+  });
+}
+function zaplanuj(ms) { clearTimeout(SY.t); SY.t = setTimeout(() => synchro(), ms); }
+poZmianie = () => { if (polaczony()) zaplanuj(4000); };
+
+const pasekTekst = () => {
+  if (!polaczony() || !S.cloudDirty || !SY.stan) return '';
+  return SY.stan === 'pytanie' ? '🔀 Zmiany w dwóch miejscach. Kliknij i wybierz, co ma zostać'
+    : SY.stan === 'pusta' ? '☁️ Masz niewysłane zmiany: nie ma żadnych zleceń. Kliknij, żeby wysłać'
+    : '☁️ Masz niewysłane zmiany: ' + SY.opis + '. Program spróbuje sam';
+};
+const pasek = () => { const t = pasekTekst(); return t ? `<button data-a=csave style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">${esc(t)}</button>` : ''; };
+function stanHtml() {
+  const kiedy = S.cloudSyncedAt ? 'Ostatnia synchronizacja: ' + new Date(S.cloudSyncedAt).toLocaleString('pl-PL') : 'Jeszcze nie synchronizowano z Dyskiem Google';
+  return `<small style="color:${S.cloudDirty || SY.stan ? 'var(--y)' : 'var(--m)'};display:block;margin-bottom:12px">${!polaczony() ? 'Najpierw wpisz adres skryptu i token w „Połączenie z Google”.<br>' : SY.stan ? '⚠️ ' + esc(pasekTekst() || SY.opis) + '<br>' : S.cloudDirty ? '⏳ Są zmiany do wysłania, program wyśle je sam za chwilę.<br>' : '✔ Wszystko wysłane.<br>'}${kiedy}${SY.skrypt === 1 ? '<br>Kopie dzienne na Dysku: potrzebny nowy skrypt Google.' : SY.skrypt > 1 ? '<br>Kopie dzienne na Dysku: ✔ działają (14 ostatnich dni ze zmianami).' : ''}</small>`;
+}
+function pokazStan() {
+  const a = $('#chmura'), b = $('#chm_stan');
+  if (a) a.innerHTML = pasek();
+  if (b) b.innerHTML = stanHtml();
+}
+
+function startSynchro() {
+  const widac = () => document.visibilityState !== 'hidden', dawno = ms => Date.now() - SY.sprawdzono > ms;
+  setTimeout(() => synchro(), 300);
+  setInterval(() => { if (widac() && dawno(300000) && !SY.stan) synchro(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (widac() ? dawno(15000) : S.cloudDirty && !SY.stan) synchro(); });
+  window.addEventListener('focus', () => { if (dawno(60000)) synchro(); });
+  window.addEventListener('online', () => synchro());
+  document.addEventListener('input', e => {
+    if (!e.target.closest || !e.target.closest('#app') || e.target.type === 'file') return;
+    SY.wpis = Date.now();
+    if (V === 'set') PISZE = true;
+  });
+  // druga karta z programem w tej samej przeglądarce: bierzemy jej zapis, jeśli tu nie ma niewysłanych zmian
+  window.addEventListener('storage', e => {
+    if (e.key !== K || !e.newValue) return;
+    clearTimeout(SY.t2);
+    SY.t2 = setTimeout(async () => {
+      await spokoj();
+      if (S.cloudDirty || SY.trwa) return;
+      let d; try { d = JSON.parse(localStorage.getItem(K)); } catch (_) { return; }
+      if (!d || !Array.isArray(d.jobs)) return;
+      const inne = !taSama(S, d);
+      S = d; uzupelnij();
+      try { WSP = JSON.parse(localStorage.getItem(K_WSP) || 'null'); } catch (_) {}
+      if (inne) render();
+    }, 500);
+  });
+}
+
+AKCJE.csave = async () => {
+  if (!polaczony()) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
   if (!S.jobs.length && !await askC('Twoja obecna baza nie ma żadnych zleceń.\nNa pewno chcesz wysłać pustą bazę na Dysk Google?', 'Tak, wyślij', 'Anuluj')) return;
   toast('Wysyłanie na Dysk Google…');
-  let przed = nrZmiany;
-  try {
-    const res = await gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: S });
-    if (res.ok) {
-      S.cloudVer = res.version;
-      S.cloudSyncedAt = new Date().toISOString();
-      S.cloudDirty = nrZmiany !== przed;
-      save(false);
-      render();
-      toast(S.cloudDirty ? '✔ Wysłano. W trakcie doszły nowe zmiany, wyślij jeszcze raz' : '✔ Wysłano bazę na Dysk Google');
-    }
-  } catch (err) {
-    if (err.message === 'conflict') {
-      try {
-        const curCloud = await gcall({ action: 'load' });
-        const cloudDate = curCloud.ok && curCloud.version !== '0' ? new Date(+curCloud.version).toLocaleString('pl-PL') : 'inna wersja';
-        const cModal = modal(`<h3>⚠️ Konflikt wersji na Dysku Google</h3>
-<p style="font-size:14px;line-height:1.5">Na Twoim Dysku Google jest inna wersja bazy:<br><b>${esc(cloudDate)}</b>.<br><br>Wybierz, co chcesz zrobić:</p>
-<div class=row style="flex-direction:column;gap:8px;margin-top:12px">
- <button id=c_load style="background:#0284c7;color:#fff;text-align:left;padding:12px">⬇️ <b>Pobierz z Dysku</b> (bezpieczne – wczyta dane z chmury do telefonu/laptopa)</button>
- <button id=c_save style="background:#be123c;color:#fff;text-align:left;padding:12px">⬆️ <b>Nadpisz Dysk</b> (zastąpi plik na Dysku danymi z tego urządzenia)</button>
- <button id=c_cancel style="background:#334155;color:#fff;text-align:left;padding:12px">❌ <b>Anuluj</b> (nie rób nic, zamknij okno)</button>
-</div>`);
-        cModal.querySelector('#c_cancel').onclick = cModal.close;
-        cModal.querySelector('#c_load').onclick = () => {
-          cModal.close();
-          if (curCloud.ok && curCloud.data) {
-            dl('petla-kopia-przed-pobraniem');
-            const stare = S;
-            S = curCloud.data;
-            S.cloudVer = curCloud.version;
-            S.cloudSyncedAt = new Date().toISOString();
-            S.cloudDirty = false;
-            poPobraniu(stare);
-            save(false);
-            render();
-            toast('✔ Pobrano bazę z Dysku Google');
-          }
-        };
-        cModal.querySelector('#c_save').onclick = async () => {
-          cModal.close();
-          toast('Nadpisywanie Dysku Google…');
-          przed = nrZmiany;
-          try {
-            const fRes = await gcall({ action: 'save', baseVersion: curCloud.version || '0', data: S });
-            if (fRes.ok) {
-              S.cloudVer = fRes.version;
-              S.cloudSyncedAt = new Date().toISOString();
-              S.cloudDirty = nrZmiany !== przed;
-              save(false);
-              render();
-              toast(S.cloudDirty ? '✔ Nadpisano. W trakcie doszły nowe zmiany, wyślij jeszcze raz' : '✔ Nadpisano bazę na Dysku Google');
-            }
-          } catch (e3) {
-            toast('✖ Błąd nadpisywania Dysku: ' + e3.message);
-          }
-        };
-      } catch (e2) {
-        toast('✖ Błąd: ' + e2.message);
-      }
-    } else {
-      toast('✖ Błąd zapisu: ' + err.message);
-    }
-  }
+  const w = await synchro({ reczne: true, wymus: true, pusta: true });
+  if (w === 'blad') toast('✖ Nie wysłano: ' + SY.opis);
+  if (w === 'wyslano') toast(S.cloudDirty ? '✔ Wysłano. W trakcie doszły nowe zmiany, wyślę je za chwilę' : '✔ Wysłano na Dysk Google');
+  if (w === 'aktualne') toast('✔ Wszystko jest już na Dysku');
 };
 
-AKCJE.cload = async ({ b, a, i, j }) => {
-  if (!S.cfg.url || !S.cfg.token) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
+AKCJE.cload = async () => {
+  if (!polaczony()) return toast('Najpierw skonfiguruj połączenie z Google w Ustawieniach');
   toast('Sprawdzanie Dysku Google…');
-  try {
-    const d = await gcall({ action: 'load' });
-    if (!d.ok) throw new Error(d.error || 'błąd');
-    if (!d.data) {
-      return toast('Folder „Petla” na Dysku jest jeszcze pusty – najpierw kliknij „Wyślij na Dysk”');
-    }
-    const cloudDate = d.version !== '0' ? new Date(+d.version).toLocaleString('pl-PL') : 'nieznana data';
-    const numJobs = d.data.jobs ? d.data.jobs.length : 0;
-    const msg = 'Pobranie danych z Dysku Google ZASTĄPI obecne zlecenia i kalendarz.\n\nWersja na Dysku: ' + cloudDate + '\nLiczba zleceń w chmurze: ' + numJobs + '\n\nPrzed pobraniem automatycznie pobiorę plik kopii obecnych danych.\nKontynuować?';
-    if (await askC(msg, 'Tak, pobierz', 'Anuluj')) {
+  SY.nacisk = true;
+  return wKolejce(async () => {
+    try {
+      const d = await zLimitem(gcall({ action: 'load' }));
+      if (!d.data) return toast('Folder „Petla” na Dysku jest jeszcze pusty. Najpierw kliknij „Wyślij na Dysk”');
+      if (!Array.isArray(d.data.jobs)) throw new Error('plik na Dysku jest uszkodzony, nic nie zmieniam');
+      const kiedy = d.version !== '0' ? new Date(+d.version).toLocaleString('pl-PL') : 'nieznana data';
+      const msg = 'Pobranie danych z Dysku Google ZASTĄPI obecne zlecenia i kalendarz.\n\n' + (S.cloudDirty ? '⚠️ Masz tu niewysłane zmiany. Po pobraniu znikną z programu i zostaną tylko w pliku kopii. Jeśli mają zostać, kliknij „Anuluj”, a potem „Wyślij na Dysk”.\n\n' : '') + 'Wersja na Dysku: ' + kiedy + '\nLiczba zleceń na Dysku: ' + d.data.jobs.length + '\n\nPrzed pobraniem automatycznie zapiszę plik kopii obecnych danych.\nKontynuować?';
+      if (!await askC(msg, 'Tak, pobierz', 'Anuluj')) return;
       dl('petla-kopia-przed-pobraniem');
-      const stare = S;
-      S = d.data;
-      S.cloudVer = d.version;
-      S.cloudSyncedAt = new Date().toISOString();
-      S.cloudDirty = false;
-      poPobraniu(stare);
-      save(false);
+      wezZDysku(d);
+      SY.stan = ''; SY.pytano = false;
       render();
       toast('✔ Pobrano bazę z Dysku Google');
-    }
-  } catch (err) {
-    toast('✖ Błąd pobierania: ' + err.message);
-  }
+    } catch (e) {
+      toast('✖ Błąd pobierania: ' + bladPoLudzku(e));
+    } finally { SY.nacisk = false; }
+  });
+};
+
+// Dane sprzed ostatniego łączenia, do pliku
+AKCJE.kprzed = async () => {
+  let x; try { x = JSON.parse(localStorage.getItem(K_KOPIA) || 'null'); } catch (_) {}
+  if (!x) return toast('Nie ma takiej kopii');
+  dl('petla-kopia-przed-laczeniem', x.data);
 };

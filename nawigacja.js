@@ -100,7 +100,8 @@ function render(){
  if(V==='cal')h=ekranKalendarz(t,w,old);
  if(V==='jobs')h=ekranZlecenia(t,w,old);
  if(V==='set')h=ekranUstawienia(t,w,old);
- if(V!=='set'&&S.cloudDirty&&S.cfg.url&&S.cfg.token)h='<button data-a=csave style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">☁️ Masz niewysłane zmiany – wyślij na Dysk</button>'+h;
+ if(V!=='set')h='<div id=chmura>'+pasek()+'</div>'+h;
+ PISZE=false;
  $('#app').innerHTML=h;
  document.body.classList.toggle('h',V==='home'||V==='cal');
  if(V==='set')poUstawieniach();
@@ -160,3 +161,4 @@ document.addEventListener('keydown',e=>{
 sprzatnijPary();
 zablokuj(); // przed pierwszym rysowaniem, żeby nic nie mignęło
 render();
+startSynchro();

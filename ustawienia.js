@@ -198,11 +198,17 @@ ${sekcjaBlokady()}
 • Przycisk „🖨 Drukuj” przy nagłówku dnia generuje przejrzystą tabelę zleceń z kontaktami, kwotami i adresami gotową do druku lub zapisu do PDF.<br><br>
 
 <b>☁️ Kopia i synchronizacja:</b><br>
-• <b>Dysk Google:</b> Wysyła bazę do prywatnego folderu „Petla”. Pasek na górze przypomina o niewysłanych zmianach, także tych zrobionych w trakcie wysyłania.<br>
+• <b>Synchronizacja sama:</b> Po otwarciu program sprawdza Dysk Google (folder „Petla”) i pobiera nowsze dane. Każdą zmianę wysyła sam po kilku sekundach. Gdy program jest otwarty, sprawdza Dysk co 5 minut i po powrocie do niego.<br>
+• <b>Bez zasięgu:</b> Pracujesz normalnie. Zmiany zostają w urządzeniu, także po jego wyłączeniu, i wyślą się same, gdy wróci zasięg i program będzie otwarty. Pasek na górze pojawia się tylko wtedy, gdy wysłanie się nie udało albo trzeba coś wybrać.<br>
+• <b>Zmiany na telefonie i laptopie:</b> Program łączy je sam. Gdy to samo (np. jedno zlecenie) zmienisz w obu miejscach inaczej, pokaże obie wersje i zapyta, która ma zostać. „Później” odkłada wybór, nic nie ginie. Przed łączeniem program zapisuje kopię, znajdziesz ją w „Dane i synchronizacja”.<br>
+• <b>Otwarte okno:</b> Gdy wpisujesz zlecenie albo coś w Ustawieniach, program czeka z wczytaniem nowszych danych, aż skończysz.<br>
+• <b>„Wyślij na Dysk” i „Pobierz z Dysku”:</b> Pierwszy przycisk synchronizuje od razu. Drugi zastępuje dane na tym urządzeniu tymi z Dysku, ostrzega o niewysłanych zmianach i zapisuje kopię do pliku.<br>
+• <b>Pusta baza:</b> Gdy usuniesz wszystkie zlecenia, program nie wyśle pustej bazy sam. Trzeba kliknąć pasek i potwierdzić.<br>
+• <b>Kopie dzienne na Dysku:</b> Działają po wgraniu nowego skryptu Google. W folderze „Petla” są pliki „petla-kopia-” z datą, po jednym na dzień, 14 ostatnich dni, w których coś się zmieniło. Żeby wrócić do takiej kopii: pobierz plik z Dysku i użyj „Wczytaj kopię (plik)”.<br>
 • <b>Podpowiedzi adresów:</b> Adres wybiera się po krótkim stuknięciu. Przewijanie listy palcem niczego nie wybiera. Gdy Google nic nie znajdzie albo zgłosi błąd, zobaczysz to pod polem.<br>
 • <b>Dwie miejscowości o tej samej nazwie:</b> Lista pokazuje obie z powiatem i województwem. Wybierz właściwą. Druga zapisze się z dopiskiem, np. „Ślesin (nakielski)”, a czas dojazdu liczy się do jej punktu na mapie.<br>
 • <b>Miejscowości bez zlecenia:</b> W Ustawieniach możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
-• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów i czasy przejazdu dla danych, które są teraz wpisane w polach.<br>
+• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów, czasy przejazdu i kopie dzienne dla danych, które są teraz wpisane w polach.<br>
 • <b>Kod pocztowy z podpowiedzi „z bazy”:</b> Gdy dopiszesz do niego ulicę ręcznie, program go nie zapisze, bo ulica może mieć inny kod.<br>
 • <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, szacuje go z odległości na mapie albo przyjmuje tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
 • <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy i etatu przed nadpisaniem.<br><br>
@@ -212,12 +218,10 @@ ${sekcjaBlokady()}
 </div></details>
 <details data-k=goog ${SO.goog?'open':''}><summary>🔒 Połączenie z Google (${S.cfg.url?'✔ skonfigurowane':'brak'})</summary><small>Nie zmieniaj bez potrzeby. Aby edytować, kliknij Odblokuj.</small><label>Adres skryptu (…/exec)</label><input id=gurl disabled value="${esc(S.cfg.url)}"><label>Token</label><input id=gtok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false disabled value="${esc(S.cfg.token)}"><div class=row><button data-a=gunlock>🔓 Odblokuj edycję</button><button class=p data-a=gsave disabled>Zapisz</button><button data-a=gtest>Test</button></div></details>
 <details data-k=dane ${SO.dane?'open':''}><summary>Dane i synchronizacja</summary>
-<small>Synchronizacja przez Twój Dysk Google (folder „Petla”):</small>
+<small>Program sam sprawdza Twój Dysk Google (folder „Petla”) i sam wysyła zmiany. Przyciski są na wszelki wypadek:</small>
 <div class=row style="margin:6px 0 10px"><button class=p data-a=csave>☁️ Wyślij na Dysk</button><button data-a=cload>☁️ Pobierz z Dysku</button></div>
-<small style="color:${S.cloudDirty?'var(--y)':'var(--m)'};display:block;margin-bottom:12px">
-  ${S.cloudDirty?'⚠️ Masz lokalne zmiany, które nie zostały jeszcze wysłane na Dysk.<br>':''}
-  ${S.cloudSyncedAt?'Ostatnia synchronizacja: '+new Date(S.cloudSyncedAt).toLocaleString('pl-PL'):'Jeszcze nie synchronizowano z Dyskiem Google'}
-</small>
+<div id=chm_stan>${stanHtml()}</div>
+${localStorage.getItem(K_KOPIA)?'<div class=row style="margin-bottom:10px"><button data-a=kprzed>⬇ Kopia sprzed łączenia (plik)</button></div>':''}
 <hr style="border:0;border-top:1px solid #334155;margin:12px 0">
 <small>Pliki ręczne na tym urządzeniu (folder Pobrane):</small>
 <div class=row style="margin-top:6px"><button data-a=exp>⬇ Zapisz kopię (plik)</button><button data-a=imp>⬆ Wczytaj kopię (plik)</button></div>
@@ -261,9 +265,10 @@ AKCJE.plan_sv=async()=>{
 function ozywKier(w){
  const inp=w.querySelector('[data-km]');inp._geo=null;
  attachGeoBox(inp,null,g=>{inp._geo=g.city;inp.value=g.city},'',()=>{inp._geo=null});
- w.querySelector('[data-kx]').onclick=()=>w.remove();
+ w.querySelector('[data-kx]').onclick=()=>{PISZE=true;w.remove()};
 }
 AKCJE.kier_plus=async()=>{
+ PISZE=true;
  const l=$('#kier_l');l.insertAdjacentHTML('beforeend',wierszKier({d:1,m:''}));
  const w=[...l.querySelectorAll('[data-kier]')].pop();ozywKier(w);w.querySelector('[data-km]').focus();
 };
