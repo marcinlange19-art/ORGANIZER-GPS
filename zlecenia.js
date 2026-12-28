@@ -15,7 +15,7 @@ function fmtDatePl(d){
 }
 function jobsList(){const t=iso(new Date()),q=JQ||filtrOn(),L=pasujace(),dn=(a,b)=>(a.date||'').localeCompare(b.date||'');
  const age=j=>{if(!(j.created&&j.status==='Do umówienia'))return'';const n=Math.round((dt(t)-dt(j.created))/864e5);return`<small style="color:${n>14?'var(--y)':'var(--m)'}">⏱ czeka od ${n} dni</small>`};
- const G=[['wait','⏳ Do umówienia',L.filter(j=>j.status==='Do umówienia').sort((a,b)=>czekamy(a)-czekamy(b)||(czekamy(a)?a.cz.d.localeCompare(b.cz.d):(a.created||'').localeCompare(b.created||''))),1],['dop','☎ Do potwierdzenia',L.filter(doPotw).sort((a,b)=>dn(a,b)||(a.start||'').localeCompare(b.start||'')),1],['appr','❓ Zrobione? Kliknij',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date<t).sort(dn),1],['plan','📅 Zaplanowane',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date>=t).sort(dn),0],['done','✅ Wykonane',L.filter(j=>j.status==='Wykonane').sort((a,b)=>dn(b,a)),0],['canc','✖ Anulowane',L.filter(j=>j.status[0]==='A').sort(dn),0]];
+ const G=[['wait','⏳ Do umówienia',L.filter(j=>j.status==='Do umówienia').sort((a,b)=>czekamy(a)-czekamy(b)||(czekamy(a)?a.cz.d.localeCompare(b.cz.d):(a.created||'').localeCompare(b.created||''))),1],['dop','☎ Umówione, do potwierdzenia',L.filter(doPotw).sort((a,b)=>dn(a,b)||(a.start||'').localeCompare(b.start||'')),1],['appr','❓ Zrobione? Kliknij',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date<t).sort(dn),1],['plan','📅 Zaplanowane',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date>=t).sort(dn),0],['done','✅ Wykonane',L.filter(j=>j.status==='Wykonane').sort((a,b)=>dn(b,a)),0],['canc','✖ Anulowane',L.filter(j=>j.status[0]==='A').sort(dn),0]];
  if(q&&!L.length)return`<div class=card><b>Nic nie pasuje do wyszukiwania</b><br><small>${S.jobs.length?'Twoje zlecenia są całe ('+S.jobs.length+'), tylko ukryte.':'Nie masz jeszcze żadnych zleceń.'}</small><div class=row><button class=p data-a=jall>Pokaż wszystkie</button></div></div>`;
  return G.map(([k,tt,l,def])=>{const sh=k==='done'&&!q?l.slice(0,40):l;return`<details data-k="g_${k}" ${(q?l.length>0:(SO['g_'+k]===undefined?def&&l.length:SO['g_'+k]))?'open':''}><summary>${tt} (${l.length})</summary>${k==='wait'&&l.length&&!q?'<div class=row style="margin-bottom:8px"><button class=p data-a=tydz style="width:100%;font-size:16px;padding:13px">🗓 Zaplanuj tydzień</button></div>':''}${k==='dop'&&l.length?'<small>Zadzwoń do klienta i kliknij „Potwierdzone” albo „Nie pasuje”.</small>':''}${sh.map(j=>ptaszek(j)+age(j)+card(j)).join('')||'<small>brak</small>'}${sh.length<l.length?'<small>Pokazuję 40 najnowszych – resztę znajdziesz wyszukiwarką.</small>':''}</details>`}).join('')}
 
@@ -166,6 +166,18 @@ document.addEventListener('input',e=>{
  }
 });
 
+/* ===== POWIADOMIENIA ON / OFF =====
+   Które ramki są wyłączone i od kiedy, np. {dp:'2026-12-28'}. Osobno na każdym urządzeniu: poza danymi, kopią i Dyskiem. */
+const K_POW='petla3-powiadomienia',POWIAD=[['dp','☎ Do potwierdzenia','na Starcie'],['bk','👤 Brak telefonu do klienta','w Zleceniach'],['um','⏳ Do umówienia','na Starcie i w Zleceniach, razem z linijką „Pilne do umówienia”']];
+let POWOFF={};try{POWOFF=JSON.parse(localStorage.getItem(K_POW))||{}}catch(_){}
+AKCJE.pow=async({i})=>{
+ if(POWOFF[i])delete POWOFF[i];else POWOFF[i]=iso(new Date());
+ try{localStorage.setItem(K_POW,JSON.stringify(POWOFF))}catch(_){}
+ // włączona pokazuje się od razu, także gdy wcześniej schował ją krzyżyk
+ const r={dp:DPR,bk:BKR,um:UMR}[i];if(r&&!POWOFF[i]){r.doKiedy=0;r.dzien=''}
+ render();toast((POWOFF[i]?'OFF: ':'ON: ')+POWIAD.find(x=>x[0]===i)[1]);
+};
+
 /* ===== „DO POTWIERDZENIA” ===== */
 const zaIle=d=>Math.round((dt(d)-dt(iso(new Date())))/864e5);
 const kiedyDp=d=>{const n=zaIle(d);return n<0?'Termin minął':n===0?'DZIŚ':n===1?'Jutro':'Za '+n+' dni'};
@@ -175,7 +187,7 @@ const DPR={g:-1,doKiedy:0,dzien:'',html:''};
 const GRUPY_DP=[['dziś i jutro','#b91c1c','#fff','#ff7b7b'],['za 2–4 dni','#f59e0b','#1c1100','#f59e0b'],['za 5 dni i dalej','#ec4899','#1a0010','#f9a8d4']];
 function ramkaDp(){
  const L=S.jobs.filter(doPotw).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''));
- if(!L.length||DPR.doKiedy>Date.now()||DPR.dzien===iso(new Date()))return DPR.html='';
+ if(!L.length||POWOFF.dp||DPR.doKiedy>Date.now()||DPR.dzien===iso(new Date()))return DPR.html='';
  const G=[[],[],[]];L.forEach(j=>{const n=zaIle(j.date);G[n<=1?0:n<=4?1:2].push(j)});
  const lista=DPR.g>=0?G[DPR.g]:[];
  return DPR.html=`<div class=card style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>☎ Do potwierdzenia (${L.length})</b><button data-a=dpx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
@@ -195,7 +207,7 @@ function schowajRamke(r,opis,pokaz){
  o.querySelector('#dp15').onclick=()=>{r.doKiedy=Date.now()+9e5;o.close();pokaz()};
  o.querySelector('#dpot').onclick=()=>{r.dzien=iso(new Date());o.close();pokaz()};
 }
-AKCJE.dpx=async()=>schowajRamke(DPR,'Zlecenia zostają w swoich dniach i w Zleceniach, w grupie „Do potwierdzenia”.',pokazDp);
+AKCJE.dpx=async()=>schowajRamke(DPR,'Zlecenia zostają w swoich dniach i w Zleceniach, w grupie „Umówione, do potwierdzenia”.',pokazDp);
 
 /* ===== „BRAK TELEFONU DO KLIENTA” =====
    Ramka w Zleceniach. Kontakt wpisuje się od razu tutaj, do tych samych pól co w edycji. */
@@ -205,7 +217,7 @@ const brakTel=j=>!/\d/.test((j.phone||'')+(j.phone2||''))&&(j.status==='Do umów
 const poleBk=(j,k,n,p)=>`<label style="min-width:0">${n}<input data-bf=${k} type=search ${k.startsWith('phone')?'inputmode=tel':''} autocomplete=off placeholder="${p}" value="${esc((BKR.szkic[j.id]||{})[k]??j[k]??'')}" style="margin:2px 0 0;padding:9px"></label>`;
 function ramkaBk(){
  const L=S.jobs.filter(brakTel).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.start||'').localeCompare(b.start||'')||(a.created||'').localeCompare(b.created||''));
- if(!L.length||BKR.doKiedy>Date.now()||BKR.dzien===iso(new Date()))return BKR.html='';
+ if(!L.length||POWOFF.bk||BKR.doKiedy>Date.now()||BKR.dzien===iso(new Date()))return BKR.html='';
  const G=[[],[],[],[]];L.forEach(j=>{const n=j.date?zaIle(j.date):0;G[j.status==='Do umówienia'?3:n<=1?0:n<=4?1:2].push(j)});
  const lista=BKR.g>=0?[...G[BKR.g]].sort((a,b)=>doPotw(b)-doPotw(a)):[],dwa='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;max-width:460px';
  return BKR.html=`<div class=card style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>👤 Brak telefonu do klienta (${L.length})</b><button data-a=bkx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
@@ -240,7 +252,7 @@ const ileDni=n=>n+(n===1?' dzień':' dni');
 // 0 pilne: minęło „Czekamy”, do „Zrobić do” najwyżej 7 dni albo leży ponad 14 dni
 const grupaUm=j=>j.cz||j.zd&&zaIle(j.zd)<=7||lezy(j)>14?0:lezy(j)>=7?1:2;
 const listaUm=()=>S.jobs.filter(j=>j.status==='Do umówienia'&&!czekamy(j)).sort((a,b)=>(a.zd||'9').localeCompare(b.zd||'9')||(a.created||'').localeCompare(b.created||''));
-const schowanaUm=()=>UMR.doKiedy>Date.now()||UMR.dzien===iso(new Date());
+const schowanaUm=()=>!!POWOFF.um||UMR.doKiedy>Date.now()||UMR.dzien===iso(new Date());
 const opisCz=j=>!j.cz||j.status!=='Do umówienia'?'':czekamy(j)?`<b style="color:#7dd3fc;font-size:14px">⏸ czekamy do ${lab(j.cz.d)}</b>${j.cz.p?' <small>· '+esc(j.cz.p)+'</small>':''}`:`<b style="color:#ff7b7b;font-size:14px">⏰ Czekanie minęło ${lab(j.cz.d)}</b>${j.cz.p?' <small>· '+esc(j.cz.p)+'</small>':''}`;
 // Wspólne dla ramek: „Edytuj” w rogu, opis zlecenia i telefon
 const edRam=j=>`<button data-a=edit data-i="${j.id}" style="float:right;margin:0 0 4px 8px;padding:8px 10px;font-size:13px">✏ Edytuj</button>`;
