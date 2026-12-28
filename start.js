@@ -25,12 +25,13 @@ const wGrafiku=j=>!!j.date&&(j.status==='Zaplanowane'||j.status==='Wykonane');
 const koniecOd=h=>hm(Math.min(Math.max(h,0),23+59/60));
 
 // podpowiedź, ile nieumówionych zleceń czeka w tym samym kierunku
-const czekaObok=(city,ex)=>{const n=S.jobs.filter(x=>x.status==='Do umówienia'&&x.id!==ex&&(x.city===miasto(city)||loopR([mj(x)],city,'')<=.6)).length;return n?'<p>💡 W „Do umówienia” czeka jeszcze '+n+' zleceń w tym kierunku – warto umówić razem.</p>':''};
+const czekaObok=(city,ex)=>{const n=S.jobs.filter(x=>x.status==='Do umówienia'&&!czekamy(x)&&x.id!==ex&&(x.city===miasto(city)||loopR([mj(x)],city,'')<=.6)).length;return n?'<p>💡 W „Do umówienia” czeka jeszcze '+n+' zleceń w tym kierunku – warto umówić razem.</p>':''};
 
 function jobForm(j){j=j||{};
  let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
  const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
  const isTravPaid=(j.trav>0||j.travPaid);
+ const dpNa=!j.id||j.status==='Do umówienia'||doPotw(j); // nowe i nieumówione: od razu „Do potwierdzenia”
  const o=modal(`<h3>${j.id?'Edytuj zlecenie':'Dodaj zlecenie'}</h3>
 ${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
@@ -46,8 +47,8 @@ ${ordIn(j)}
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=sob type=checkbox ${j.sob?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Tylko soboty</b> <small>(podpowiadaj same soboty)</small></label>
 <label>Godzina rozpoczęcia (puste = podpowiem)</label><input id=start type=time value="${j.start||''}">
 ${j.id?`<div id=end_wrap style="${j.status==='Wykonane'?'':'display:none'}"><label>Godzina zakończenia</label><input id=end type=time value="${j.end||''}"></div>`:''}
-<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.start&&j.fix!==false&&!doPotw(j)?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
-<div id=dp_wrap style="${j.status==='Wykonane'?'display:none':''}">${poleDp(doPotw(j))}</div>
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${j.start&&j.fix!==false&&!dpNa?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
+<div id=dp_wrap style="${j.status==='Wykonane'?'display:none':''}">${poleDp(dpNa)}</div>
 <div class=row><button id=sug>💡 Podpowiedz termin</button><span id=mk></span></div>
 <div id=sres></div>
 <label>Osoba kontaktowa 1 (np. zlecający / szef)</label><input id=person type=search value="${esc(j.person)}">
@@ -136,6 +137,15 @@ ${j.id?`<label>Status</label><select id=st>${opcjeSt(doPotw(j)?DP:j.status)}</se
  dpF.addEventListener('change',()=>{if(dpF.checked)ptaszekF.checked=false;dpNaSt();syncEnd()});
  ptaszekF.addEventListener('change',()=>{if(ptaszekF.checked&&dpF.checked){dpF.checked=false;dpNaSt()}});
  if(stF)stF.addEventListener('change',()=>{dpF.checked=stF.value===DP;if(dpF.checked)ptaszekF.checked=false;o.querySelector('#dp_wrap').style.display=stF.value==='Wykonane'?'none':''});
+ // Inny dzień umówionego zlecenia: klient musi potwierdzić od nowa. Powrót do dawnej daty przywraca ptaszki
+ const fix0=ptaszekF.checked,st0=stF?stF.value:'';let inny=false;
+ const poDacie=()=>{
+  if(!j.id||!j.date||doPotw(j)||!['Zaplanowane','Anulowane przez zleceniodawcę'].includes(j.status)||stF.value==='Wykonane')return;
+  const d=v(o,'date');
+  if(d&&d!==j.date){if(!inny){inny=true;dpF.checked=true;ptaszekF.checked=false;stF.value=DP}}
+  else if(d&&inny){inny=false;dpF.checked=false;ptaszekF.checked=fix0;stF.value=st0}
+ };
+ o.querySelector('#date').addEventListener('change',poDacie);
  // wykonane: po zmianie startu lub czasu pracy koniec przesuwa się sam
  let byl={start:j.start||'',h:+j.h||1};
  const syncEnd=()=>{
@@ -161,7 +171,7 @@ ${j.id?`<label>Status</label><select id=st>${opcjeSt(doPotw(j)?DP:j.status)}</se
   const c=mj(x),l=await candsPewne(c,workH,j.id,v(o,'date'),pc,{f:v(o,'wf'),t:v(o,'wt')},tp,ord,sob());
   if(!sprawdzListe()||moje!==szukNr)return;
   r.innerHTML=czekaObok(c,j.id)+(l.length?propHtml(l,c,'Wybierz',v(o,'zd'),pc+(tp?+v(o,'trav')||0:0)):'<p>Brak wolnych '+(sob()?'sobót':'terminów')+' w najbliższych 5 tygodniach.</p>');
-  r.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!sprawdzListe())return;kluczListy='';const g=b.closest('.pc').querySelector('input').value,ta=j.start&&j.fix!==false&&j.date===b.dataset.s&&j.start===g;o.querySelector('#date').value=b.dataset.s;o.querySelector('#start').value=g;if(!dpF.checked)ptaszekF.checked=!!g&&(ta||g!==l.find(x=>x.s===b.dataset.s).start);r.innerHTML='';syncEnd();mark()})};
+  r.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!sprawdzListe())return;kluczListy='';const g=b.closest('.pc').querySelector('input').value,ta=j.start&&j.fix!==false&&j.date===b.dataset.s&&j.start===g;o.querySelector('#date').value=b.dataset.s;o.querySelector('#start').value=g;poDacie();if(!dpF.checked)ptaszekF.checked=!!g&&(ta||g!==l.find(x=>x.s===b.dataset.s).start);r.innerHTML='';syncEnd();mark()})};
  if(j.id)o.querySelector('#del').onclick=async()=>{if(await askC('Usunąć to zlecenie na stałe?\n\n'+opisZl(j),'Tak, usuń')){const oldD=j.date;stk(j,{});S.jobs=S.jobs.filter(x=>x.id!==j.id);save();o.close();render();if(wGrafiku(j))await checkDayRecalc(oldD)}};
  
  let savingNow=false;
@@ -176,7 +186,6 @@ ${j.id?`<label>Status</label><select id=st>${opcjeSt(doPotw(j)?DP:j.status)}</se
   const workH=ph(v(o,'h'));
   if(!workH){toast('Wpisz poprawny czas pracy (np. 1:30, 45 min, 1.5)');unlock();return}
   if(j.id&&v(o,'st')==='Wykonane'&&!v(o,'date')){toast('Wykonane zlecenie musi mieć datę. Wpisz ją w polu „Termin”.');unlock();return}
-  if(dpF.checked&&!v(o,'date')){toast('„Do potwierdzenia” musi mieć termin. Wpisz datę albo odznacz ptaszek.');unlock();return}
   syncEnd();
 
   const travPaid=o.querySelector('#trav_paid').checked;
@@ -196,7 +205,7 @@ ${j.id?`<label>Status</label><select id=st>${opcjeSt(doPotw(j)?DP:j.status)}</se
   if(wasCanc&&n.date&&(!stEl||dateChangedFromCanc))curSt='Zaplanowane';
   if(!n.date&&curSt==='Zaplanowane')curSt='Do umówienia';
   n.status=curSt;
-  if(n.status==='Do umówienia'){if(j.dp)delete n.fix}else delete n.np;
+  if(n.status==='Do umówienia'){if(j.dp)delete n.fix;if(j.id&&j.status!==n.status)n.created=iso(new Date())}else delete n.np;
   if(n.status!=='Zaplanowane')delete n.dp;
   if(n.status==='Wykonane'){if(v(o,'end'))n.end=v(o,'end');else delete n.end}else delete n.end;
 
@@ -260,8 +269,8 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
 </div>
 <label>Zrobić do (nieobowiązkowe, termin od zleceniodawcy)</label><input id=zd type=date value="${j.zd||''}">
 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=sob type=checkbox ${j.sob?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">Tylko soboty</b> <small>(podpowiadaj same soboty)</small></label>
-<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox ${initTime&&j.fix!==false&&!doPotw(j)?'checked':''} style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
-${poleDp(doPotw(j))}
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input id=fix type=checkbox style="width:18px;height:18px;margin:0"><b style="font-size:14px">🔒 Godzina umówiona – nie ruszać</b></label>
+${poleDp(true)}
 <div id=want_res></div>
 <div class=row style="margin-top:10px"><button id=x>Zamknij</button><button class=p id=go>Szukaj innych propozycji (pętli)</button></div><div id=res></div>`);
  
@@ -420,7 +429,7 @@ ${poleDp(doPotw(j))}
   await znajdzPunkt(gdzie);
   const m=mj(gdzie),l=await candsPewne(m,h,j.id,v(o,'want'),pc,w2,travPaid,ord,sob());
   if(!sprawdzListe()||moje!==szukNr)return;
-  root.innerHTML=czekaObok(m,j.id)+(l.length?'<small>Klient zgodził się na godzinę? Zaznacz przy niej „Godzina umówiona”. Gdy sam poprawisz godzinę, zaznaczy się sama. Masz jeszcze zadzwonić? Zaznacz „Do potwierdzenia”.</small>'+propHtml(l,city,'Zapisz w grafiku',v(o,'zd'),pc+getTravVal(travPaid),dpEl.checked?'dp':true)+'<small>Zielony: to samo miasto / dobra pętla · Żółty: czas na styk / dłuższy dzień · Szary: wolny dzień. Godzinę możesz zmienić.</small>':'<p>Brak wolnych '+(sob()?'sobót':'terminów')+' w najbliższych 5 tygodniach.</p>');
+  root.innerHTML=czekaObok(m,j.id)+(l.length?'<small>Od razu zaznaczone jest „Do potwierdzenia”. Klient już się zgodził? Zaznacz przy tym dniu „Godzina umówiona”.</small>'+propHtml(l,city,'Zapisz w grafiku',v(o,'zd'),pc+getTravVal(travPaid),dpEl.checked?'dp':true)+'<small>Zielony: to samo miasto / dobra pętla · Żółty: czas na styk / dłuższy dzień · Szary: wolny dzień. Godzinę możesz zmienić.</small>':'<p>Brak wolnych '+(sob()?'sobót':'terminów')+' w najbliższych 5 tygodniach.</p>');
   root.querySelectorAll('.pc').forEach(k=>{const g=k.querySelector('input'),f=k.querySelector('[data-um]'),d=k.querySelector('[data-dpp]');para(f,d);g.oninput=()=>{if(!d.checked)f.checked=!!g.value}});
   root.querySelectorAll('[data-s]').forEach(b=>b.onclick=razem(async()=>{
    if(!sprawdzListe())return;
@@ -439,7 +448,7 @@ ${poleDp(doPotw(j))}
 }
 
 function ekranStart(t,w,old){let h='';
- h=`<div class=big><button class=p data-a=find>📞 Znajdź termin</button><button data-a=add>➕ Dodaj zlecenie</button></div><div id=dopr>${ramkaDp()}</div>${bubbles(t)}${old.length?`<h3 style="color:var(--y)">⏳ Zrobione? Kliknij (${old.length})</h3><small>Minęła data – zatwierdź jako wykonane albo cofnij do umówienia.</small>${old.map(card).join('')}`:''}<div class=cols><div>${day(t,'Dziś')}${day(add(t,1),'Jutro')}</div><div class=lap><h3>Ten tydzień</h3>${wsum(mon(t))}<h3>Do umówienia (${w.length})</h3>${w.map(card).join('')||'<small>brak</small>'}<p><small>Skróty: N – nowe zlecenie, F – znajdź termin, ◀ ▶ – tydzień w kalendarzu, Esc – zamknij okno</small></p></div></div>`;
+ h=`<div class=big><button class=p data-a=find>📞 Znajdź termin</button><button data-a=add>➕ Dodaj zlecenie</button></div><div id=dopr>${ramki('home')}</div>${bubbles(t)}${old.length?`<h3 style="color:var(--y)">⏳ Zrobione? Kliknij (${old.length})</h3><small>Minęła data – zatwierdź jako wykonane albo cofnij do umówienia.</small>${old.map(card).join('')}`:''}<div class=cols><div>${day(t,'Dziś')}${day(add(t,1),'Jutro')}</div><div class=lap><h3>Ten tydzień</h3>${wsum(mon(t))}<h3>Do umówienia (${w.length})</h3>${w.map(card).join('')||'<small>brak</small>'}<p><small>Skróty: N – nowe zlecenie, F – znajdź termin, ◀ ▶ – tydzień w kalendarzu, Esc – zamknij okno</small></p></div></div>`;
  return h;
 }
 

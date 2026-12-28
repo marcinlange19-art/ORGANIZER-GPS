@@ -279,7 +279,7 @@ function ulozDzien(s,lista,godziny){
 function planujDni(od,ile){
  const dzis=iso(new Date()),kon=add(od,ile-1),dni=[];
  for(let s=od<dzis?dzis:od;s<=kon;s=add(s,1))if(dzienOtwarty(s))dni.push(s);
- const L=S.jobs.filter(j=>j.status==='Do umówienia'&&j.city);
+ const L=S.jobs.filter(j=>j.status==='Do umówienia'&&j.city&&!czekamy(j));
  const sob=s=>dt(s).getDay()===6,pierwszy=od<dzis?dzis:od,spoznione=j=>!!j.zd&&j.zd<pierwszy; // termin minął: planujemy jak najszybciej, z ostrzeżeniem
  const pilne=j=>!!j.zd&&j.zd<=kon,mozna=(j,s)=>!!j.sob===sob(s)&&(!j.zd||spoznione(j)||s<=j.zd),kw=j=>(+j.price||0)+(+j.trav||0);
  const D={};dni.forEach((s,i)=>{const stare=zDnia(s);D[s]={i,stare,trav:jazdaDnia(s),ret:powrot(s),kon:koniecDnia(s)}});
@@ -358,7 +358,7 @@ function planujDni(od,ile){
 
 // Plan na prawdziwych czasach: pyta Google tylko o potrzebne przejazdy i liczy jeszcze raz
 async function planujPewne(od,ile,aktualne=()=>true){
- const L=S.jobs.filter(j=>j.status==='Do umówienia'&&j.city),zDni=S.jobs.filter(j=>wGrafiku(j)&&j.date>=od&&j.date<add(od,ile));
+ const L=S.jobs.filter(j=>j.status==='Do umówienia'&&j.city&&!czekamy(j)),zDni=S.jobs.filter(j=>wGrafiku(j)&&j.date>=od&&j.date<add(od,ile));
  const online=!!(S.cfg.url&&S.cfg.token)&&navigator.onLine!==false;
  const miejsca=()=>[...new Set([...L,...zDni].map(mj))];
  if(online){

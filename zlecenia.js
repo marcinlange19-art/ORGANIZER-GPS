@@ -15,7 +15,7 @@ function fmtDatePl(d){
 }
 function jobsList(){const t=iso(new Date()),q=JQ||filtrOn(),L=pasujace(),dn=(a,b)=>(a.date||'').localeCompare(b.date||'');
  const age=j=>{if(!(j.created&&j.status==='Do umówienia'))return'';const n=Math.round((dt(t)-dt(j.created))/864e5);return`<small style="color:${n>14?'var(--y)':'var(--m)'}">⏱ czeka od ${n} dni</small>`};
- const G=[['wait','⏳ Do umówienia',L.filter(j=>j.status==='Do umówienia').sort((a,b)=>(a.created||'').localeCompare(b.created||'')),1],['dop','☎ Do potwierdzenia',L.filter(doPotw).sort((a,b)=>dn(a,b)||(a.start||'').localeCompare(b.start||'')),1],['appr','❓ Zrobione? Kliknij',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date<t).sort(dn),1],['plan','📅 Zaplanowane',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date>=t).sort(dn),0],['done','✅ Wykonane',L.filter(j=>j.status==='Wykonane').sort((a,b)=>dn(b,a)),0],['canc','✖ Anulowane',L.filter(j=>j.status[0]==='A').sort(dn),0]];
+ const G=[['wait','⏳ Do umówienia',L.filter(j=>j.status==='Do umówienia').sort((a,b)=>czekamy(a)-czekamy(b)||(czekamy(a)?a.cz.d.localeCompare(b.cz.d):(a.created||'').localeCompare(b.created||''))),1],['dop','☎ Do potwierdzenia',L.filter(doPotw).sort((a,b)=>dn(a,b)||(a.start||'').localeCompare(b.start||'')),1],['appr','❓ Zrobione? Kliknij',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date<t).sort(dn),1],['plan','📅 Zaplanowane',L.filter(j=>j.status==='Zaplanowane'&&!doPotw(j)&&j.date>=t).sort(dn),0],['done','✅ Wykonane',L.filter(j=>j.status==='Wykonane').sort((a,b)=>dn(b,a)),0],['canc','✖ Anulowane',L.filter(j=>j.status[0]==='A').sort(dn),0]];
  if(q&&!L.length)return`<div class=card><b>Nic nie pasuje do wyszukiwania</b><br><small>${S.jobs.length?'Twoje zlecenia są całe ('+S.jobs.length+'), tylko ukryte.':'Nie masz jeszcze żadnych zleceń.'}</small><div class=row><button class=p data-a=jall>Pokaż wszystkie</button></div></div>`;
  return G.map(([k,tt,l,def])=>{const sh=k==='done'&&!q?l.slice(0,40):l;return`<details data-k="g_${k}" ${(q?l.length>0:(SO['g_'+k]===undefined?def&&l.length:SO['g_'+k]))?'open':''}><summary>${tt} (${l.length})</summary>${k==='wait'&&l.length&&!q?'<div class=row style="margin-bottom:8px"><button class=p data-a=tydz style="width:100%;font-size:16px;padding:13px">🗓 Zaplanuj tydzień</button></div>':''}${k==='dop'&&l.length?'<small>Zadzwoń do klienta i kliknij „Potwierdzone” albo „Nie pasuje”.</small>':''}${sh.map(j=>ptaszek(j)+age(j)+card(j)).join('')||'<small>brak</small>'}${sh.length<l.length?'<small>Pokazuję 40 najnowszych – resztę znajdziesz wyszukiwarką.</small>':''}</details>`}).join('')}
 
@@ -41,6 +41,7 @@ function card(j){const i=` data-i="${j.id}"`,p=j.status==='Zaplanowane',dp=doPot
  }
  return`<div class="card${dp?' dop':''}">${dp?`<span class=znak>☎ DO POTWIERDZENIA</span>${j.date<=dzis?`<div style="color:var(--r);font-weight:800;margin:4px 0">⚠️ Termin ${j.date===dzis?'jest dziś':'już minął'}, a klient nie potwierdził</div>`:zaIle(j.date)<=4?`<div style="color:${zaIle(j.date)===1?'#ff7b7b':'var(--y)'};font-weight:800;margin:4px 0">${kiedyDp(j.date)}, zadzwoń do klienta</div>`:'<br>'}`:''}<b>${esc(j.ord)}</b> · ${esc(j.city)}${dateTxt}${j.start?' · '+(j.fix===false?'':'🔒 ')+'<span class=m>'+j.start+'–'+hm(tm(j.start)+ +j.h)+'</span>':''}<br>${esc(j.what)} <small>(${fh(+j.h)}${j.price?' · '+j.price+' zł':''}${j.trav?' + dojazd '+j.trav+' zł':''})</small>${j.status==='Wykonane'?' ✔':''}${isCanc?' ✖':''}${j.sob&&j.status!=='Wykonane'?'<br><small style="color:var(--y)">📅 tylko soboty</small>':''}${j.zd&&j.status!=='Wykonane'&&!isCanc?`<br><small style="color:${poTerminie(j)||j.zd<dzis?'var(--r)':'var(--y)'};font-weight:700">⏰ Zrobić do: ${fmtDatePl(j.zd)}${poTerminie(j)?' (zaplanowane później)':j.zd<dzis?' (termin minął)':''}</small>`:''}${dp&&czasySzacowane(j.date)?'<br><small>~ czasy dojazdu szacowane</small>':''}
 ${j.np&&j.status==='Do umówienia'?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><small>nie pasowało: ${lab(j.np.d)}, ${j.np.s}</small>${j.np.d>=dzis?`<button data-a=jednak${i} style="padding:6px 10px;font-size:13px">↩ Jednak pasuje</button>`:''}</div>`:''}
+${opisCz(j)?'<div style="margin-top:6px">'+opisCz(j)+'</div>':''}
 ${depInfo}
 ${j.formatted||j.addr?'<br><small>📍 '+esc(j.formatted||(j.addr+', '+j.city))+'</small>':''}
 ${j.dev?'<br><small>📦 '+esc(j.dev)+' × '+(j.qty||1)+(short(j)?' ⚠ brak w magazynie':'')+'</small>':''}
@@ -51,12 +52,12 @@ ${dp?`<div class=trzy>${j.phone?`<a href="tel:${esc(j.phone)}"><button class=p>�
 <div class=row>${j.phone&&!dp?`<a href="tel:${esc(j.phone)}"><button class=p>☎ ${esc(j.person||'Zadzwoń')}</button></a>`:''}
 ${j.phone2?`<a href="tel:${esc(j.phone2)}"><button class=p style="background:#0ea5e9">☎ 2: ${esc(j.person2||'Zadzwoń')}</button></a>`:''}
 ${p?`<a href="https://www.google.com/maps/dir/?api=1&destination=${navDest}" target=_blank rel=noopener><button>🧭 Nawiguj</button></a>`:''}
-${p?`<button data-a=done${i}>✔ Wykonane</button><button class=mb data-a=more>⋯</button><span class=more><button data-a=meet${i}>⇄ Przesuń</button>${dp?'':`<button data-a=drop${i}>↩ Wypadło</button>`}<button data-a=canc${i}>✖ Anulowane</button><button data-a=edit${i}>✏ Edytuj</button><button class=d data-a=jdel${i}>🗑 Usuń</button></span>`:`${(j.status==='Do umówienia'||isCanc)?`<button class=p data-a=meet${i}>Umów</button>`:''}<button data-a=edit${i}>✏ Edytuj</button><button class=d data-a=jdel${i}>🗑 Usuń</button>`}</div></div>`}
+${p?`<button data-a=done${i}>✔ Wykonane</button><button class=mb data-a=more>⋯</button><span class=more><button data-a=meet${i}>⇄ Przesuń</button>${dp?'':`<button data-a=drop${i}>↩ Wypadło</button>`}<button data-a=canc${i}>✖ Anulowane</button><button data-a=edit${i}>✏ Edytuj</button><button class=d data-a=jdel${i}>🗑 Usuń</button></span>`:`${(j.status==='Do umówienia'||isCanc)?`<button class=p data-a=meet${i}>Umów</button>`:''}${j.status==='Do umówienia'?`<button data-a=czek${i}>⏸ ${czekamy(j)?'Zmień czekanie':'Czekamy'}</button>`:''}<button data-a=edit${i}>✏ Edytuj</button><button class=d data-a=jdel${i}>🗑 Usuń</button>`}</div></div>`}
 
 function ekranZlecenia(t,w,old){
  const ords=[...new Set(S.jobs.map(j=>j.ord))].sort();
  return`<input id=jq type=search placeholder="🔍 Szukaj (zleceniodawca, miasto, ulica, co, telefon, kontakt…)" value="${esc(JQ)}">
-<div id=brak>${ramkaBk()}</div>
+<div id=brak>${ramki('jobs')}</div>
 <details data-k=filtr ${SO.filtr?'open':''}><summary>⚙ Filtry${filtrOn()?' (włączone)':''}</summary>
 <label>Kontrahent (tylko ze zleceniami)</label><select data-f=ord><option value="">wszyscy</option>${ords.map(n=>`<option${n===FILTR.ord?' selected':''}>${esc(n)}</option>`).join('')}</select>
 <label>Termin od</label><input type=date data-f=od value="${FILTR.od}"><label>Termin do</label><input type=date data-f=doo value="${FILTR.doo}">
@@ -95,8 +96,11 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
 <div class=row><button id=x>Anuluj</button><button class=p id=zok>✔ Zatwierdź</button></div>`);
  const rows=[...o.querySelectorAll('[data-r]')],extra=list.map(()=>({})),el=(r,p)=>r.querySelector('[data-p='+p+']');
  const info=()=>rows.forEach((r,k)=>{const x=extra[k];r.querySelector('[data-info]').textContent=[x.ord&&'→ '+x.ord,x.dev&&'📦 '+x.dev].filter(Boolean).join(' · ')});
+ // inny dzień: od razu „Do potwierdzenia”, widać to na liście statusów
+ const poDacie=(r,k)=>{const s=el(r,'status'),d=el(r,'date').value;if(d&&d!==(list[k].date||'')&&['Zaplanowane','Do umówienia'].includes(s.value))s.value=DP};
+ rows.forEach((r,k)=>el(r,'date').addEventListener('change',()=>poDacie(r,k)));
  o.querySelector('#a_go').onclick=()=>{rows.forEach((r,k)=>{
-  if(v(o,'a_date'))el(r,'date').value=v(o,'a_date');if(v(o,'a_price'))el(r,'price').value=v(o,'a_price');if(v(o,'a_st'))el(r,'status').value=v(o,'a_st');
+  if(v(o,'a_date'))el(r,'date').value=v(o,'a_date');if(v(o,'a_price'))el(r,'price').value=v(o,'a_price');if(v(o,'a_st'))el(r,'status').value=v(o,'a_st');else if(v(o,'a_date'))poDacie(r,k);
   if(v(o,'a_ord'))extra[k].ord=v(o,'a_ord');if(v(o,'a_dev'))extra[k].dev=v(o,'a_dev')});info();toast('Wstawiono do podglądu')};
  o.querySelector('#a_cen').onclick=()=>{let n=0;rows.forEach((r,k)=>{const c=list[k].usl&&pr(extra[k].ord||list[k].ord,list[k].usl);if(c){el(r,'price').value=c.p;n++}});toast('Ceny z cennika: '+n+' z '+rows.length+' (tylko zlecenia z wybraną usługą z cennika)')};
  o.querySelector('#zok').onclick=async()=>{
@@ -106,9 +110,9 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
   rows.forEach((r,k)=>{
    const j=list[k],prev={...j};
    let date=el(r,'date').value,start=el(r,'start').value,status=el(r,'status').value;
-   const price=+el(r,'price').value||0,potw=status===DP; // „Do potwierdzenia” to zaplanowane z polem dp
+   const price=+el(r,'price').value||0;let potw=status===DP; // „Do potwierdzenia” to zaplanowane z polem dp
    if(potw)status='Zaplanowane';
-   if(date&&status==='Do umówienia'&&date!==(prev.date||''))status='Zaplanowane';
+   if(date&&status==='Do umówienia'&&date!==(prev.date||'')){status='Zaplanowane';potw=true}
    if(status==='Do umówienia'){date='';start='';delete j.fix;delete j.dp;if(prev.status!==status)j.created=iso(new Date())}
    if(status==='Zaplanowane'&&!date)status='Do umówienia';
    Object.assign(j,extra[k],{date,start,status,price});
@@ -176,11 +180,11 @@ function ramkaDp(){
  const lista=DPR.g>=0?G[DPR.g]:[];
  return DPR.html=`<div class=card style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>☎ Do potwierdzenia (${L.length})</b><button data-a=dpx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
 <div style="display:flex;gap:4px">${GRUPY_DP.map(([n,tlo,kol],i)=>`<button data-a=dpg data-i="${i}" aria-pressed=${DPR.g===i&&!!G[i].length} style="flex:1 1 0;min-width:0;background:${DPR.g===i&&G[i].length?'#334155':'none'};padding:6px 2px;font-size:12px;font-weight:400"><span style="display:flex;width:52px;height:52px;border-radius:50%;margin:0 auto 5px;align-items:center;justify-content:center;font-size:22px;font-weight:800;background:${G[i].length?tlo:'#334155'};color:${G[i].length?kol:'var(--m)'}">${G[i].length}</span>${n}</button>`).join('')}</div>
-${lista.map(j=>`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><b style="color:${GRUPY_DP[DPR.g][3]}">${kiedyDp(j.date)}</b> <small>${lab(j.date)}${j.start?' · '+j.start:''}</small><br><b>${esc(j.ord)}</b> · ${esc(j.city)}${j.what?'<br><small>'+esc(j.what)+'</small>':''}${j.person?'<br><small>👤 '+esc(j.person)+'</small>':''}
-<div class=trzy>${j.phone?`<a href="tel:${esc(j.phone)}"><button class=p>☎ Zadzwoń</button></a>`:''}<button data-a=potw data-i="${j.id}" style="background:var(--g);color:#04210f">✔ Potwierdzone</button><button class=d data-a=niep data-i="${j.id}">✖ Nie pasuje</button></div></div>`).join('')}</div>`;
+${lista.map(j=>`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px">${edRam(j)}<b style="color:${GRUPY_DP[DPR.g][3]}">${kiedyDp(j.date)}</b> <small>${lab(j.date)}${j.start?' · '+j.start:''}</small><br>${opisRam(j)}
+<div class=trzy>${telRam(j)}<button data-a=potw data-i="${j.id}" style="background:var(--g);color:#04210f">✔ Potwierdzone</button><button class=d data-a=niep data-i="${j.id}">✖ Nie pasuje</button></div></div>`).join('')}${linijkaUm()}</div>`;
 }
 // Odświeża samą ramkę, bez ruszania reszty ekranu
-function pokazDp(){const a=$('#dopr'),bylo=DPR.html;if(a&&ramkaDp()!==bylo)a.innerHTML=DPR.html}
+const pokazDp=()=>pokazRamki('home');
 const odswiezRamki=()=>{pokazDp();pokazBk()};
 setInterval(odswiezRamki,20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')odswiezRamki()});
@@ -197,25 +201,25 @@ AKCJE.dpx=async()=>schowajRamke(DPR,'Zlecenia zostają w swoich dniach i w Zlece
    Ramka w Zleceniach. Kontakt wpisuje się od razu tutaj, do tych samych pól co w edycji. */
 const BKR={g:-1,doKiedy:0,dzien:'',html:'',szkic:{}}; // szkic: wpisane, jeszcze niezapisane, żeby odświeżenie ekranu ich nie skasowało
 const GRUPY_BK=[...GRUPY_DP.slice(0,2),['od 5 dni',...GRUPY_DP[2].slice(1)],['bez terminu','#0284c7','#fff','#7dd3fc']];
-const brakTel=j=>!/\d/.test((j.phone||'')+(j.phone2||''))&&(j.status==='Do umówienia'||j.status==='Zaplanowane'&&j.date>=iso(new Date()));
+const brakTel=j=>!/\d/.test((j.phone||'')+(j.phone2||''))&&(j.status==='Do umówienia'&&!czekamy(j)||j.status==='Zaplanowane'&&j.date>=iso(new Date()));
 const poleBk=(j,k,n,p)=>`<label style="min-width:0">${n}<input data-bf=${k} type=search ${k.startsWith('phone')?'inputmode=tel':''} autocomplete=off placeholder="${p}" value="${esc((BKR.szkic[j.id]||{})[k]??j[k]??'')}" style="margin:2px 0 0;padding:9px"></label>`;
 function ramkaBk(){
  const L=S.jobs.filter(brakTel).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.start||'').localeCompare(b.start||'')||(a.created||'').localeCompare(b.created||''));
  if(!L.length||BKR.doKiedy>Date.now()||BKR.dzien===iso(new Date()))return BKR.html='';
  const G=[[],[],[],[]];L.forEach(j=>{const n=j.date?zaIle(j.date):0;G[j.status==='Do umówienia'?3:n<=1?0:n<=4?1:2].push(j)});
- const lista=BKR.g>=0?G[BKR.g]:[],dwa='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;max-width:460px';
+ const lista=BKR.g>=0?[...G[BKR.g]].sort((a,b)=>doPotw(b)-doPotw(a)):[],dwa='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;max-width:460px';
  return BKR.html=`<div class=card style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>👤 Brak telefonu do klienta (${L.length})</b><button data-a=bkx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
 <div style="display:flex;gap:3px">${GRUPY_BK.map(([n,tlo,kol],i)=>`<button data-a=bkg data-i="${i}" aria-pressed=${BKR.g===i&&!!G[i].length} style="flex:1 1 0;min-width:0;background:${BKR.g===i&&G[i].length?'#334155':'none'};padding:6px 1px;font-size:12px;font-weight:400"><span style="display:flex;width:46px;height:46px;border-radius:50%;margin:0 auto 5px;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:${G[i].length?tlo:'#334155'};color:${G[i].length?kol:'var(--m)'}">${G[i].length}</span>${n}</button>`).join('')}</div>
-${lista.map(j=>{const dwie=(BKR.szkic[j.id]||{}).dwie??!!j.person2;return`<div data-bk="${j.id}" style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><b style="color:${GRUPY_BK[BKR.g][3]}">${j.date?kiedyDp(j.date):'Do umówienia'}</b>${j.date?` <small>${lab(j.date)}${j.start?' · '+j.start:''}</small>`:''}<br><b>${esc(j.ord)}</b> · ${esc(j.city)}${j.addr?'<small>, '+esc(j.addr)+'</small>':''}${j.what?'<br><small>'+esc(j.what)+'</small>':''}
+${lista.map(j=>{const dwie=(BKR.szkic[j.id]||{}).dwie??!!j.person2;return`<div data-bk="${j.id}" style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px">${edRam(j)}${doPotw(j)?'<span class=znak>☎ DO POTWIERDZENIA</span><br>':''}<b style="color:${GRUPY_BK[BKR.g][3]}">${j.date?kiedyDp(j.date):'Do umówienia'}</b>${j.date?` <small>${lab(j.date)}${j.start?' · '+j.start:''}</small>`:''}<br><b>${esc(j.ord)}</b> · ${esc(j.city)}${j.addr?'<small>, '+esc(j.addr)+'</small>':''}${j.what?'<br><small>'+esc(j.what)+'</small>':''}
 <div style="${dwa}">${poleBk(j,'person','Osoba 1','np. szef')}${poleBk(j,'phone','Telefon 1','')}</div>
 <div data-dwie style="${dwa}${dwie?'':';display:none'}">${poleBk(j,'person2','Osoba 2','np. kierowca')}${poleBk(j,'phone2','Telefon 2','')}</div>
-<div style="${dwa}"><button data-a=bk2 data-i="${j.id}" style="padding:10px 4px;font-size:13px">${dwie?'－ Schowaj drugą':'＋ Druga osoba'}</button><button class=p data-a=bks data-i="${j.id}" style="padding:10px 4px;font-size:13px">Zapisz kontakt</button></div></div>`}).join('')}</div>`;
+<div style="${dwa}"><button data-a=bk2 data-i="${j.id}" style="padding:10px 4px;font-size:13px">${dwie?'－ Schowaj drugą':'＋ Druga osoba'}</button><button class=p data-a=bks data-i="${j.id}" style="padding:10px 4px;font-size:13px">Zapisz kontakt</button></div></div>`}).join('')}${linijkaUm()}</div>`;
 }
 // W trakcie pisania ramka się nie odświeża
-function pokazBk(){const a=$('#brak'),bylo=BKR.html;if(!a||a.contains&&a.contains(document.activeElement)&&document.activeElement.dataset.bf)return;if(ramkaBk()!==bylo)a.innerHTML=BKR.html}
+const pokazBk=()=>pokazRamki('jobs');
 const szkicBk=i=>BKR.szkic[i]=BKR.szkic[i]||{};
 document.addEventListener('input',e=>{const k=e.target.dataset?.bf,w=k&&e.target.closest('[data-bk]');if(w)szkicBk(w.dataset.bk)[k]=e.target.value});
-AKCJE.bkg=async({i})=>{BKR.g=BKR.g===+i?-1:+i;const a=$('#brak');if(a)a.innerHTML=ramkaBk()};
+AKCJE.bkg=async({i})=>{BKR.g=BKR.g===+i?-1:+i;pokazRamki('jobs',true)};
 AKCJE.bk2=async({b,i})=>{const w=b.closest('[data-bk]').querySelector('[data-dwie]'),pokaz=w.style.display==='none';w.style.display=pokaz?'grid':'none';b.textContent=pokaz?'－ Schowaj drugą':'＋ Druga osoba';szkicBk(i).dwie=pokaz};
 AKCJE.bks=async({b,i,j})=>{
  if(!j)return;
@@ -225,11 +229,76 @@ AKCJE.bks=async({b,i,j})=>{
  toast(brakTel(j)?'Zapisano osobę. Dalej brakuje telefonu':'✔ Zapisano kontakt');
 };
 AKCJE.bkx=async()=>schowajRamke(BKR,'Telefon dopiszesz też w każdej chwili przez „Edytuj”.',pokazBk);
+
+/* ===== „DO UMÓWIENIA” =====
+   Druga w kolejce: pojawia się, gdy ważniejszej ramki (Start: „Do potwierdzenia”, Zlecenia: „Brak telefonu”) nie ma albo jest schowana.
+   skok: zakładka, w której otwarto ją z czerwonej linijki „Pilne do umówienia” */
+const UMR={g:-1,doKiedy:0,dzien:'',html:'',skok:''};
+const GRUPY_UM=[['pilne','#b91c1c','#fff','#ff7b7b'],['7–14 dni','#f59e0b','#1c1100','#f59e0b'],['świeże','#0284c7','#fff','#7dd3fc']];
+const lezy=j=>{const n=j.created?-zaIle(j.created.slice(0,10)):0;return n>0?n:0};
+const ileDni=n=>n+(n===1?' dzień':' dni');
+// 0 pilne: minęło „Czekamy”, do „Zrobić do” najwyżej 7 dni albo leży ponad 14 dni
+const grupaUm=j=>j.cz||j.zd&&zaIle(j.zd)<=7||lezy(j)>14?0:lezy(j)>=7?1:2;
+const listaUm=()=>S.jobs.filter(j=>j.status==='Do umówienia'&&!czekamy(j)).sort((a,b)=>(a.zd||'9').localeCompare(b.zd||'9')||(a.created||'').localeCompare(b.created||''));
+const schowanaUm=()=>UMR.doKiedy>Date.now()||UMR.dzien===iso(new Date());
+const opisCz=j=>!j.cz||j.status!=='Do umówienia'?'':czekamy(j)?`<b style="color:#7dd3fc;font-size:14px">⏸ czekamy do ${lab(j.cz.d)}</b>${j.cz.p?' <small>· '+esc(j.cz.p)+'</small>':''}`:`<b style="color:#ff7b7b;font-size:14px">⏰ Czekanie minęło ${lab(j.cz.d)}</b>${j.cz.p?' <small>· '+esc(j.cz.p)+'</small>':''}`;
+// Wspólne dla ramek: „Edytuj” w rogu, opis zlecenia i telefon
+const edRam=j=>`<button data-a=edit data-i="${j.id}" style="float:right;margin:0 0 4px 8px;padding:8px 10px;font-size:13px">✏ Edytuj</button>`;
+const opisRam=j=>{const tel=[j.phone,j.phone2].filter(Boolean).join(', '),kto=[j.person,j.person2].filter(Boolean).join(', ');return`<b>${esc(j.ord)}</b> · ${esc(j.city)}${j.addr?'<small>, '+esc(j.addr)+'</small>':''}${j.what?'<br><small>'+esc(j.what)+'</small>':''}${kto||tel?'<br><small>👤 '+esc([kto,tel].filter(Boolean).join(' · '))+'</small>':''}${j.note?'<br><small>💬 '+esc(j.note)+'</small>':''}`};
+const telRam=j=>{const nr=[j.phone,j.phone2].find(x=>/\d/.test(x||''));return nr?`<a href="tel:${esc(nr)}"><button class=p>☎ Zadzwoń</button></a>`:`<button data-a=edit data-i="${j.id}" style="background:none;border:2px solid var(--r);color:#ff7b7b;font-size:12px;padding:10px 0">Brak telefonu</button>`};
+function linijkaUm(){
+ const n=schowanaUm()?0:listaUm().filter(j=>grupaUm(j)===0).length;
+ return n?`<button data-a=umpil style="display:block;width:100%;margin-top:10px;background:none;border:2px solid var(--r);color:#ff7b7b;text-align:left">⏳ Pilne do umówienia: ${n} ›</button>`:'';
+}
+function ramkaUm(wroc){
+ const L=listaUm();
+ if(!L.length||schowanaUm())return UMR.html='';
+ const G=[[],[],[]];L.forEach(j=>G[grupaUm(j)].push(j));
+ const lista=UMR.g>=0?G[UMR.g]:[];
+ return UMR.html=`<div class=card style="padding:10px 12px">${wroc?`<button data-a=umwr style="padding:8px 12px;font-size:14px">← ${wroc}</button>`:''}<div style="display:flex;justify-content:space-between;align-items:center"><b>⏳ Do umówienia (${L.length})</b><button data-a=umx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
+<div style="display:flex;gap:4px">${GRUPY_UM.map(([n,tlo,kol],i)=>`<button data-a=umg data-i="${i}" aria-pressed=${UMR.g===i&&!!G[i].length} style="flex:1 1 0;min-width:0;background:${UMR.g===i&&G[i].length?'#334155':'none'};padding:6px 2px;font-size:12px;font-weight:400"><span style="display:flex;width:52px;height:52px;border-radius:50%;margin:0 auto 5px;align-items:center;justify-content:center;font-size:22px;font-weight:800;background:${G[i].length?tlo:'#334155'};color:${G[i].length?kol:'var(--m)'}">${G[i].length}</span>${n}</button>`).join('')}</div>
+${lista.map(j=>{const n=j.zd?zaIle(j.zd):0;return`<div data-um-id="${j.id}" style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px">${edRam(j)}<b style="color:${GRUPY_UM[UMR.g][3]}">${lezy(j)?'Leży '+ileDni(lezy(j)):'Od dzisiaj'}</b>${j.zd?`<br><small style="color:${n<=7?'#ff7b7b':'var(--y)'};font-weight:700">⏰ Zrobić do: ${lab(j.zd)} (${n<0?'termin minął':n===0?'dziś':n===1?'jutro':'za '+n+' dni'})</small>`:''}${j.cz?'<br>'+opisCz(j):''}<br>${opisRam(j)}
+<div class=trzy>${telRam(j)}<button class=p data-a=meet data-i="${j.id}">Umów</button><button data-a=czek data-i="${j.id}">⏸ Czekamy</button></div></div>`}).join('')}</div>`;
+}
+// Jedna ramka naraz
+function ramki(w){
+ const a=w==='home'?ramkaDp():ramkaBk(),skok=UMR.skok===w,u=ramkaUm(skok&&a?(w==='home'?'Do potwierdzenia':'Brak telefonu'):'');
+ return RAMKI[w]=skok&&u?u:a||u;
+}
+const RAMKI={home:'',jobs:''};
+// W trakcie pisania w ramce nic się nie odświeża (chyba że kliknięto kółko)
+function pokazRamki(w,zawsze){
+ const a=$(w==='home'?'#dopr':'#brak'),bylo=RAMKI[w];
+ if(!a||!zawsze&&a.contains&&a.contains(document.activeElement)&&document.activeElement.dataset.bf)return;
+ if(ramki(w)!==bylo||zawsze)a.innerHTML=RAMKI[w];
+}
+AKCJE.umg=async({i})=>{UMR.g=UMR.g===+i?-1:+i;odswiezRamki()};
+AKCJE.umpil=async()=>{UMR.skok=V;UMR.g=0;pokazRamki(V,true)};
+AKCJE.umwr=async()=>{UMR.skok='';UMR.g=-1;pokazRamki(V,true)};
+AKCJE.umx=async()=>schowajRamke(UMR,'Zlecenia zostają w Zleceniach, w grupie „Do umówienia”. Schowasz też czerwoną linijkę „Pilne do umówienia”.',()=>{UMR.skok='';odswiezRamki()});
+// „Czekamy”: odkłada zlecenie bez terminu do wybranego dnia
+AKCJE.czek=async({j})=>{
+ if(!j||j.status!=='Do umówienia')return;
+ const dzis=iso(new Date()),t1=add(dzis,7),t2=add(dzis,14),trwa=czekamy(j);
+ const o=modal(`<h3>⏸ Czekamy</h3><b>${esc(j.ord)} · ${esc(j.city)}</b><br><small>Do wybranego dnia zlecenie nie będzie się przypominać. Potem wróci na czerwono.</small>
+<label for=cz_p style="display:block;margin-top:10px">Powód (nieobowiązkowy)</label><input id=cz_p type=search autocomplete=off placeholder="np. auto w naprawie" value="${esc(j.cz?j.cz.p:'')}">
+<div style="display:flex;flex-direction:column;gap:8px"><button class=p id=cz_1>Tydzień, do ${lab(t1)}</button><button class=p id=cz_2>2 tygodnie, do ${lab(t2)}</button></div>
+<label for=cz_d style="display:block;margin-top:12px">Albo do wybranego dnia</label><div style="display:flex;gap:8px;align-items:center"><input id=cz_d type=date style="margin:0;flex:1 1 auto;min-width:0;width:auto" value="${trwa?j.cz.d:''}"><button id=cz_ok>Zapisz datę</button></div>
+<div class=row style="margin-top:14px"><button id=x>Anuluj</button>${j.cz?'<button id=cz_n>▶ Już nie czekamy</button>':''}</div>`);
+ const zapis=async d=>{
+  if(!d||d<=dzis)return toast('Wybierz dzień od jutra');
+  if(j.zd&&d>j.zd&&!await askC('Czekanie skończy się po „Zrobić do” ('+lab(j.zd)+').\nZapisać mimo to?','Zapisz mimo to','Wróć'))return;
+  j.cz={d,p:v(o,'cz_p')};save();o.close();render();toast('⏸ Czekamy do '+lab(d));
+ };
+ o.querySelector('#cz_1').onclick=()=>zapis(t1);o.querySelector('#cz_2').onclick=()=>zapis(t2);
+ o.querySelector('#cz_ok').onclick=()=>zapis(v(o,'cz_d'));
+ const n=o.querySelector('#cz_n');if(n)n.onclick=()=>{delete j.cz;save();o.close();render();toast('Zlecenie znowu się przypomina')};
+};
 AKCJE.potw=async({j})=>{delete j.dp;j.fix=true;save();render();toast('✔ Potwierdzone: '+lab(j.date)+' '+j.start)};
 // Klientowi nie pasuje: wraca do „Do umówienia”. Termin zostaje jako notatka, niczego nie blokuje
 AKCJE.niep=async({j})=>{
  const d=j.date;
- j.np={d,s:j.start};j.status='Do umówienia';j.date='';j.start='';delete j.dp;delete j.fix;
+ j.np={d,s:j.start};j.status='Do umówienia';j.date='';j.start='';delete j.dp;delete j.fix;j.created=iso(new Date()); // liczy się czas od powrotu
  save();render();toast('Wróciło do „Do umówienia”');
  if(d>=iso(new Date()))await checkDayRecalc(d);
 };
@@ -266,7 +335,7 @@ ${rz.map(j=>wiersz(j,dz.nowe.find(x=>x.j.id===j.id))).join('')}${niet.map(x=>wie
 ${rz.length?`<small style="display:block;margin-top:6px;font-weight:700;color:${u.long?'var(--y)':'var(--g)'}">${sh==='aft'?'🏭 dojazd do pracy':'🏁 powrót'} ok. ${hm(u.ret)}${u.long?' (dłuższy dzień)':''} · jazda ok. ${fh(u.trav/60)}</small>`:''}</div>`};
  const pokaz=()=>{
   const dni=plan.dni.map(dzienHtml).join(''),ile=plan.dni.reduce((a,d)=>a+wybrane(d).length,0),zl=plan.dni.flatMap(wybrane).reduce((a,j)=>a+rvj(j),0),dn=plan.dni.filter(d=>wybrane(d).length).length;
-  res.innerHTML=`<p style="margin:10px 0"><b>Wybrane zlecenia: ${ile}</b> · dni: ${dn} · ${zlote(zl)} zł</p>${plan.szac?'<p style="color:var(--y);font-weight:700;margin:8px 0">⚠️ Część czasów dojazdu jest szacowana (brak zasięgu albo odpowiedzi Google). Program sprawdzi je sam, gdy będzie zasięg.</p>':''}${dni||'<p>Nie znalazłem wolnego miejsca w tym okresie.</p>'}
+  res.innerHTML=`<p style="margin:10px 0"><b>Wybrane zlecenia: ${ile}</b> · dni: ${dn} · ${zlote(zl)} zł</p>${plan.szac?'<p style="color:var(--y);font-weight:700;margin:8px 0">⚠️ Część czasów dojazdu jest szacowana (brak zasięgu albo odpowiedzi Google). Program sprawdzi je sam, gdy będzie zasięg.</p>':''}${dni||'<p>Nie znalazłem wolnego miejsca w tym okresie.</p>'}${S.jobs.some(czekamy)?'<small>⏸ Pominięte, bo czekamy: '+S.jobs.filter(czekamy).length+'</small>':''}
 ${plan.reszta.length?`<h3>Nie zmieściły się (${plan.reszta.length})</h3><small>Zostają w „Do umówienia”.</small>${plan.reszta.map(({j,powod})=>`<div class=pt><span><b>${esc(j.city)}</b> · ${esc(j.ord)}<br><small style="color:${j.zd?'var(--r)':'var(--y)'}">${esc(powod)}</small></span></div>`).join('')}`:''}`;
   ok.disabled=!ile;ok.textContent='✔ Zatwierdź'+(ile?' ('+ile+')':'');
   res.querySelectorAll('[data-tz]').forEach(c=>c.onchange=()=>{const x=plan.dni[+c.dataset.dz].nowe.find(y=>y.j.id===c.dataset.tz);x.tak=c.checked;pokaz()});

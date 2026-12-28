@@ -101,8 +101,8 @@ AKCJE.instal=async()=>{const e=INST;INST=null;pokazInstal();if(e)await e.prompt(
 
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
- let h='';
- $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(w.length?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+w.length+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('');
+ let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(UMR.skok!==V)UMR.skok='';
+ $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(ilu?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+ilu+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('');
  const old=S.jobs.filter(j=>j.status==='Zaplanowane'&&j.date<t);
  if(V==='home')h=ekranStart(t,w,old);
  if(V==='cal')h=ekranKalendarz(t,w,old);

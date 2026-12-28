@@ -398,7 +398,7 @@ async function dayWindow(s,draft){
     const w=x.status!=='Zaplanowane'?'':(!x.start?'wpisz godzinę':jobProblem(x));if(w)warns++;
     el.querySelector('[data-warn]').textContent=w?'⚠️ '+w:'';
     const was=orig.get(x.id),changed=here&&x.start!==was;
-    el.querySelector('[data-note]').innerHTML=!here?(x.status!=='Zaplanowane'?'➡️ wraca do „Do umówienia”':'➡️ przeniesione na '+lab(x.date)+' o '+x.start):x.id===draft?.id&&!changed?'✏️ Twoja zmiana':changed?'było '+was+(isFix(x)?' · <b style="color:var(--y)">🔒 uzgodnij z klientem</b>':''):'bez zmian';
+    el.querySelector('[data-note]').innerHTML=!here?(x.status!=='Zaplanowane'?'➡️ wraca do „Do umówienia”':'➡️ przeniesione na '+lab(x.date)+' o '+x.start+', do potwierdzenia'):x.id===draft?.id&&!changed?'✏️ Twoja zmiana':changed?'było '+was+(isFix(x)?' · <b style="color:var(--y)">🔒 uzgodnij z klientem</b>':''):'bez zmian';
     if(here&&x.start&&(!last||tm(x.start)+ +x.h>tm(last.start)+ +last.h))last=x;
    }));
    o.querySelector('#kback').textContent=last?(getShift(s)==='aft'?'🏭 Dojazd do pracy ('+wp()+') ok. ':'🏁 Powrót do domu ok. ')+hm(tm(last.start)+ +last.h+.25+bb(mj(last),s)):'';
@@ -424,7 +424,8 @@ async function dayWindow(s,draft){
 }
 function applyTo(j,p){
  if(p.status==='Do umówienia'){j.status=p.status;j.date='';j.start='';delete j.fix;delete j.dp;j.created=iso(new Date())}
- else{j.date=p.date;j.start=p.start;j.status=p.status}
+ else{if(j.date&&j.date!==p.date){j.dp=true;j.fix=false} // na innym dniu klient musi potwierdzić od nowa
+  j.date=p.date;j.start=p.start;j.status=p.status}
 }
 const applyPlan=plan=>S.jobs.forEach(j=>{if(plan[j.id])applyTo(j,plan[j.id])});
 // Przed zapisem zlecenia z formularza. Zwraca false, gdy kliknięto Anuluj (nic się nie zmienia).

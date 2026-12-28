@@ -463,10 +463,10 @@ function ordDoPorownania(o, jobs) {
   return { arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
 }
 
-const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
 function roznice(x, y) {
   if (!x) return 'usunięte';
-  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' || k === 'dp' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
+  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' || k === 'dp' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
   const l = Object.keys(ETYK).filter(k => (k in x || (y && k in y)) && (!y || !rowne(x[k], y[k])) && !(!y && (x[k] === undefined || x[k] === null || x[k] === '')));
   return l.map(k => ETYK[k] + ': ' + pokaz(k, x[k])).join('\n') || 'inny punkt adresu na mapie';
 }

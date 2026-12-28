@@ -1,12 +1,12 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.70',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.71',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
 let nrZmiany=0; // rośnie przy każdej zmianie, po tym widać zmiany zrobione w trakcie wysyłania
 let poZmianie=()=>{}; // google.js wstawia tu wysyłanie na Dysk
 const save=(dirty=true)=>{
- if(dirty){S.cloudDirty=true;nrZmiany++}
+ if(dirty){S.cloudDirty=true;nrZmiany++;(S.jobs||[]).forEach(j=>{if(j.cz&&j.status!=='Do umówienia')delete j.cz})} // zlecenie z terminem już na nic nie czeka
  const t=JSON.stringify(S);
  try{localStorage.setItem(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(k=>localStorage.removeItem(k));localStorage.setItem(K,t)} // brak miejsca: najważniejsze są dane
  if(dirty)poZmianie();
@@ -133,6 +133,8 @@ const doPotw=j=>!!j.dp&&j.status==='Zaplanowane';
 // Listy statusów w oknach. „Do potwierdzenia” to zaplanowane z polem dp, w danych nie ma osobnego statusu
 const DP='Do potwierdzenia',opcjeSt=sel=>[ST[0],DP,...ST.slice(1)].map(x=>`<option value="${x}"${x===sel?' selected':''}>${x}${x===ST[0]?' (usuwa termin z dnia)':''}</option>`).join('');
 const poleDp=(on,atr='id=dp')=>`<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input ${atr} type=checkbox ${on?'checked':''} style="width:18px;height:18px;margin:0;flex:none"><b style="font-size:14px;color:#f9a8d4">☎ Do potwierdzenia</b> <small>(jeszcze zadzwonię)</small></label>`;
+// „Czekamy” (cz = {d: do kiedy, p: powód}): do tego dnia zlecenie bez terminu nie przypomina się i „Zaplanuj tydzień” je pomija
+const czekamy=j=>j.status==='Do umówienia'&&!!j.cz&&j.cz.d>iso(new Date());
 const poTerminie=j=>!!(j.zd&&j.date&&j.date>j.zd);
 
 const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
