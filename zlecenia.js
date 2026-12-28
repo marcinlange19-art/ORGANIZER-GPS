@@ -39,7 +39,7 @@ function card(j){const i=` data-i="${j.id}"`,p=j.status==='Zaplanowane',dp=doPot
    depInfo=`<div style="background:var(--y);color:#1c1100;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:800">🚗 Musisz wyjechać o ${hm(Math.max(tm(j.start)-mins/60,0))}<br><span style="font-weight:600;font-size:13px">z: ${esc(nazwaMiejsca(from))} · ${from===cel?'na miejscu, '+mins+' min zapasu':'dojazd '+(mins-buf)+' min + '+buf+' min zapasu'}${est?' (czas szacowany)':''}</span></div>`;
   }
  }
- return`<div class="card${dp?' dop':''}">${dp?`<span class=znak>☎ DO POTWIERDZENIA</span>${j.date<=dzis?`<div style="color:var(--r);font-weight:800;margin:4px 0">⚠️ Termin ${j.date===dzis?'jest dziś':'już minął'}, a klient nie potwierdził</div>`:'<br>'}`:''}<b>${esc(j.ord)}</b> · ${esc(j.city)}${dateTxt}${j.start?' · '+(j.fix===false?'':'🔒 ')+'<span class=m>'+j.start+'–'+hm(tm(j.start)+ +j.h)+'</span>':''}<br>${esc(j.what)} <small>(${fh(+j.h)}${j.price?' · '+j.price+' zł':''}${j.trav?' + dojazd '+j.trav+' zł':''})</small>${j.status==='Wykonane'?' ✔':''}${isCanc?' ✖':''}${j.sob&&j.status!=='Wykonane'?'<br><small style="color:var(--y)">📅 tylko soboty</small>':''}${j.zd&&j.status!=='Wykonane'&&!isCanc?`<br><small style="color:${poTerminie(j)||j.zd<dzis?'var(--r)':'var(--y)'};font-weight:700">⏰ Zrobić do: ${fmtDatePl(j.zd)}${poTerminie(j)?' (zaplanowane później)':j.zd<dzis?' (termin minął)':''}</small>`:''}${dp&&czasySzacowane(j.date)?'<br><small>~ czasy dojazdu szacowane</small>':''}
+ return`<div class="card${dp?' dop':''}">${dp?`<span class=znak>☎ DO POTWIERDZENIA</span>${j.date<=dzis?`<div style="color:var(--r);font-weight:800;margin:4px 0">⚠️ Termin ${j.date===dzis?'jest dziś':'już minął'}, a klient nie potwierdził</div>`:zaIle(j.date)<=4?`<div style="color:${zaIle(j.date)===1?'#ff7b7b':'var(--y)'};font-weight:800;margin:4px 0">${kiedyDp(j.date)}, zadzwoń do klienta</div>`:'<br>'}`:''}<b>${esc(j.ord)}</b> · ${esc(j.city)}${dateTxt}${j.start?' · '+(j.fix===false?'':'🔒 ')+'<span class=m>'+j.start+'–'+hm(tm(j.start)+ +j.h)+'</span>':''}<br>${esc(j.what)} <small>(${fh(+j.h)}${j.price?' · '+j.price+' zł':''}${j.trav?' + dojazd '+j.trav+' zł':''})</small>${j.status==='Wykonane'?' ✔':''}${isCanc?' ✖':''}${j.sob&&j.status!=='Wykonane'?'<br><small style="color:var(--y)">📅 tylko soboty</small>':''}${j.zd&&j.status!=='Wykonane'&&!isCanc?`<br><small style="color:${poTerminie(j)||j.zd<dzis?'var(--r)':'var(--y)'};font-weight:700">⏰ Zrobić do: ${fmtDatePl(j.zd)}${poTerminie(j)?' (zaplanowane później)':j.zd<dzis?' (termin minął)':''}</small>`:''}${dp&&czasySzacowane(j.date)?'<br><small>~ czasy dojazdu szacowane</small>':''}
 ${j.np&&j.status==='Do umówienia'?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><small>nie pasowało: ${lab(j.np.d)}, ${j.np.s}</small>${j.np.d>=dzis?`<button data-a=jednak${i} style="padding:6px 10px;font-size:13px">↩ Jednak pasuje</button>`:''}</div>`:''}
 ${depInfo}
 ${j.formatted||j.addr?'<br><small>📍 '+esc(j.formatted||(j.addr+', '+j.city))+'</small>':''}
@@ -85,12 +85,12 @@ AKCJE.zedit=async()=>{
  const o=modal(`<h3>✏ Zmiana: ${list.length} zleceń</h3><small>Na dole widzisz podgląd, który możesz poprawić. Zapis dopiero po „Zatwierdź”.</small>
 <div class=card style="background:#0b1220"><b>Ustaw wszystkim</b> (puste = bez zmian)
 <label>Termin</label><input type=date id=a_date><label>Kwota zł</label><input type=number id=a_price>
-<label>Status</label><select id=a_st><option value="">—</option>${opts(ST)}</select>
+<label>Status</label><select id=a_st><option value="">—</option>${opcjeSt()}</select>
 <label>Kontrahent</label><select id=a_ord><option value="">—</option>${opts(ords)}</select>
 <label>Urządzenie z magazynu</label><select id=a_dev><option value="">—</option>${opts(devs)}</select>
 <div class=row><button id=a_go>Wstaw do podglądu</button><button id=a_cen>Ceny z cennika</button></div></div>
 ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${esc(j.ord)} · ${esc(j.city)}</b> <small data-info></small><br><small>${esc(j.what||'')}</small>
-<div class=row2 style="grid-template-columns:2fr 1fr 1fr"><input type=date data-p=date value="${j.date||''}"><input type=time data-p=start value="${j.start||''}"><input type=number data-p=price placeholder="zł" value="${j.price||''}"></div><select data-p=status>${opts(ST,j.status)}</select></div>`).join('')}
+<div class=row2 style="grid-template-columns:2fr 1fr 1fr"><input type=date data-p=date value="${j.date||''}"><input type=time data-p=start value="${j.start||''}"><input type=number data-p=price placeholder="zł" value="${j.price||''}"></div><select data-p=status>${opcjeSt(doPotw(j)?DP:j.status)}</select></div>`).join('')}
 <div class=row><button id=x>Anuluj</button><button class=p id=zok>✔ Zatwierdź</button></div>`);
  const rows=[...o.querySelectorAll('[data-r]')],extra=list.map(()=>({})),el=(r,p)=>r.querySelector('[data-p='+p+']');
  const info=()=>rows.forEach((r,k)=>{const x=extra[k];r.querySelector('[data-info]').textContent=[x.ord&&'→ '+x.ord,x.dev&&'📦 '+x.dev].filter(Boolean).join(' · ')});
@@ -105,12 +105,13 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
   rows.forEach((r,k)=>{
    const j=list[k],prev={...j};
    let date=el(r,'date').value,start=el(r,'start').value,status=el(r,'status').value;
-   const price=+el(r,'price').value||0;
+   const price=+el(r,'price').value||0,potw=status===DP; // „Do potwierdzenia” to zaplanowane z polem dp
+   if(potw)status='Zaplanowane';
    if(date&&status==='Do umówienia'&&date!==(prev.date||''))status='Zaplanowane';
    if(status==='Do umówienia'){date='';start='';delete j.fix;delete j.dp;if(prev.status!==status)j.created=iso(new Date())}
    if(status==='Zaplanowane'&&!date)status='Do umówienia';
    Object.assign(j,extra[k],{date,start,status,price});
-   if(status!=='Zaplanowane')delete j.dp;if(status!=='Do umówienia')delete j.np;
+   if(potw&&status==='Zaplanowane'){j.dp=true;j.fix=false}else delete j.dp;if(status!=='Do umówienia')delete j.np;
    if(status!=='Wykonane')delete j.end;
    else if(j.end&&start&&prev.start&&start!==prev.start)j.end=koniecOd(tm(j.end)+tm(start)-tm(prev.start));
    if(status==='Zaplanowane'&&!j.start)j.start=startOf(date,j.id,mj(j),j.h,j.price,{f:j.wf,t:j.wt});
@@ -161,6 +162,32 @@ document.addEventListener('input',e=>{
 });
 
 /* ===== „DO POTWIERDZENIA” ===== */
+const zaIle=d=>Math.round((dt(d)-dt(iso(new Date())))/864e5);
+const kiedyDp=d=>{const n=zaIle(d);return n<0?'Termin minął':n===0?'DZIŚ':n===1?'Jutro':'Za '+n+' dni'};
+// Ramka na Starcie: trzy kółka z liczbą klientów do obdzwonienia, kliknięte rozwija swoją listę.
+// Schowana krzyżykiem wraca po 15 minutach albo po ponownym otwarciu programu (pamięta to tylko otwarty program), najpóźniej następnego dnia
+const DPR={g:-1,doKiedy:0,dzien:'',html:''};
+const GRUPY_DP=[['dziś i jutro','#b91c1c','#fff','#ff7b7b'],['za 2–4 dni','#f59e0b','#1c1100','#f59e0b'],['za 5 dni i dalej','#ec4899','#1a0010','#f9a8d4']];
+function ramkaDp(){
+ const L=S.jobs.filter(doPotw).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''));
+ if(!L.length||DPR.doKiedy>Date.now()||DPR.dzien===iso(new Date()))return DPR.html='';
+ const G=[[],[],[]];L.forEach(j=>{const n=zaIle(j.date);G[n<=1?0:n<=4?1:2].push(j)});
+ const lista=DPR.g>=0?G[DPR.g]:[];
+ return DPR.html=`<div class=card style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>☎ Do potwierdzenia (${L.length})</b><button data-a=dpx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
+<div style="display:flex;gap:4px">${GRUPY_DP.map(([n,tlo,kol],i)=>`<button data-a=dpg data-i="${i}" aria-pressed=${DPR.g===i&&!!G[i].length} style="flex:1 1 0;min-width:0;background:${DPR.g===i&&G[i].length?'#334155':'none'};padding:6px 2px;font-size:12px;font-weight:400"><span style="display:flex;width:52px;height:52px;border-radius:50%;margin:0 auto 5px;align-items:center;justify-content:center;font-size:22px;font-weight:800;background:${G[i].length?tlo:'#334155'};color:${G[i].length?kol:'var(--m)'}">${G[i].length}</span>${n}</button>`).join('')}</div>
+${lista.map(j=>`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><b style="color:${GRUPY_DP[DPR.g][3]}">${kiedyDp(j.date)}</b> <small>${lab(j.date)}${j.start?' · '+j.start:''}</small><br><b>${esc(j.ord)}</b> · ${esc(j.city)}${j.what?'<br><small>'+esc(j.what)+'</small>':''}${j.person?'<br><small>👤 '+esc(j.person)+'</small>':''}
+<div class=trzy>${j.phone?`<a href="tel:${esc(j.phone)}"><button class=p>☎ Zadzwoń</button></a>`:''}<button data-a=potw data-i="${j.id}" style="background:var(--g);color:#04210f">✔ Potwierdzone</button><button class=d data-a=niep data-i="${j.id}">✖ Nie pasuje</button></div></div>`).join('')}</div>`;
+}
+// Odświeża samą ramkę, bez ruszania reszty ekranu
+function pokazDp(){const a=$('#dopr'),bylo=DPR.html;if(a&&ramkaDp()!==bylo)a.innerHTML=DPR.html}
+setInterval(pokazDp,20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')pokazDp()});
+AKCJE.dpg=async({i})=>{DPR.g=DPR.g===+i?-1:+i;pokazDp()};
+AKCJE.dpx=async()=>{
+ const o=modal(`<h3>Schować przypomnienie?</h3><small>Zlecenia zostają w swoich dniach i w Zleceniach, w grupie „Do potwierdzenia”.</small><div class=row style="flex-direction:column;gap:8px;margin-top:12px"><button class=p id=dp15>Na 15 minut</button><button class=p id=dpot>Do ponownego otwarcia aplikacji</button><button id=x>Anuluj</button></div>`);
+ o.querySelector('#dp15').onclick=()=>{DPR.doKiedy=Date.now()+9e5;o.close();pokazDp()};
+ o.querySelector('#dpot').onclick=()=>{DPR.dzien=iso(new Date());o.close();pokazDp()};
+};
 AKCJE.potw=async({j})=>{delete j.dp;j.fix=true;save();render();toast('✔ Potwierdzone: '+lab(j.date)+' '+j.start)};
 // Klientowi nie pasuje: wraca do „Do umówienia”. Termin zostaje jako notatka, niczego nie blokuje
 AKCJE.niep=async({j})=>{

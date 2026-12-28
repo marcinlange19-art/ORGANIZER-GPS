@@ -39,7 +39,7 @@ const ADRES_APKI='https://marcinlange19-art.github.io/ORGANIZER-GPS/';
 const KOD_QR='<svg viewBox="0 0 41 41" role="img" aria-label="Kod QR z adresem aplikacji" style="display:block;width:220px;max-width:100%;background:#fff;border-radius:8px;margin:10px 0"><path stroke="#000" d="M4 4.5h7m2 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m2 0h4m2 0h1m2 0h1m1 0h1m5 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h3m4 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m5 0h1m2 0h2m3 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h5m2 0h1m5 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m7 0h1m2 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h3m5 0h1m2 0h3m-22 1h1m1 0h5m3 0h5m1 0h2m1 0h2m1 0h1m1 0h1m1 0h5m-31 1h1m1 0h1m4 0h3m1 0h1m1 0h2m1 0h4m3 0h1m2 0h2m1 0h2m1 0h1m-31 1h5m2 0h9m2 0h3m2 0h1m2 0h1m1 0h2m-30 1h4m1 0h1m3 0h1m1 0h1m1 0h1m1 0h2m2 0h6m1 0h3m1 0h1m-33 1h1m1 0h1m1 0h3m2 0h3m2 0h1m1 0h1m4 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-33 1h1m3 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m12 0h2m-33 1h1m1 0h5m1 0h1m1 0h2m1 0h1m1 0h2m1 0h1m2 0h2m1 0h8m-31 1h1m1 0h3m1 0h4m4 0h1m5 0h1m1 0h5m1 0h2m-31 1h1m2 0h1m1 0h2m2 0h1m1 0h5m1 0h1m2 0h1m1 0h4m1 0h2m3 0h1m-33 1h4m1 0h1m2 0h3m2 0h1m2 0h1m2 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m-32 1h2m3 0h1m1 0h1m3 0h1m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m-29 1h3m2 0h1m5 0h2m1 0h1m3 0h6m1 0h4m1 0h1m-33 1h1m1 0h5m4 0h3m1 0h1m2 0h1m2 0h2m2 0h1m3 0h1m-30 1h2m1 0h3m1 0h1m1 0h1m2 0h1m2 0h2m4 0h2m6 0h1m2 0h1m-33 1h1m2 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h2m3 0h2m1 0h2m1 0h1m-32 1h1m1 0h1m4 0h1m2 0h1m1 0h1m3 0h1m1 0h5m1 0h2m2 0h1m1 0h1m1 0h1m-33 1h1m1 0h3m1 0h1m4 0h2m4 0h1m1 0h1m2 0h7m-21 1h1m2 0h1m1 0h2m1 0h2m1 0h3m1 0h2m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h2m4 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m2 0h2m1 0h1m1 0h6m1 0h2m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h1m3 0h2m2 0h1m4 0h2m1 0h6m1 0h1m-32 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h3m2 0h2m2 0h4m2 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h1m3 0h1m2 0h2m3 0h1m1 0h1m1 0h1m1 0h2m1 0h1m-30 1h1m5 0h1m2 0h2m1 0h4m2 0h2m1 0h1m2 0h3m1 0h3m-31 1h7m1 0h1m1 0h2m3 0h1m1 0h2m3 0h3m1 0h2m2 0h2"/></svg>';
 function sekcjaNowyTelefon(){
  return`<details data-k=nowytel ${SO.nowytel?'open':''}><summary>📱 Nowy telefon</summary><div style="margin-top:8px;font-size:14px;line-height:1.6">
-Zeskanuj ten kod aparatem nowego telefonu:${KOD_QR}<small style="overflow-wrap:anywhere">${ADRES_APKI}</small><br><br>
+Zeskanuj ten kod aparatem nowego telefonu. Kliknij go, żeby powiększyć:<div data-a=qr role=button aria-label="Powiększ kod QR" style="cursor:pointer">${KOD_QR}</div><small style="overflow-wrap:anywhere">${ADRES_APKI}</small><br><br>
 <b>Na starym telefonie</b> (albo na laptopie)<br>
 1. Poczekaj na zielony kafelek „ON LINE · ✔ wysłane”.<br>
 2. „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br><br>
@@ -50,6 +50,12 @@ Zeskanuj ten kod aparatem nowego telefonu:${KOD_QR}<small style="overflow-wrap:a
 4. Gdy kafelek jest zielony, włącz „Blokadę aplikacji”.<br><br>
 <b>Nowy laptop:</b> otwórz ten adres w Chrome i zrób kroki 2-4. Ikonę na pulpit daje Chrome: mały znak instalacji na końcu paska adresu.</div></details>`;
 }
+
+AKCJE.qr=async()=>{
+ const o=modal(KOD_QR.replace('width:220px','width:100%').replace('margin:10px 0','margin:0')+'<p style="text-align:center;color:#334155;font-weight:700;margin:10px 0 0">Kliknij, żeby zamknąć</p>');
+ o.style.alignItems='center';o.querySelector('.bx').style.cssText='background:#fff;padding:10px;width:min(94vw,82vh);max-width:none;cursor:pointer';
+ o.onclick=()=>o.close();
+};
 
 function ekranUstawienia(t,w,old){let h='';
  const blocks=getBlocksList(),miasta=wolneMiasta();
@@ -127,9 +133,10 @@ ${sekcjaNowyTelefon()}
 • <b>„Dodaj zlecenie”:</b> Przycisk „💡 Podpowiedz termin” liczy terminy tak samo jak „Znajdź termin”.<br>
 • <b>Kwota dnia:</b> Przy każdym podpowiadanym dniu widać, ile zł już w nim masz i ile będzie z tym zleceniem. Kolory są takie jak w Kalendarzu. To tylko informacja.<br>
 • <b>„Co do zrobienia” i kwota:</b> „Co do zrobienia” to Twój opis, niczego nie zmienia. „Kwota netto za całe zlecenie” jest w obu oknach zaraz pod nim i to ona, razem z płatnym dojazdem, liczy się do zysku.<br>
-• <b>„Więcej szczegółów”:</b> Nic tam nie musisz wpisywać. Możesz wybrać z listy usługę z cennika i urządzenie z magazynu. Usługa wstawia kwotę i czas tylko wtedy, gdy kwota jest pusta. Gdy masz już swoją kwotę, zobaczysz cenę z cennika i przycisk „Wstaw”.<br>
+• <b>Kontakt w „Dodaj zlecenie”:</b> Pierwsza osoba i telefon są od razu widoczne, nad „Więcej szczegółów”. W „Znajdź termin” ich nie ma, dopisujesz je później przez „Edytuj”.<br>
+• <b>„Więcej szczegółów”:</b> Nic tam nie musisz wpisywać. Jest tam cennik, magazyn, notatka, godziny klienta i drugi kontakt. Możesz wybrać z listy usługę z cennika i urządzenie z magazynu. Usługa wstawia kwotę i czas tylko wtedy, gdy kwota jest pusta. Gdy masz już swoją kwotę, zobaczysz cenę z cennika i przycisk „Wstaw”.<br>
 • <b>Licznik w poczekalni:</b> W obu oknach pokazuje, ile nieumówionych zleceń czeka w tym samym kierunku geograficznym od Twojej bazy domowej.<br>
-• <b>Dojazd płatny przez klienta:</b> Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br>
+• <b>Dojazd płatny przez klienta:</b> W obu oknach jest blisko kwoty. Po zaznaczeniu opcji płatnego dojazdu rozwija się pole kwoty dojazdu i zapisuje się razem ze zleceniem.<br>
 • <b>Godziny klienta:</b> Jeśli zlecenie ma wpisane „Klient dostępny od / do”, zaznaczony jest przycisk „Godziny klienta” i te godziny zostają. „Rano” i „Po południu” je zmieniają, a „Cały dzień” czyści.<br>
 • <b>Zmiana danych po szukaniu:</b> Gdy po wyszukaniu propozycji zmienisz np. miejscowość, czas pracy, kwotę lub datę, stara lista znika, w obu oknach. Kliknij szukanie jeszcze raz.<br>
 • <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też wybrać „Zapisz mimo to”.<br>
@@ -141,9 +148,16 @@ ${sekcjaNowyTelefon()}
 • <b>„Zrobić do”:</b> Nieobowiązkowy termin od zleceniodawcy, w „Dodaj zlecenie” i „Znajdź termin”. Takie zlecenia program planuje najpierw i najdalej na ten dzień. Gdy nie ma miejsca, zlecenie jest na dole listy z powodem.<br>
 • <b>Podgląd:</b> Przy każdym dniu widać zlecenia z godzinami, zarobek i powrót. Odznacz to, co Ci nie pasuje, dzień przeliczy się sam. Daleki wyjazd do jednego zlecenia (ponad godzina w jedną stronę) jest na początku odznaczony, chyba że kończy się jego „Zrobić do”. Soboty są tylko dla zleceń z ptaszkiem „Tylko soboty”.<br>
 • <b>„Zatwierdź”:</b> Dopiero teraz zlecenia wchodzą do grafiku jako „do potwierdzenia”, z różowym paskiem. Zajmują miejsce w dniu i liczą się jako zaplanowane. Są w osobnej grupie „Do potwierdzenia” z licznikiem.<br>
-• <b>Po rozmowie z klientem:</b> „Potwierdzone” ustawia godzinę na sztywno (🔒). „Nie pasuje” zwraca zlecenie do „Do umówienia” z notatką, jaki termin nie pasował. To tylko notatka, niczego nie blokuje. Gdy klient oddzwoni, że jednak może, kliknij „Jednak pasuje”. W edycji i w „Przesuń” potwierdza zaznaczony ptaszek „Godzina umówiona”.<br>
+• <b>Po rozmowie z klientem:</b> „Potwierdzone” ustawia godzinę na sztywno (🔒). „Nie pasuje” zwraca zlecenie do „Do umówienia” z notatką, jaki termin nie pasował. To tylko notatka, niczego nie blokuje. Gdy klient oddzwoni, że jednak może, kliknij „Jednak pasuje”. W edycji i w „Przesuń” potwierdza zaznaczony ptaszek „Godzina umówiona”. Sama zmiana godziny niczego nie potwierdza.<br>
 • <b>Następne planowanie:</b> Układa tylko nowe zlecenia. Te, które czekają na potwierdzenie, zostają na swoich miejscach.<br>
 • <b>Bez zasięgu:</b> Program liczy na szacowanych czasach dojazdu i to pisze. Gdy wróci zasięg i program jest otwarty, sprawdzi je sam. Jeśli coś się nie mieści, na kafelku będzie ostrzeżenie i „Przelicz dzień”.<br><br>
+
+<b>☎ „Do potwierdzenia”:</b><br>
+• <b>Kiedy zaznaczyć:</b> Wpisujesz zlecenie na dzień, który sam sobie ułożyłeś, a do klienta dopiero zadzwonisz. Ptaszek jest w „Dodaj zlecenie”, w „Znajdź termin” (także przy każdej propozycji), w edycji na liście statusów i w „Zmień” przy zaznaczonych zleceniach. Trzeba podać termin.<br>
+• <b>Co się dzieje:</b> Zlecenie zostaje w swoim dniu, zajmuje miejsce i ma różowy pasek. Zaznaczony może być tylko jeden ptaszek: „Godzina umówiona” albo „Do potwierdzenia”. Dopóki klient nie potwierdzi, godzina jest ruchoma.<br>
+• <b>Ramka na Starcie:</b> Pokazuje, do ilu klientów masz zadzwonić. Czerwone kółko: dziś, jutro i po terminie. Żółte: za 2–4 dni. Różowe: za 5 dni i dalej. Kliknij kółko, a zobaczysz listę z przyciskami „Zadzwoń”, „Potwierdzone” i „Nie pasuje”. Drugie kliknięcie ją zwija. Gdy nie ma do kogo dzwonić, ramki nie ma.<br>
+• <b>Schowanie ramki (✕):</b> „Na 15 minut” albo „Do ponownego otwarcia aplikacji”. Odblokowanie kłódki jej nie przywraca. Gdy programu nie zamkniesz, wróci następnego dnia. Program nie wysyła powiadomień na telefon, przypomina tylko po otwarciu.<br>
+• <b>Status „Do umówienia”</b> usuwa termin i zlecenie wypada z dnia. Do czekania na telefon służy „Do potwierdzenia”.<br><br>
 
 <b>🏠 Adres firmy i czasy dojazdu:</b><br>
 • <b>Jak ustawić:</b> Ustawienia, „Adres firmy (start i powrót)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
@@ -191,7 +205,7 @@ ${sekcjaNowyTelefon()}
 • <b>⚡ Ułóż godziny dnia:</b> Układa trasę całego dnia w pętlę, pozwala ręcznie przestawiać zlecenia strzałkami ⬆️/⬇️, pilnuje godzin klienta i blokad. Zapis dopiero po kliknięciu „Zatwierdź”. Blokada między zleceniami oznacza powrót do domu i ponowny wyjazd, a oba przejazdy liczą się do łącznej jazdy. Tak samo jest z blokadą po I zmianie: zakład → dom → klient. Umówione zlecenia stoją zawsze po kolei według godzin, strzałki przesuwają tylko nieumówione. Pierwsze zlecenie może być umówione przed 8:00.<br>
 • <b>🧭 Ułóż kolejność w mieście:</b> Układa najkrótszą trasę między adresami w jednym mieście. Pokazuje podgląd ze zmianami i ostrzeżeniami przed zatwierdzeniem.<br>
 • <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie z grafiku lub zostanie przesunięte na inny dzień, program pyta, czy dosunąć pozostałe zlecenia na wcześniejszą porę. Pyta też po zmianie statusu na „Anulowane” w edycji. Nie pyta przy zleceniach, które już wcześniej były anulowane. Po usunięciu, anulowaniu albo przeniesieniu kilku zaznaczonych zleceń pyta raz o wszystkie dni, od dzisiejszego w przód.<br>
-• <b>🔒 Godzina umówiona:</b> Program sam nie przesunie takiej godziny. Ptaszek jest na początku pusty i zaznacza się sam, gdy wpiszesz godzinę. Godzina podpowiedziana przez program zostaje bez ptaszka. Zaznacz go, gdy klient od razu się na nią zgodził. Na liście propozycji w „Znajdź termin” każdy dzień ma swój ptaszek. Zapisuje się zawsze to, co widać w chwili zapisu.<br>
+• <b>🔒 Godzina umówiona:</b> Program sam nie przesunie takiej godziny. Ptaszek jest na początku pusty i zaznacza się sam, gdy wpiszesz godzinę (chyba że zaznaczyłeś „Do potwierdzenia”). Godzina podpowiedziana przez program zostaje bez ptaszka. Zaznacz go, gdy klient od razu się na nią zgodził. Na liście propozycji w „Znajdź termin” każdy dzień ma swój ptaszek. Zapisuje się zawsze to, co widać w chwili zapisu.<br>
 • <b>Żółty kafelek „Musisz wyjechać o…”:</b> Precyzyjnie wylicza godzinę wyjazdu z bazy lub od poprzedniego klienta z bezpiecznym zapasem. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu. Przy zleceniach z minionych dni się nie pokazuje.<br>
 • <b>Powrót do bazy w kalendarzu:</b> W rozwiniętym dniu ze zleceniami pod listą wyświetla się przypomnienie o powrocie do bazy. Przy II zmianie jest tam „Dojazd do pracy” z godziną dojazdu do zakładu.<br><br>
 

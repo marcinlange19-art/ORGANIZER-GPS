@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.69.1',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.70',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -127,9 +127,12 @@ const opisZl=j=>[j.ord,j.city,j.date?lab(j.date)+'.'+j.date.slice(0,4):'do umów
 const godzBl=b=>b.s?b.s+'–'+b.e:'cały dzień';
 const opisBl=b=>[b.note||'Blokada',lab(b.from)+(b.to&&b.to!==b.from?' – '+lab(b.to):'')+'.'+(b.to||b.from).slice(0,4),godzBl(b)].join(' · ');
 
-// Zlecenie z „Zaplanuj tydzień”: ma termin i zajmuje dzień, ale klient jeszcze go nie potwierdził (dp).
+// „Do potwierdzenia”: zlecenie ma termin i zajmuje dzień, ale klient jeszcze go nie potwierdził (dp).
 // np = termin, który klientowi nie pasował, zd = „Zrobić do” od zleceniodawcy
 const doPotw=j=>!!j.dp&&j.status==='Zaplanowane';
+// Listy statusów w oknach. „Do potwierdzenia” to zaplanowane z polem dp, w danych nie ma osobnego statusu
+const DP='Do potwierdzenia',opcjeSt=sel=>[ST[0],DP,...ST.slice(1)].map(x=>`<option value="${x}"${x===sel?' selected':''}>${x}${x===ST[0]?' (usuwa termin z dnia)':''}</option>`).join('');
+const poleDp=(on,atr='id=dp')=>`<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input ${atr} type=checkbox ${on?'checked':''} style="width:18px;height:18px;margin:0;flex:none"><b style="font-size:14px;color:#f9a8d4">☎ Do potwierdzenia</b> <small>(jeszcze zadzwonię)</small></label>`;
 const poTerminie=j=>!!(j.zd&&j.date&&j.date>j.zd);
 
 const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
