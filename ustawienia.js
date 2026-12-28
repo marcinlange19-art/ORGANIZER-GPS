@@ -34,6 +34,23 @@ ${x?`<small>Kłódka pojawia się przy każdym uruchomieniu i po czasie bez doty
 <div class=row><button class=p data-a=kl_wlacz>Włącz blokadę</button></div>`}</div></details>`;
 }
 
+// Kod QR z adresem aplikacji. Jest w nim tylko adres, bez hasła i danych
+const ADRES_APKI='https://marcinlange19-art.github.io/ORGANIZER-GPS/';
+const KOD_QR='<svg viewBox="0 0 41 41" role="img" aria-label="Kod QR z adresem aplikacji" style="display:block;width:220px;max-width:100%;background:#fff;border-radius:8px;margin:10px 0"><path stroke="#000" d="M4 4.5h7m2 0h1m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m2 0h4m2 0h1m2 0h1m1 0h1m5 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h3m4 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m5 0h1m2 0h2m3 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h5m2 0h1m5 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m7 0h1m2 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h3m5 0h1m2 0h3m-22 1h1m1 0h5m3 0h5m1 0h2m1 0h2m1 0h1m1 0h1m1 0h5m-31 1h1m1 0h1m4 0h3m1 0h1m1 0h2m1 0h4m3 0h1m2 0h2m1 0h2m1 0h1m-31 1h5m2 0h9m2 0h3m2 0h1m2 0h1m1 0h2m-30 1h4m1 0h1m3 0h1m1 0h1m1 0h1m1 0h2m2 0h6m1 0h3m1 0h1m-33 1h1m1 0h1m1 0h3m2 0h3m2 0h1m1 0h1m4 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-33 1h1m3 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m12 0h2m-33 1h1m1 0h5m1 0h1m1 0h2m1 0h1m1 0h2m1 0h1m2 0h2m1 0h8m-31 1h1m1 0h3m1 0h4m4 0h1m5 0h1m1 0h5m1 0h2m-31 1h1m2 0h1m1 0h2m2 0h1m1 0h5m1 0h1m2 0h1m1 0h4m1 0h2m3 0h1m-33 1h4m1 0h1m2 0h3m2 0h1m2 0h1m2 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m-32 1h2m3 0h1m1 0h1m3 0h1m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m-29 1h3m2 0h1m5 0h2m1 0h1m3 0h6m1 0h4m1 0h1m-33 1h1m1 0h5m4 0h3m1 0h1m2 0h1m2 0h2m2 0h1m3 0h1m-30 1h2m1 0h3m1 0h1m1 0h1m2 0h1m2 0h2m4 0h2m6 0h1m2 0h1m-33 1h1m2 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h2m3 0h2m1 0h2m1 0h1m-32 1h1m1 0h1m4 0h1m2 0h1m1 0h1m3 0h1m1 0h5m1 0h2m2 0h1m1 0h1m1 0h1m-33 1h1m1 0h3m1 0h1m4 0h2m4 0h1m1 0h1m2 0h7m-21 1h1m2 0h1m1 0h2m1 0h2m1 0h3m1 0h2m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h2m4 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m2 0h2m1 0h1m1 0h6m1 0h2m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h1m3 0h2m2 0h1m4 0h2m1 0h6m1 0h1m-32 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h3m2 0h2m2 0h4m2 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h1m3 0h1m2 0h2m3 0h1m1 0h1m1 0h1m1 0h2m1 0h1m-30 1h1m5 0h1m2 0h2m1 0h4m2 0h2m1 0h1m2 0h3m1 0h3m-31 1h7m1 0h1m1 0h2m3 0h1m1 0h2m3 0h3m1 0h2m2 0h2"/></svg>';
+function sekcjaNowyTelefon(){
+ return`<details data-k=nowytel ${SO.nowytel?'open':''}><summary>📱 Nowy telefon</summary><div style="margin-top:8px;font-size:14px;line-height:1.6">
+Zeskanuj ten kod aparatem nowego telefonu:${KOD_QR}<small style="overflow-wrap:anywhere">${ADRES_APKI}</small><br><br>
+<b>Na starym telefonie</b> (albo na laptopie)<br>
+1. Poczekaj na zielony kafelek „ON LINE · ✔ wysłane”.<br>
+2. „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br><br>
+<b>Na nowym telefonie</b><br>
+1. Zeskanuj kod i otwórz stronę w Chrome. Po chwili na górze pojawi się „📲 Zainstaluj aplikację”. Kliknij i potwierdź. Gdy przycisku nie ma: trzy kropki w Chrome i „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.<br>
+2. Otwórz program z nowej ikony. Ustawienia, „Dane i synchronizacja”, „Wczytaj kopię (plik)”.<br>
+3. Przejdź na Start. Gdy wyskoczy okno „Inne dane tutaj i na Dysku”, kliknij <b>„Pobierz z Dysku”</b>. Nie klikaj „Nadpisz Dysk”, bo z Dysku zginą adres firmy i etat.<br>
+4. Gdy kafelek jest zielony, włącz „Blokadę aplikacji”.<br><br>
+<b>Nowy laptop:</b> otwórz ten adres w Chrome i zrób kroki 2-4. Ikonę na pulpit daje Chrome: mały znak instalacji na końcu paska adresu.</div></details>`;
+}
+
 function ekranUstawienia(t,w,old){let h='';
  const blocks=getBlocksList(),miasta=wolneMiasta();
  h=`<small>ORGANIZER GPS · wersja ${APP_VERSION}</small>
@@ -99,6 +116,7 @@ ${sekcjaBlokady()}
  </div>
 </div>
 </details>
+${sekcjaNowyTelefon()}
 <details data-k=help ${SO.help?'open':''}><summary>📖 Instrukcja obsługi i opis aplikacji</summary>
 <div style="font-size:14px;line-height:1.6;margin-top:8px">
 <b>📞 Umawianie terminów („Znajdź termin”):</b><br>
@@ -232,7 +250,8 @@ ${sekcjaBlokady()}
 • <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów, czasy przejazdu i kopie dzienne dla danych, które są teraz wpisane w polach.<br>
 • <b>Kod pocztowy z podpowiedzi „z bazy”:</b> Gdy dopiszesz do niego ulicę ręcznie, program go nie zapisze, bo ulica może mieć inny kod.<br>
 • <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, szacuje go z odległości na mapie albo przyjmuje tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
-• <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy i etatu przed nadpisaniem.<br><br>
+• <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy i etatu przed nadpisaniem. Na nowym urządzeniu połączenie z Google bierze z pliku.<br>
+• <b>Nowy telefon albo laptop:</b> Kod QR i kroki po kolei są w Ustawieniach, „📱 Nowy telefon”.<br><br>
 
 <b>⌨️ Skróty klawiszowe (laptop):</b><br>
 • <b>N</b> – Nowe zlecenie · <b>F</b> – Szukaj terminu · <b>◀ / ▶</b> – Tydzień w kalendarzu · <b>Esc</b> – Zamyka aktywne okno na wierzchu

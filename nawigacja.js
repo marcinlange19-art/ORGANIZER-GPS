@@ -91,6 +91,14 @@ document.addEventListener('visibilitychange',()=>{
 });
 setInterval(()=>{if(!ZAMK&&minelo())zablokuj()},5000);
 
+// Nowy telefon: Chrome daje znać, że aplikację można zainstalować. Wtedy na górze stoi przycisk. Na laptopie Chrome ma swój własny przy pasku adresu
+let INST=null;
+const instal=()=>INST?'<button class=p data-a=instal style="width:100%;padding:16px;margin-bottom:8px">📲 Zainstaluj aplikację</button>':'';
+const pokazInstal=()=>{const a=$('#instal');if(a)a.innerHTML=instal()};
+window.addEventListener('beforeinstallprompt',e=>{if(!/Android/i.test(navigator.userAgent))return;e.preventDefault();INST=e;pokazInstal()});
+window.addEventListener('appinstalled',()=>{INST=null;pokazInstal()});
+AKCJE.instal=async()=>{const e=INST;INST=null;pokazInstal();if(e)await e.prompt()};
+
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
  let h='';
@@ -100,7 +108,7 @@ function render(){
  if(V==='cal')h=ekranKalendarz(t,w,old);
  if(V==='jobs')h=ekranZlecenia(t,w,old);
  if(V==='set')h=ekranUstawienia(t,w,old);
- h='<div id=chmura'+(pasek()?' class=uwaga':'')+'>'+(pasek()||znak())+'</div>'+h;
+ h='<div id=instal>'+instal()+'</div><div id=chmura'+(pasek()?' class=uwaga':'')+'>'+(pasek()||znak())+'</div>'+h;
  PISZE=false;
  $('#app').innerHTML=h;
  document.body.classList.toggle('h',V==='home'||V==='cal');
