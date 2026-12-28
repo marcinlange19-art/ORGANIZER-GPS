@@ -56,6 +56,7 @@ ${p?`<button data-a=done${i}>✔ Wykonane</button><button class=mb data-a=more>�
 function ekranZlecenia(t,w,old){
  const ords=[...new Set(S.jobs.map(j=>j.ord))].sort();
  return`<input id=jq type=search placeholder="🔍 Szukaj (zleceniodawca, miasto, ulica, co, telefon, kontakt…)" value="${esc(JQ)}">
+<div id=brak>${ramkaBk()}</div>
 <details data-k=filtr ${SO.filtr?'open':''}><summary>⚙ Filtry${filtrOn()?' (włączone)':''}</summary>
 <label>Kontrahent (tylko ze zleceniami)</label><select data-f=ord><option value="">wszyscy</option>${ords.map(n=>`<option${n===FILTR.ord?' selected':''}>${esc(n)}</option>`).join('')}</select>
 <label>Termin od</label><input type=date data-f=od value="${FILTR.od}"><label>Termin do</label><input type=date data-f=doo value="${FILTR.doo}">
@@ -180,14 +181,50 @@ ${lista.map(j=>`<div style="background:#0b1220;border-radius:10px;padding:10px;m
 }
 // Odświeża samą ramkę, bez ruszania reszty ekranu
 function pokazDp(){const a=$('#dopr'),bylo=DPR.html;if(a&&ramkaDp()!==bylo)a.innerHTML=DPR.html}
-setInterval(pokazDp,20000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')pokazDp()});
+const odswiezRamki=()=>{pokazDp();pokazBk()};
+setInterval(odswiezRamki,20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')odswiezRamki()});
 AKCJE.dpg=async({i})=>{DPR.g=DPR.g===+i?-1:+i;pokazDp()};
-AKCJE.dpx=async()=>{
- const o=modal(`<h3>Schować przypomnienie?</h3><small>Zlecenia zostają w swoich dniach i w Zleceniach, w grupie „Do potwierdzenia”.</small><div class=row style="flex-direction:column;gap:8px;margin-top:12px"><button class=p id=dp15>Na 15 minut</button><button class=p id=dpot>Do ponownego otwarcia aplikacji</button><button id=x>Anuluj</button></div>`);
- o.querySelector('#dp15').onclick=()=>{DPR.doKiedy=Date.now()+9e5;o.close();pokazDp()};
- o.querySelector('#dpot').onclick=()=>{DPR.dzien=iso(new Date());o.close();pokazDp()};
+// Krzyżyk w ramce: r to jej stan (DPR albo BKR)
+function schowajRamke(r,opis,pokaz){
+ const o=modal(`<h3>Schować przypomnienie?</h3><small>${opis}</small><div class=row style="flex-direction:column;gap:8px;margin-top:12px"><button class=p id=dp15>Na 15 minut</button><button class=p id=dpot>Do ponownego otwarcia aplikacji</button><button id=x>Anuluj</button></div>`);
+ o.querySelector('#dp15').onclick=()=>{r.doKiedy=Date.now()+9e5;o.close();pokaz()};
+ o.querySelector('#dpot').onclick=()=>{r.dzien=iso(new Date());o.close();pokaz()};
+}
+AKCJE.dpx=async()=>schowajRamke(DPR,'Zlecenia zostają w swoich dniach i w Zleceniach, w grupie „Do potwierdzenia”.',pokazDp);
+
+/* ===== „BRAK TELEFONU DO KLIENTA” =====
+   Ramka w Zleceniach. Kontakt wpisuje się od razu tutaj, do tych samych pól co w edycji. */
+const BKR={g:-1,doKiedy:0,dzien:'',html:'',szkic:{}}; // szkic: wpisane, jeszcze niezapisane, żeby odświeżenie ekranu ich nie skasowało
+const GRUPY_BK=[...GRUPY_DP.slice(0,2),['od 5 dni',...GRUPY_DP[2].slice(1)],['bez terminu','#0284c7','#fff','#7dd3fc']];
+const brakTel=j=>!/\d/.test((j.phone||'')+(j.phone2||''))&&(j.status==='Do umówienia'||j.status==='Zaplanowane'&&j.date>=iso(new Date()));
+const poleBk=(j,k,n,p)=>`<label style="min-width:0">${n}<input data-bf=${k} type=search ${k.startsWith('phone')?'inputmode=tel':''} autocomplete=off placeholder="${p}" value="${esc((BKR.szkic[j.id]||{})[k]??j[k]??'')}" style="margin:2px 0 0;padding:9px"></label>`;
+function ramkaBk(){
+ const L=S.jobs.filter(brakTel).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.start||'').localeCompare(b.start||'')||(a.created||'').localeCompare(b.created||''));
+ if(!L.length||BKR.doKiedy>Date.now()||BKR.dzien===iso(new Date()))return BKR.html='';
+ const G=[[],[],[],[]];L.forEach(j=>{const n=j.date?zaIle(j.date):0;G[j.status==='Do umówienia'?3:n<=1?0:n<=4?1:2].push(j)});
+ const lista=BKR.g>=0?G[BKR.g]:[],dwa='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;max-width:460px';
+ return BKR.html=`<div class=card style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>👤 Brak telefonu do klienta (${L.length})</b><button data-a=bkx aria-label="Schowaj przypomnienie" style="background:none;padding:0 6px;min-width:44px;font-size:18px;color:var(--m)">✕</button></div>
+<div style="display:flex;gap:3px">${GRUPY_BK.map(([n,tlo,kol],i)=>`<button data-a=bkg data-i="${i}" aria-pressed=${BKR.g===i&&!!G[i].length} style="flex:1 1 0;min-width:0;background:${BKR.g===i&&G[i].length?'#334155':'none'};padding:6px 1px;font-size:12px;font-weight:400"><span style="display:flex;width:46px;height:46px;border-radius:50%;margin:0 auto 5px;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:${G[i].length?tlo:'#334155'};color:${G[i].length?kol:'var(--m)'}">${G[i].length}</span>${n}</button>`).join('')}</div>
+${lista.map(j=>{const dwie=(BKR.szkic[j.id]||{}).dwie??!!j.person2;return`<div data-bk="${j.id}" style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><b style="color:${GRUPY_BK[BKR.g][3]}">${j.date?kiedyDp(j.date):'Do umówienia'}</b>${j.date?` <small>${lab(j.date)}${j.start?' · '+j.start:''}</small>`:''}<br><b>${esc(j.ord)}</b> · ${esc(j.city)}${j.addr?'<small>, '+esc(j.addr)+'</small>':''}${j.what?'<br><small>'+esc(j.what)+'</small>':''}
+<div style="${dwa}">${poleBk(j,'person','Osoba 1','np. szef')}${poleBk(j,'phone','Telefon 1','')}</div>
+<div data-dwie style="${dwa}${dwie?'':';display:none'}">${poleBk(j,'person2','Osoba 2','np. kierowca')}${poleBk(j,'phone2','Telefon 2','')}</div>
+<div style="${dwa}"><button data-a=bk2 data-i="${j.id}" style="padding:10px 4px;font-size:13px">${dwie?'－ Schowaj drugą':'＋ Druga osoba'}</button><button class=p data-a=bks data-i="${j.id}" style="padding:10px 4px;font-size:13px">Zapisz kontakt</button></div></div>`}).join('')}</div>`;
+}
+// W trakcie pisania ramka się nie odświeża
+function pokazBk(){const a=$('#brak'),bylo=BKR.html;if(!a||a.contains&&a.contains(document.activeElement)&&document.activeElement.dataset.bf)return;if(ramkaBk()!==bylo)a.innerHTML=BKR.html}
+const szkicBk=i=>BKR.szkic[i]=BKR.szkic[i]||{};
+document.addEventListener('input',e=>{const k=e.target.dataset?.bf,w=k&&e.target.closest('[data-bk]');if(w)szkicBk(w.dataset.bk)[k]=e.target.value});
+AKCJE.bkg=async({i})=>{BKR.g=BKR.g===+i?-1:+i;const a=$('#brak');if(a)a.innerHTML=ramkaBk()};
+AKCJE.bk2=async({b,i})=>{const w=b.closest('[data-bk]').querySelector('[data-dwie]'),pokaz=w.style.display==='none';w.style.display=pokaz?'grid':'none';b.textContent=pokaz?'－ Schowaj drugą':'＋ Druga osoba';szkicBk(i).dwie=pokaz};
+AKCJE.bks=async({b,i,j})=>{
+ if(!j)return;
+ const n={};b.closest('[data-bk]').querySelectorAll('[data-bf]').forEach(p=>n[p.dataset.bf]=p.value.trim());
+ if(!Object.values(n).some(Boolean))return toast('Wpisz telefon albo osobę');
+ Object.assign(j,n);delete BKR.szkic[i];save();render();
+ toast(brakTel(j)?'Zapisano osobę. Dalej brakuje telefonu':'✔ Zapisano kontakt');
 };
+AKCJE.bkx=async()=>schowajRamke(BKR,'Telefon dopiszesz też w każdej chwili przez „Edytuj”.',pokazBk);
 AKCJE.potw=async({j})=>{delete j.dp;j.fix=true;save();render();toast('✔ Potwierdzone: '+lab(j.date)+' '+j.start)};
 // Klientowi nie pasuje: wraca do „Do umówienia”. Termin zostaje jako notatka, niczego nie blokuje
 AKCJE.niep=async({j})=>{
