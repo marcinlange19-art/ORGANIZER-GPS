@@ -230,6 +230,7 @@ ${sekcjaNowyTelefon()}
 • <b>Powrót do bazy w kalendarzu:</b> W rozwiniętym dniu ze zleceniami pod listą wyświetla się przypomnienie o powrocie do bazy. Przy II zmianie jest tam „Dojazd do pracy” z godziną dojazdu do zakładu.<br><br>
 
 <b>🗓 Kalendarz:</b><br>
+• <b>Wykonane zlecenia:</b> Znikają ze Startu i z Kalendarza. Zamiast nich jest jeden mały kafelek na dzień, np. „✔ Wykonane: 3 · 900 zł”. Same zlecenia są w Zleceniach, w grupie „Wykonane”. Kwoty i czas dnia liczą się dalej razem z nimi, na wydruku też są.<br>
 • <b>„Idź do dnia”:</b> Wybierz datę, a program od razu pokaże ten tydzień i rozwinie ten dzień. „Dziś” wraca do bieżącego tygodnia.<br><br>
 
 <b>🏷️ Kolory propozycji przy szukaniu terminu:</b><br>

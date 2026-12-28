@@ -111,7 +111,6 @@ function render(){
  h='<div id=instal>'+instal()+'</div><div id=chmura'+(pasek()?' class=uwaga':'')+'>'+(pasek()||znak())+'</div>'+h;
  PISZE=false;
  $('#app').innerHTML=h;
- document.body.classList.toggle('h',V==='home'||V==='cal');
  if(V==='set')poUstawieniach();
 }
 
