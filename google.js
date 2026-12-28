@@ -774,12 +774,16 @@ const pasekTekst = () => {
     : '☁️ Masz niewysłane zmiany: ' + SY.opis + '. Program spróbuje sam';
 };
 const pasek = () => { const t = pasekTekst(); return t ? `<button data-a=csave style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">${esc(t)}</button>` : ''; };
-// Mały znak na górze: czy wszystko jest wysłane. Gdy jest kłopot, w tym miejscu stoi żółty pasek
+// Mały kafelek na górze: zielony: wszystko działa, szary: jest zasięg, ale Dysk zawodzi albo trwa pierwsze sprawdzanie, czerwony: brak zasięgu. Napisy krótkie, zawsze jedna linijka. Gdy są niewysłane zmiany i kłopot, w tym miejscu stoi żółty pasek
 function znak() {
   if (!polaczony()) return '';
   const g = S.cloudSyncedAt ? ' o ' + new Date(S.cloudSyncedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
-  const t = S.cloudDirty ? '⏳ wysyłam zmiany…' : SY.stan === 'blad' ? '✔ wysłane · nie mogę sprawdzić Dysku (' + SY.opis + ')' : S.cloudSyncedAt ? '✔ wysłane' + g : '⏳ sprawdzam Dysk…';
-  return `<small style="display:block;text-align:right;margin:0 0 6px">${esc(t)}</small>`;
+  const blad = SY.stan === 'blad', o = SY.opis;
+  const [tlo, t] = navigator.onLine === false || blad && o === 'brak zasięgu' ? ['#b91c1c', 'OFF LINE · brak zasięgu']
+    : blad ? ['#475569', 'ON LINE · ' + (/^Google (chwilowo )?nie odpowiada$/.test(o) ? 'Google nie odpowiada' : o.startsWith('hasło') ? 'złe hasło do Dysku' : 'kłopot z Dyskiem')]
+    : !SY.sprawdzono ? ['#475569', '⏳ sprawdzam Dysk…']
+    : ['#15803d', 'ON LINE · ' + (S.cloudDirty ? '⏳ wysyłam zmiany…' : '✔ wysłane' + g)];
+  return `<div style="text-align:right;margin:0 0 6px"><span style="display:inline-block;background:${tlo};color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap">${esc(t)}</span></div>`;
 }
 let BEZ_ZASIEGU = false; // czy w urządzeniu jest komplet plików do otwarcia bez zasięgu
 async function pilnujPlikow() {
@@ -814,6 +818,7 @@ function startSynchro() {
   document.addEventListener('visibilitychange', () => { if (widac() ? dawno(15000) : S.cloudDirty && !SY.stan) synchro(); });
   window.addEventListener('focus', () => { if (dawno(60000)) synchro(); });
   window.addEventListener('online', () => { synchro(); dokladneCzasy(true); });
+  window.addEventListener('offline', pokazStan); // kafelek od razu robi się czerwony
   setTimeout(() => dokladneCzasy(), 5000);
   setInterval(() => { if (widac()) dokladneCzasy(); }, 120000);
   document.addEventListener('input', e => {
@@ -862,7 +867,7 @@ AKCJE.cload = async () => {
       if (!await askC(msg, 'Tak, pobierz', 'Anuluj')) return;
       dl('petla-kopia-przed-pobraniem');
       wezZDysku(d);
-      SY.stan = ''; SY.pytano = false;
+      SY.stan = ''; SY.pytano = false; SY.sprawdzono = Date.now();
       render();
       toast('✔ Pobrano bazę z Dysku Google');
     } catch (e) {
