@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.72',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.75',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -31,7 +31,7 @@ OPEN=iso(new Date());S.pairs=S.pairs||{};S.cfg=S.cfg||{};S.base=S.base||'Bydgosz
 
 // Braki w starszych danych: punkty adresów, stałe kierunki i plan zarobku. Pusta lista kierunków zostaje pusta
 function uzupelnij(){S.adr=S.adr||{};if(!Array.isArray(S.kier))S.kier=[{d:3,m:'Świecie'}];
- const p=S.plan||{};S.plan={d:+p.d>0?+p.d:1000,m:+p.m>0?+p.m:15000}} // plan: d = dzień, m = miesiąc
+ const p=S.plan||{};S.plan={d:+p.d>0?+p.d:1000,t:+p.t>0?+p.t:0,m:+p.m>0?+p.m:15000}} // plan: d = dzień, t = tydzień (0 = liczy się sam z miesiąca), m = miesiąc
 uzupelnij();
 
 
@@ -132,7 +132,6 @@ const opisBl=b=>[b.note||'Blokada',lab(b.from)+(b.to&&b.to!==b.from?' – '+lab(
 const doPotw=j=>!!j.dp&&j.status==='Zaplanowane';
 // Listy statusów w oknach. „Do potwierdzenia” to zaplanowane z polem dp, w danych nie ma osobnego statusu
 const DP='Do potwierdzenia',opcjeSt=sel=>[ST[0],DP,...ST.slice(1)].map(x=>`<option value="${x}"${x===sel?' selected':''}>${x}${x===ST[0]?' (usuwa termin z dnia)':''}</option>`).join('');
-const poleDp=(on,atr='id=dp')=>`<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:2px 0 8px"><input ${atr} type=checkbox ${on?'checked':''} style="width:18px;height:18px;margin:0;flex:none"><b style="font-size:14px;color:#f9a8d4">☎ Do potwierdzenia</b> <small>(jeszcze zadzwonię)</small></label>`;
 // „Czekamy” (cz = {d: do kiedy, p: powód}): do tego dnia zlecenie bez terminu nie przypomina się i „Zaplanuj tydzień” je pomija
 const czekamy=j=>j.status==='Do umówienia'&&!!j.cz&&j.cz.d>iso(new Date());
 const poTerminie=j=>!!(j.zd&&j.date&&j.date>j.zd);

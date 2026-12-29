@@ -101,23 +101,27 @@ AKCJE.instal=async()=>{const e=INST;INST=null;pokazInstal();if(e)await e.prompt(
 
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
- let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(UMR.skok!==V)UMR.skok='';
+ let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(V!=='home')SKOK='';if(V!=='cal')DZ='';if(V!=='set')UST='';
  $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(ilu?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+ilu+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('');
  const old=S.jobs.filter(j=>j.status==='Zaplanowane'&&j.date<t);
  if(V==='home')h=ekranStart(t,w,old);
  if(V==='cal')h=ekranKalendarz(t,w,old);
  if(V==='jobs')h=ekranZlecenia(t,w,old);
  if(V==='set')h=ekranUstawienia(t,w,old);
- h='<div id=instal>'+instal()+'</div><div id=chmura'+(pasek()?' class=uwaga':'')+'>'+(pasek()||znak())+'</div>'+h;
+ h='<div id=instal>'+instal()+'</div><div id=chmura'+(pasek()?' class=uwaga':'')+'>'+goraEkranu()+'</div>'+h;
  PISZE=false;
  $('#app').innerHTML=h;
  if(V==='set')poUstawieniach();
+ odswiezOkno();odswiezPanel();
 }
+const naGore=()=>{if(window.scrollTo)window.scrollTo(0,0)};
 
 // „Wstecz” zamyka okno, potem wraca na Start. Zwraca false, gdy pora wychodzić: pokazuje napis, drugie „Wstecz” w ciągu 3 sekund wychodzi
 function cofnij(){
  const ovs=document.querySelectorAll('.ov');
  if(!ZAMK&&ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return true}
+ if(!ZAMK&&V==='cal'&&DZ){zDnia_();return true}
+ if(!ZAMK&&V==='set'&&UST){UST='';render();naGore();return true}
  if(!ZAMK&&V!=='home'){V='home';render();return true}
  isExiting=true; // drugie „Wstecz” wychodzi bez dodatkowych pytań
  const t='Naciśnij jeszcze raz, aby wyjść';
@@ -147,8 +151,9 @@ window.addEventListener('beforeunload',e=>{if(!isExiting&&S.cloudDirty&&S.cfg.ur
 
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a],[data-v]');if(!b)return;
- if(b.dataset.v){if(V!==b.dataset.v){V=b.dataset.v;render()}return}
+ if(b.dataset.v){const v=b.dataset.v;if(V!==v||v==='cal'&&DZ||v==='set'&&UST){V=v;DZ='';UST='';render();naGore()}return}
  const a=b.dataset.a,i=b.dataset.i,j=S.jobs.find(x=>x.id===i);
+ if(PAN&&b.closest('.pan')&&ZAMYKA_PANEL.has(a))zamknijPanel();
  if(AKCJE[a])await AKCJE[a]({b,a,i,j});
 });
 

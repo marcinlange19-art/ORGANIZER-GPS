@@ -263,35 +263,50 @@ async function orderDayFull(s){
   <button type=button id=b_opt class=p style="padding:8px 10px;font-size:13px">⚡ Optymalizuj trasę</button>
   <button type=button id=b_keep style="padding:8px 10px;font-size:13px">🔄 Zachowaj kolejność z listy</button>
 </div>
-<div id=sched_box style="margin:8px 0;max-height:300px;overflow:auto"></div>
+<small>Złap za <b>≡</b> i przeciągnij, godziny policzą się same. Strzałki robią to samo. 🔒 stoi w miejscu.</small>
+<div id=sched_box data-dz=d style="margin:8px 0"></div>
 <div id=sched_summary></div>
-<div class=row style="margin-top:10px">
+<div class=dolny>
   <button id=x>Anuluj</button>
   <button class=p id=ok_sched>✔ Zatwierdź te godziny</button>
 </div>`);
 
+ let zam='';const wyjete=[]; // zam: przy którym otwarta jest lista „Zamień”, wyjete: wróci do „Do umówienia” po zatwierdzeniu
+ const naStarcie=new Set(rawJs.map(j=>j.id));
+ const listaZam=(j,k)=>{
+  const r0=currentRes.totalTravMin,L=S.jobs.filter(x=>x.status==='Do umówienia'&&x.city&&!czekamy(x)&&!currentList.includes(x)&&!!x.sob===(dt(s).getDay()===6)&&(!x.zd||s<=x.zd)).concat(wyjete.filter(x=>x!==j)).map(x=>({x,r:evalRoute(currentList.map((y,i)=>i===k?x:y))})).filter(({r})=>!r.late&&!r.sched.some(q=>q.warn)).sort((a,b)=>a.r.totalTravMin-b.r.totalTravMin);
+  return`<div class=zam_l><small>${L.length?'Pasują w to miejsce, od najmniejszej jazdy:':'Nic innego z „Do umówienia” się tu nie zmieści.'}</small>${L.slice(0,8).map(({x,r})=>`<button type=button data-wez="${x.id}"><b>${esc(x.city)}</b> · ${esc(x.ord)}<br><small>${r.totalTravMin>r0?'+':''}${r.totalTravMin-r0} min jazdy · ${fh(+x.h||1)} · ${rvj(x)?Math.round(rvj(x))+' zł':'brak kwoty'}</small></button>`).join('')}</div>`;
+ };
  const redraw=()=>{
   currentRes=evalRoute(currentList);
   const box=o.querySelector('#sched_box'),styk=i=>i<0||i+1>=currentList.length||(stoi(currentList[i])&&stoi(currentList[i+1])); // tej pary nie zamieniamy
   box.innerHTML=currentRes.sched.map((it,idx)=>`
-   <div style="background:#0b1220;border-left:4px solid ${it.warn?'var(--r)':'var(--a)'};border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px">
+   <div class=prz data-prz="${it.job.id}" style="background:#0b1220;border-left:4px solid ${it.warn?'var(--r)':'var(--a)'};border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px">
     <div style="display:flex;flex-direction:column;gap:3px">
      <button type=button data-mv="up" data-idx="${idx}" ${styk(idx-1)?'disabled style="opacity:0.3;padding:4px 6px;min-height:auto"':'style="padding:4px 6px;min-height:auto"'}>▲</button>
      <button type=button data-mv="down" data-idx="${idx}" ${styk(idx)?'disabled style="opacity:0.3;padding:4px 6px;min-height:auto"':'style="padding:4px 6px;min-height:auto"'}>▼</button>
     </div>
     <div style="flex:1">
-     ${it.isFirst?`<div style="font-size:12px;color:var(--y);font-weight:700;margin-bottom:3px">🚗 Musisz wyjechać z: ${esc(nazwaMiejsca(it.prev))} o ${it.depTime} (dojazd ${it.trav} min)</div>`:''}
+     ${it.isFirst?`<div style="font-size:12px;color:var(--y);font-weight:700;margin-bottom:3px">🚗 Musisz wyjechać z: ${esc(nazwaMiejsca(it.prev))} o ${it.depTime} (dojazd ${it.trav} min)</div>`:liniaTrasy({z:it.prev,do:mj(it.job),min:minJ(it.prev,mj(it.job)),est:it.prev!==mj(it.job)&&!isRealPair(it.prev,mj(it.job))})}
      <div style="display:flex;justify-content:space-between;align-items:center">
       <b style="color:var(--a);font-size:16px">${it.start}</b>
       <b>${idx+1}. ${isFix(it.job)?'🔒 ':''}${esc(it.job.ord)}</b>
      </div>
      <small style="display:block;margin-top:2px">📍 ${esc(it.job.city)}${it.job.addr?' ('+esc(it.job.addr)+')':''}</small>
-     <small style="color:var(--m)">${esc(it.job.what||'montaż')}${!it.isFirst?' · dojazd ok. '+it.trav+' min z '+esc(nazwaMiejsca(it.prev)):''}${it.homeMin?' (wcześniej powrót do domu na blokadę: '+it.homeMin+' min)':''}</small>
+     <small style="color:var(--m)">${esc(it.job.what||'montaż')}${it.homeMin?' (wcześniej powrót do domu na blokadę: '+it.homeMin+' min)':''}</small>
      ${it.warn?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(it.warn)+'</small>':''}
-    </div>
+     ${stoi(it.job)?'':`<br><button type=button class=zam data-zam="${it.job.id}" aria-expanded=${zam===it.job.id}>🔄 Zamień</button>${zam===it.job.id?listaZam(it.job,idx):''}`}
+    </div>${stoi(it.job)?'':uchwyt(it.job)}
    </div>
   `).join('');
-  o.querySelector('#sched_summary').innerHTML=`<small style="color:var(--g);display:block;margin-top:6px;font-weight:700">${sh==='aft'?'🏭 Dojazd do pracy ('+esc(wp())+')':'🏁 Planowany powrót'} ok. ${currentRes.retTime} (łączna jazda: ok. ${currentRes.totalTravMin} min)${currentRes.late?' · ⚠️ za późno':''}</small>`;
+  o.querySelector('#sched_summary').innerHTML=`<small style="color:var(--g);display:block;margin-top:6px;font-weight:700">${sh==='aft'?'🏭 Dojazd do pracy ('+esc(wp())+')':'🏁 Planowany powrót'} ok. ${currentRes.retTime} (łączna jazda: ok. ${currentRes.totalTravMin} min)${currentRes.late?' · ⚠️ za późno':''}</small>${wyjete.length?'<small style="display:block">Po zatwierdzeniu wróci do „Do umówienia”: '+wyjete.map(j=>esc(j.city)).join(', ')+'</small>':''}`;
+  const zleUm=currentRes.sched.some(it=>it.warn&&stoi(it.job));o.querySelector('#ok_sched').disabled=zleUm;if(zleUm)o.querySelector('#sched_summary').insertAdjacentHTML('beforeend','<p style="color:#ff7b7b;font-weight:700">Umówiona godzina się nie zgadza. Zmień kolejność, wtedy da się zatwierdzić.</p>');
+  box.querySelectorAll('[data-zam]').forEach(b=>b.onclick=()=>{zam=zam===b.dataset.zam?'':b.dataset.zam;redraw()});
+  box.querySelectorAll('[data-wez]').forEach(b=>b.onclick=async()=>{
+   const k=currentList.findIndex(x=>x.id===zam),st=currentList[k],w=wyjete.findIndex(x=>x.id===b.dataset.wez),n=w>=0?wyjete.splice(w,1)[0]:S.jobs.find(x=>x.id===b.dataset.wez);if(!st||!n)return;
+   currentList[k]=n;if(naStarcie.has(st.id))wyjete.push(st);zam='';redraw();
+   await znajdzPunkt(n);await pobierzPary(paryZ(miejscaDnia(s,[mj(n)])));if(o.isConnected!==false)redraw();
+  });
 
   box.querySelectorAll('[data-mv]').forEach(btn=>{
    btn.onclick=()=>{
@@ -307,14 +322,16 @@ async function orderDayFull(s){
   });
  };
 
+ // Przeciąganie: umówione zostają po kolei według godzin
+ przeciaganie(o,(id,_,przed)=>{zam='';const n=wstawId(currentList.map(j=>j.id),id,przed);currentList=poKolei(n.map(i=>currentList.find(j=>j.id===i)));redraw()});
  o.querySelector('#b_opt').onclick=()=>{
-  currentList=optimize(rawJs).list;
+  currentList=optimize(currentList).list;
   o.querySelector('#b_opt').classList.add('p');
   o.querySelector('#b_keep').classList.remove('p');
   redraw();
  };
  o.querySelector('#b_keep').onclick=()=>{
-  currentList=rawJs.slice().sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'));
+  currentList=currentList.slice().sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'));
   o.querySelector('#b_keep').classList.add('p');
   o.querySelector('#b_opt').classList.remove('p');
   redraw();
@@ -323,8 +340,10 @@ async function orderDayFull(s){
  redraw();
 
  o.querySelector('#ok_sched').onclick=()=>{
-  currentRes.sched.forEach(it=>{if(!isFix(it.job))it.job.start=it.start});
-  save();o.close();render();toast('✔ Zaktualizowano godziny dla całego dnia');checkPlan(s,s);
+  const m=zapamietaj(),byl=wyjete.length;
+  currentRes.sched.forEach(it=>{const j=it.job;if(!naStarcie.has(j.id)){Object.assign(j,{status:'Zaplanowane',date:s,start:it.start,fix:false,dp:true});delete j.np}else if(!isFix(j))j.start=it.start});
+  wyjete.forEach(j=>{applyTo(j,{status:'Do umówienia'});dojazdOdNowa(j)});
+  save();o.close();render();cofka(m,'✔ Zapisane godziny dnia '+lab(s)+(byl?', zamienione: '+byl:''));checkPlan(s,s);
  };
 }
 

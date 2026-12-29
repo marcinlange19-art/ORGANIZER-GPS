@@ -167,6 +167,16 @@ function checkAt(s,city,h,ex,price,st,w2){
 const DNI=['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
 const kierunki=()=>(Array.isArray(S.kier)?S.kier:[]).filter(k=>k&&k.m);
 
+/* PŁATNE DOJAZDY W JEDNĄ STRONĘ
+   Kilka zleceń z płatnym dojazdem na jednej trasie to jedna jazda, za którą płaci kilku. Liczy się samo zaznaczenie „Klient płaci dojazd”, także bez kwoty.
+   Inna firma w tę samą stronę daje pełną premię, kolejne zlecenie tej samej firmy mniejszą. Premia wybiera między dobrymi dniami, reguł dnia nie rusza. */
+const wJednaStrone=(a,b,s)=>miasto(a)===miasto(b)||loopR([a],b,s)<=.6;
+const platny=j=>!!(j.travPaid||+j.trav>0);
+function premiaDojazdu(js,city,ord,s){
+ const inne=js.filter(j=>platny(j)&&wJednaStrone(mj(j),city,s)),obcy=new Set(inne.filter(j=>j.ord!==ord).map(j=>j.ord)).size;
+ return Math.min(obcy*8+(inne.some(j=>j.ord===ord)?3:0),16);
+}
+
 function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
  const out=[],today=iso(new Date()),mm=miasto(city);from=from&&from>today?from:today;
  const userPickSat=dt(from).getDay()===6,solidMode=isSolid(ord);
@@ -178,7 +188,7 @@ function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
   const sl=slot(s,city,h,ex,price,w2,true);if(!sl)continue;
   const js=jobsOf(s,ex),L=load(s,ex,{city,h}),dc=[...new Set(js.map(mj))],solo=odM(startLoc(s),city)+odM(endLoc(s),city),why=[];
   const sh=getShift(s);
-  let sc=i*0.8,sameCity=js.some(j=>j.city===mm),isLoop=false;
+  let sc=i*0.8-(travPaid?premiaDojazdu(js,city,ord,s):0),sameCity=js.some(j=>j.city===mm),isLoop=false;
   if(sh==='morn')why.push('I zmiana (etat) · start po '+(S.etat.mornDepart||'14:00')+' spod '+wp());
   else if(sh==='aft')why.push('II zmiana (etat) · zjazd pod '+wp()+' na '+(S.etat.targetArrival||'13:45'));
   else if(sh==='sat_morn')why.push('pracująca sobota (etat) · start po '+(S.etat.satDepart||'14:00')+' spod '+wp());
@@ -191,15 +201,15 @@ function cands(city,h,ex,from,price,w2,travPaid,ord,sob){ // sob: tylko soboty
   if(kier){sc-=25;isLoop=true;why.push('★ '+DNI[w]+' – stały kierunek: '+kier.m)}
 
   if(sameCity){
-   sc-=(travPaid?45:60);
+   sc-=60;
    const dd=Math.round(tour(dc.concat(city),s)-tour(dc,s)),km=dd<2?' – zero pustych km':' – dokładasz '+dd+' min jazdy';
    why.push(solidMode?'★ SOLID w tym samym mieście'+km:'już masz zlecenia w '+mm+km);
   }
   else if(dc.length){
    if(miss(dc.concat(city),true).length){sc+=5;why.push('trasa w tym kierunku')}
    else{const dd=tour(dc.concat(city),s)-tour(dc,s),r=solo>0?dd/solo:1,tx=(dd<1?'bez dodatkowej jazdy':'dokładasz '+Math.round(dd)+' min jazdy');
-    if(r<=.35){sc-=(travPaid?25:35);isLoop=true;why.push((solidMode?'★ SOLID bardzo po drodze: ':'bardzo po drodze: ')+tx)}
-    else if(r<=.6){sc-=(travPaid?15:22);isLoop=true;why.push((solidMode?'★ SOLID w pętli: ':'dobra pętla: ')+tx)}
+    if(r<=.35){sc-=35;isLoop=true;why.push((solidMode?'★ SOLID bardzo po drodze: ':'bardzo po drodze: ')+tx)}
+    else if(r<=.6){sc-=22;isLoop=true;why.push((solidMode?'★ SOLID w pętli: ':'dobra pętla: ')+tx)}
     else if(r<=.85){sc-=5;why.push('lekki objazd: '+tx)}
     else{sc+=15;why.push('inny kierunek: '+tx)}}}
   else{
@@ -276,6 +286,27 @@ function ulozDzien(s,lista,godziny){
  return withJobs(jobs,()=>({jobs,trav:jazdaDnia(s),ret:powrot(s),long:powrot(s)>Math.max(koniecDnia(s),byl)+.25+1e-9}));
 }
 
+/* Dzień ułożony ręcznie (przeciąganie, „Zamień”): kolejność zostaje taka, jaką widać, godziny liczą się same.
+   lista: zlecenia po kolei. Te, które już stoją w grafiku (jest w „stoja”), nie ruszają się z miejsca. zle: id -> powód, wtedy nie da się zatwierdzić */
+function ulozRecznie(s,lista,stoja){
+ const l=stoja.slice(),zle={};let od=0;
+ lista.forEach((j,n)=>{
+  if(stoja.some(x=>x.id===j.id)){od=Math.max(od,tm(j.start)+ +j.h);return}
+  const h=+j.h||1,nast=lista.slice(n+1).find(x=>stoja.some(y=>y.id===x.id)),f=Math.max(od,j.wf?tm(j.wf):0);
+  const sl=withJobs(l,()=>slot(s,mj(j),h,j.id,j.price,{f:f?hm(Math.min(f,23.9)):'',t:j.wt},true));
+  let st;
+  if(sl&&!(nast&&sl.start>tm(nast.start)))st=sl.start;
+  else{
+   const pop=lista[n-1],pw=pop&&l.find(x=>x.id===pop.id);
+   st=ceil5(Math.min(Math.max(pw?tm(pw.start)+ +pw.h+.25+tv(mj(pw),mj(j)):8,f),23));
+   zle[j.id]=nast?'nie zdążysz potem na umówioną '+nast.start:withJobs(l,()=>checkAt(s,mj(j),h,j.id,j.price,st,{f:j.wf,t:j.wt}))||'nie mieści się w tym dniu';
+  }
+  l.push(zTerminem(s,j,hm(st)));od=st+h;
+ });
+ const byl=powrot(s);
+ return withJobs(l,()=>({jobs:l,zle,trav:jazdaDnia(s),ret:powrot(s),long:powrot(s)>Math.max(koniecDnia(s),byl)+.25+1e-9}));
+}
+
 function planujDni(od,ile){
  const dzis=iso(new Date()),kon=add(od,ile-1),dni=[];
  for(let s=od<dzis?dzis:od;s<=kon;s=add(s,1))if(dzienOtwarty(s))dni.push(s);
@@ -290,6 +321,8 @@ function planujDni(od,ile){
   if(c!==S.base&&kierunki().some(k=>k.d===w&&(c===k.m||(czas(k.m,m)??99)<=45)))x+=25;
   if(j.np&&j.np.d===s)x-=20;
   return x};
+ // Płatne dojazdy, które spotkają się na jednej trasie
+ const premia=(s,jobs,nowe)=>Math.min(nowe.filter(platny).reduce((a,j)=>a+premiaDojazdu(jobs.filter(x=>x.id!==j.id),mj(j),j.ord,s),0),24);
  const pam=new Map();
  // Koszt dnia z nowymi zleceniami (w minutach) albo null, gdy się nie da
  const ocen=(s,ids)=>{
@@ -302,7 +335,7 @@ function planujDni(od,ile){
     const dod=n.trav-d.trav,gr=Math.max(d.kon,d.ret),po=n.ret-gr,long=po>.25+1e-9,sam=l.length===1&&!d.stare.length;
     // dłuższy dzień tylko wtedy, gdy nowe są po drodze i mają kwotę
     if(!long||sam||dod<=.6*l.reduce((a,j)=>a+solo(j,s),0)&&l.every(j=>kw(j)>0))
-     w={...n,long,koszt:dod+(d.stare.length?0:90)+(long?20+30*po:0)+d.i*(1+l.filter(spoznione).length*20)-l.reduce((a,j)=>a+sugestia(j,s),0)};
+     w={...n,long,koszt:dod+(d.stare.length?0:90)+(long?20+30*po:0)+d.i*(1+l.filter(spoznione).length*20)-l.reduce((a,j)=>a+sugestia(j,s),0)-premia(s,n.jobs,l)};
    }
   }
   pam.set(k,w);return w;
@@ -353,7 +386,7 @@ function planujDni(od,ile){
   return'brak wolnego miejsca w tym okresie';
  };
  const slotPusty=(j,s)=>!!slot(s,mj(j),+j.h||1,j.id,j.price,{f:j.wf,t:j.wt},true);
- return{dni:wynik,reszta:poza.map(i=>({j:poId.get(i),powod:powod(poId.get(i))})).sort((a,b)=>(a.j.zd||'9').localeCompare(b.j.zd||'9'))};
+ return{otwarte:dni,dni:wynik,reszta:poza.map(i=>({j:poId.get(i),powod:powod(poId.get(i))})).sort((a,b)=>(a.j.zd||'9').localeCompare(b.j.zd||'9'))};
 }
 
 // Plan na prawdziwych czasach: pyta Google tylko o potrzebne przejazdy i liczy jeszcze raz

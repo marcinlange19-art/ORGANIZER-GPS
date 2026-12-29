@@ -460,13 +460,13 @@ function ordDoPorownania(o, jobs) {
   if (!o) return undefined;
   const razem = {};
   Object.entries(o.stock || {}).forEach(([k, n]) => { razem[k] = (+n || 0) + zdjete(jobs, o.n, k); });
-  return { arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
+  return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
 }
 
-const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
 function roznice(x, y) {
   if (!x) return 'usunięte';
-  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' || k === 'dp' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
+  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' || k === 'dp' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'fv' ? (w === 'nie' ? 'do wystawienia' : 'wystawiona ' + lab(w)) : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
   const l = Object.keys(ETYK).filter(k => (k in x || (y && k in y)) && (!y || !rowne(x[k], y[k])) && !(!y && (x[k] === undefined || x[k] === null || x[k] === '')));
   return l.map(k => ETYK[k] + ': ' + pokaz(k, x[k])).join('\n') || 'inny punkt adresu na mapie';
 }
@@ -496,7 +496,7 @@ function polacz(B0, L0, R0, wyb = {}) {
   };
   const W = { ...L };
 
-  const bezUzytku = (a, b) => !a || !b ? a === b : rowne(bezPol(a, ['used', 'created']), bezPol(b, ['used', 'created']));
+  const bezUzytku = (a, b) => !a || !b ? a === b : rowne(bezPol(a, ['used', 'created', 'pw']), bezPol(b, ['used', 'created', 'pw']));
   W.jobs = listy(B.jobs, L.jobs, R.jobs, kluczId, 'zl:', (l, r) => { const x = l || r; return { tytul: 'Zlecenie: ' + [x.ord, x.city, x.date ? lab(x.date) : 'do umówienia', x.date && (!l || !r || (l.start === r.start && l.date === r.date)) && x.start].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; }, bezUzytku);
   W.blocks = listy(B.blocks, L.blocks, R.blocks, kluczId, 'bl:', (l, r) => { const x = l || r; return { tytul: 'Blokada: ' + [x.note, x.from && lab(x.from), (!l || !r || (l.s === r.s && l.e === r.e)) && godzBl(x)].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; });
 
@@ -514,6 +514,7 @@ function polacz(B0, L0, R0, wyb = {}) {
     }
     const o = { ...l }, bb2 = pb || { prices: [], razem: {} };
     o.arch = trzy(bb2.arch, pl.arch, pr2.arch); if (!o.arch) delete o.arch;
+    const doj = trzy(bb2.doj, pl.doj, pr2.doj); if (doj === undefined) delete o.doj; else o.doj = doj;
     const disc = trzy(bb2.disc, pl.disc, pr2.disc, 'up:' + n, (x, y) => ({ tytul: 'Upust: ' + n, l: (x || 0) + ' %', r: (y || 0) + ' %' }));
     if (disc) o.disc = disc; else if (o.disc) o.disc = 0;
     if (l.prices || r.prices) o.prices = listy(bb2.prices, pl.prices, pr2.prices, p => p.n, 'ce:' + n + ':', (x, y) => ({ tytul: 'Cennik ' + n + ': ' + (x || y).n, l: roznice(x, y), r: roznice(y, x) }));
@@ -548,7 +549,7 @@ function polacz(B0, L0, R0, wyb = {}) {
 
   // Ustawienia. Czego w jednym miejscu nie ma wcale (starsza wersja), to bierzemy z drugiego
   const obie = k => k in L && k in R, brak = k => { if (!(k in L) && k in R) W[k] = R[k]; };
-  if (obie('plan')) W.plan = Object.fromEntries([['d', 'dzień'], ['m', 'miesiąc']].map(([k, n]) => [k, trzy((B.plan || {})[k], L.plan[k], R.plan[k], 'pl:' + k, (x, y) => ({ tytul: 'Plan zarobku na ' + n, l: x + ' zł', r: y + ' zł' }))])); else brak('plan');
+  if (obie('plan')) W.plan = Object.fromEntries([['d', 'dzień'], ['t', 'tydzień'], ['m', 'miesiąc']].map(([k, n]) => [k, trzy((B.plan || {})[k] || 0, L.plan[k] || 0, R.plan[k] || 0, 'pl:' + k, (x, y) => ({ tytul: 'Plan zarobku na ' + n, l: x ? x + ' zł' : 'liczy się sam', r: y ? y + ' zł' : 'liczy się sam' }))])); else brak('plan');
   if (obie('kier')) W.kier = listy(B.kier || [], L.kier, R.kier, x => x.d + '|' + x.m, 'ki:').sort((x, y) => x.d - y.d); else brak('kier');
   if (obie('etat')) {
     const bez = x => bezPol(x || {}, ['days']), op = x => [x.active ? 'włączony' : 'wyłączony', x.mode === 'cycle' ? 'tygodnie na przemian od ' + x.cycleStart : 'grafik z ręki', x.workplace, 'po I zmianie ' + x.mornDepart + ', na II zmianę ' + x.targetArrival].filter(Boolean).join('\n');
@@ -774,6 +775,8 @@ const pasekTekst = () => {
     : '☁️ Masz niewysłane zmiany: ' + SY.opis + '. Program spróbuje sam';
 };
 const pasek = () => { const t = pasekTekst(); return t ? `<button data-a=csave style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">${esc(t)}</button>` : ''; };
+// Góra każdego ekranu: z lewej numer wersji, z prawej kafelek. Żółty pasek zajmuje całą szerokość, wtedy numeru nie ma
+const goraEkranu = () => pasek() || `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><small id=nr_wersji style="font-size:11px;padding:4px 2px;opacity:.75">${APP_VERSION}</small><div style="min-width:0">${znak()}</div></div>`;
 // Mały kafelek na górze: zielony: wszystko działa, szary: jest zasięg, ale Dysk zawodzi albo trwa pierwsze sprawdzanie, czerwony: brak zasięgu. Napisy krótkie, zawsze jedna linijka. Gdy są niewysłane zmiany i kłopot, w tym miejscu stoi żółty pasek
 function znak() {
   if (!polaczony()) return '';
@@ -807,7 +810,7 @@ function stanHtml() {
 }
 function pokazStan() {
   const a = $('#chmura'), b = $('#chm_stan');
-  if (a) { a.innerHTML = pasek() || znak(); a.className = pasek() ? 'uwaga' : ''; }
+  if (a) { a.innerHTML = goraEkranu(); a.className = pasek() ? 'uwaga' : ''; }
   if (b) b.innerHTML = stanHtml();
 }
 

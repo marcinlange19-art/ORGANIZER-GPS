@@ -17,6 +17,11 @@ const ordIn=j=>{
  <input id=ord type=search placeholder="Nazwa nowego kontrahenta" value="${esc(j.ord)}" style="display:none">`;
 };
 
+// Czy firma zwykle płaci za dojazd. Na początku wszyscy oprócz SOLID, zmienia się to w Ustawieniach przy zleceniodawcy.
+// Decyduje tylko o tym, co jest zaznaczone na początku
+const placiDojazd=n=>{const o=S.ords.find(x=>x.n===n);return o&&'doj' in o?!!o.doj:!isSolid(n)};
+AKCJE.odoj=async({i})=>{const o=S.ords.find(x=>x.n===i);if(!o)return;o.doj=!placiDojazd(i);save();render();toast(i+': dojazd '+(o.doj?'włączony':'wyłączony')+' w nowych zleceniach')};
+
 function bindOrd(o,cb){
  const sel=o.querySelector('#osel'),inp=o.querySelector('#ord');
  sel.onchange=()=>{
@@ -28,9 +33,12 @@ function bindOrd(o,cb){
 }
 
 function stk(p,n){
+ if(n.status!=='Wykonane')delete n.pw; // pw: jak było przed „Wykonane”
  const g=x=>S.ords.find(o=>o.n===x.ord);
  if(p&&p.used){const o=g(p);if(o&&o.stock&&p.dev in o.stock)o.stock[p.dev]+=+p.qty||1;n.used=false}
  if(n.status==='Wykonane'&&n.dev){const o=g(n);if(o&&o.stock&&n.dev in o.stock){o.stock[n.dev]-=+n.qty||1;n.used=true}}
+ // faktura: 'nie' = do wystawienia, data = wystawiona. Brak pola przy wykonanym = zrobione przed v3.73, uznane za zafakturowane
+ if(n.status!=='Wykonane')delete n.fv;else if(!p||p.status!=='Wykonane')n.fv='nie';
 }
 
 const short=j=>{
@@ -42,7 +50,7 @@ const short=j=>{
 const stockSum=o=>o.stock&&Object.keys(o.stock).length?'<br><small>📦 '+Object.entries(o.stock).map(([k,n])=>esc(k)+': '+(n<=0?'<b style="color:var(--r)">'+n+'</b>':n)).join(' · ')+'</small>':'';
 
 function priceForm(n){
- const od=S.ords.find(x=>x.n===n),row=p=>`<div class=row2><input type=search placeholder="Usługa" value="${esc(p.n)}"><input type=number step=.01 placeholder="zł" value="${p.p??''}"><input type=number step=.25 placeholder="h" value="${p.h??''}"></div>`;
+ const od=S.ords.find(x=>x.n===n),row=p=>`<div class=row2><input type=search placeholder="Usługa" value="${esc(p.n)}"><input type=number step=.01 inputmode=decimal placeholder="zł" value="${p.p??''}"><input type=number step=.25 placeholder="h" value="${p.h??''}"></div>`;
  const o=modal(`<h3>Cennik: ${esc(n)}</h3><label>Domyślny upust / rabat (%)</label><input id=disc type=number min=0 max=99 value="${od.disc||0}"><small>Usługa · cena netto bez upustu (zł) · czas (h)</small><div id=rows>${(od.prices||[]).map(row).join('')}${row({})}</div><div class=row><button id=more>＋ Nowa pozycja</button></div><div class=row><button class=d id=delm>🗑 Usuń</button><button id=x>Anuluj</button><button class=p id=ok>Zapisz cennik</button></div>`);
  bindUsuwanie(o);
  o.querySelector('#more').onclick=()=>o.querySelector('#rows').insertAdjacentHTML('beforeend',row({}));

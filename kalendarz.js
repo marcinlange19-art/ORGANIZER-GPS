@@ -43,8 +43,18 @@ function shiftModal(s){
 }
 
 function doneForm(j){const o=modal(`<h3>✔ Wykonane</h3><p>${esc(opisZl(j))}</p><label>Godzina zakończenia (zmień, jeśli inna niż w planie)</label><input id=end type=time value="${j.start?hm(tm(j.start)+ +j.h):''}"><div class=row><button id=x>Anuluj</button><button class=p id=ok>Zatwierdź</button></div>`);
- o.querySelector('#ok').onclick=async()=>{const end=v(o,'end'),pv={...j};let sh=0;if(end&&j.start){const d=Math.round((tm(end)-(tm(j.start)+ +j.h))*60);if(d>0){const l=jobsOf(j.date,j.id).filter(x=>x.status==='Zaplanowane'&&!isFix(x)&&x.start&&tm(x.start)>=tm(j.start));if(l.length&&await askC('Kolejne zlecenia tego dnia ('+l.length+') przesunąć o '+d+' min?','Tak, przesuń','Nie')){l.forEach(x=>x.start=hm(tm(x.start)+d/60));sh=1}}j.end=end}
-  j.status='Wykonane';delete j.dp;stk(pv,j);save();o.close();render();if(sh)toast('Kolejne zlecenia przesunięte');checkPlan(j.date,j.date)}}
+ o.querySelector('#ok').onclick=async()=>{const end=v(o,'end'),pv={...j},m=zapamietaj();let sh=0;if(end&&j.start){const d=Math.round((tm(end)-(tm(j.start)+ +j.h))*60);if(d>0){const l=jobsOf(j.date,j.id).filter(x=>x.status==='Zaplanowane'&&!isFix(x)&&x.start&&tm(x.start)>=tm(j.start));if(l.length&&await askC('Kolejne zlecenia tego dnia ('+l.length+') przesunąć o '+d+' min?','Tak, przesuń','Nie')){l.forEach(x=>x.start=hm(tm(x.start)+d/60));sh=1}}j.end=end}
+  j.pw={dp:!!j.dp,fix:j.fix!==false}; // do cofnięcia drugim kliknięciem
+  j.status='Wykonane';delete j.dp;stk(pv,j);save();o.close();render();cofka(m,'✔ Wykonane: '+j.city+(sh?'. Kolejne zlecenia przesunięte':''));checkPlan(j.date,j.date);
+  // ostatnie zlecenie dnia
+  if(!POWOFF.fv&&!jobsOf(j.date).some(x=>x.status==='Zaplanowane'))oknoFaktur(true)}}
+// Drugie kliknięcie „Wykonane”: zlecenie wraca do tego, co było przed nim
+async function cofnijWyk(j){
+ if(j.fv&&j.fv!=='nie'&&!await askC('Faktura za to zlecenie jest już odhaczona jako wystawiona.\nCofnąć „Wykonane” mimo to?','Tak, cofnij','Zostaw'))return;
+ const m=zapamietaj(),pv={...j},p=j.pw;
+ j.status='Zaplanowane';delete j.end;if(p){j.fix=p.fix;if(p.dp){j.dp=true;j.fix=false}}
+ stk(pv,j);save();render();cofka(m,'Cofnięte „Wykonane”: '+j.city);
+}
 
 const rvj=j=>(+j.price||0)+(+j.trav||0);
 
@@ -54,19 +64,9 @@ const wdc=(a,b)=>{let n=0;for(let s=a;s<=b;s=add(s,1)){const w=dt(s).getDay();if
 
 const zlote=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g,'\u00a0');
 
-// Kółko: pełne = plan, jasne = wykonane, ciemniejsze = zaplanowane. „ma” to kwota, która powinna już być, od niej zależy kolor
-function bub(lbl,r,plan,ma,malo){
- const suma=r.d+r.p,col=suma>=ma?'#22c55e':suma>=ma*malo?'#f59e0b':'#ef4444',dp=Math.min(r.d/plan,1)*100,pp=Math.min(suma/plan,1)*100;
- return`<div style="text-align:center;flex:1 1 0;min-width:0;max-width:124px"><div style="aspect-ratio:1;border-radius:50%;background:conic-gradient(${col} 0 ${dp}%,${col}77 ${dp}% ${pp}%,#334155 ${pp}% 100%);display:flex;align-items:center;justify-content:center"><div style="width:78%;height:78%;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap"><b style="font-size:18px;line-height:1.2">${zlote(suma)}</b><small style="font-size:11px">z ${zlote(plan)} zł</small></div></div><b>${lbl}</b></div>`}
-
-function bubbles(t){const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6),
- dniT=Math.max(wdc(w0,w1),1),dniM=Math.max(wdc(m0,m1),1),planT=Math.max(Math.round(S.plan.m*dniT/dniM/10)*10,10),
- opis=(c,n)=>`<span style="white-space:nowrap"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:5px"></i>${n}</span>`;
- return`<div style="display:flex;gap:10px;justify-content:center;margin:10px 0 4px">${bub('Dziś',sumR(t,t),S.plan.d,S.plan.d,.5)}${bub('Tydzień',sumR(w0,w1),planT,planT*Math.min(wdc(w0,t)/dniT,1),.7)}${bub('Miesiąc',sumR(m0,m1),S.plan.m,S.plan.m*Math.min(wdc(m0,t)/dniM,1),.7)}</div><small style="display:flex;gap:16px;justify-content:center;margin-bottom:10px">${opis('#22c55e','wykonane')}${opis('#22c55e77','zaplanowane')}</small>`}
-
 function returnInfo(s,js,baseName){
  if(!js.length)return'';
- const last=js[js.length-1],cel=getShift(s)==='aft'?`🏭 Dojazd do pracy (${esc(wp())})`:`🏠 Powrót do ${esc(baseName)}`;
+ const last=kolejDnia(s).pop()||js[js.length-1],cel=getShift(s)==='aft'?`🏭 Dojazd do pracy (${esc(wp())})`:`🏠 Powrót do ${esc(baseName)}`;
  const hasEnd=last.status==='Wykonane'&&last.end;
  if(!last.start&&!hasEnd)return cel;
  try{
@@ -79,54 +79,97 @@ function returnInfo(s,js,baseName){
  }
 }
 
-// Wykonane nie zajmują miejsca na Starcie i w Kalendarzu: jeden mały kafelek na dzień. W liczeniu czasu i kwot nic się nie zmienia
-function kafelekWyk(js,cp){
- const w=js.filter(j=>j.status==='Wykonane'),zl=w.reduce((a,j)=>a+rvj(j),0);
- return w.length?`<div class=chip style="border-left:4px solid var(--g);${cp?'':'padding:8px 10px;font-size:14px;'}"><b style="color:var(--g)">✔ Wykonane: ${w.length}</b>${zl?' · '+zlote(zl)+' zł':''}</div>`:'';
+// Wykonane nie zajmują miejsca na Starcie i w Kalendarzu: jeden mały kafelek na dzień, stuknięty rozwija listę. W liczeniu czasu i kwot nic się nie zmienia
+const ROZW={};
+function kafelekWyk(js,s){
+ const w=js.filter(j=>j.status==='Wykonane').sort((a,b)=>koniecZl(a)-koniecZl(b)),zl=w.reduce((a,j)=>a+rvj(j),0);
+ return w.length?`<button class=wyk data-a=wykr data-i="${s}" aria-expanded=${!!ROZW[s]} style="border-left-color:${kolSt('fak')}">${ROZW[s]?'▾':'▸'} <b style="color:var(--g)">✔ Wykonane: ${w.length}</b>${zl?' · '+zlote(zl)+' zł':''}</button>${ROZW[s]?w.map(j=>kaf(j,true)).join(''):''}`:'';
 }
-function day(s,tag,cp){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to),hl=hol1(s),p=c?L.tot/c:0,col=!c?'#475569':p>1?'var(--r)':p>.7?'var(--y)':'var(--g)';
- const sh=getShift(s),isOv=S.etat.days&&S.etat.days[s];
- const shBadge=etatDziala(s)?`<button data-a=shov data-i="${s}" style="padding:2px 7px;font-size:11px;min-height:auto;line-height:1.2;background:${sh==='morn'?'#0284c7':sh==='aft'?'#8b5cf6':sh==='sat_morn'?'#d97706':'#10b981'};color:#fff;border-radius:6px;margin-left:4px">${sh==='morn'?'☀️ I zm':sh==='aft'?'🌙 II zm':sh==='sat_morn'?'💼 Sobota':'🏖️ Wolne'}${isOv?' ✏️':''}</button>`:'';
+AKCJE.wykr=async({i})=>{ROZW[i]=!ROZW[i];render()};
+// Powrót na koniec dnia. Stuknięcie włącza nawigację pod adres firmy (na II zmianie do zakładu)
+function liniaPowrotu(s,js,tr){
+ if(!js.length||!tr.powrot)return'';
+ const k=tr.powrot.do,p=punkt(k),koniec=s===iso(new Date())&&js.every(j=>j.status==='Wykonane');
+ const adr=k===dom()?(S.basePt?S.basePt.lat+','+S.basePt.lng:encodeURIComponent(S.base+(S.baseAdr?', '+S.baseAdr:'')+', Polska')):p?p.lat+','+p.lng:encodeURIComponent(miasto(k)+', Polska');
+ return`<a class=powr href="https://www.google.com/maps/dir/?api=1&destination=${adr}" target=_blank rel=noopener><b>${koniec?'🏁 Koniec na dziś. ':''}${returnInfo(s,js,S.base||'Bydgoszcz')}</b><br><small>🚗 ${opisTrasy(tr.powrot)} · 🧭 nawiguj</small></a>`;
+}
+// Jeden dzień. pelny: osobny ekran dnia z dużymi guzikami, inaczej skrót na Starcie
+function day(s,tag,pelny){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to),hl=hol1(s),p=c?L.tot/c:0,col=!c?'#475569':p>1?'var(--r)':p>.7?'var(--y)':'var(--g)';
  const plJobs=js.filter(j=>j.status==='Zaplanowane');
- const baseName=S.base||'Bydgoszcz';
  // brakujące adresy i czasy na dziś i dalej: pytamy Google w tle, o to samo najwyżej raz na 10 minut
  if(S.cfg.url&&S.cfg.token&&js.length&&s>=iso(new Date())){
   const m=miejscaDnia(s),k=s+m.join('|')+js.filter(bezPunktu).map(adrKlucz).join('|');
   if(!(WARMING[k]>Date.now()-6e5)&&(js.some(bezPunktu)||paryZ(m).some(([a,b])=>!isRealPair(a,b)))){WARMING[k]=Date.now();ensureDayPairs(s)}
  }
- return`${cp?'<div data-a=opd data-i="'+s+'" style="cursor:pointer">':''}<h3>${tag?tag+' · ':''}${lab(s)} ${shBadge} ${js.length?`<button data-a=druk data-i="${s}" style="padding:2px 9px;font-size:13px;min-height:32px">🖨 Drukuj</button> `:''}${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)}${c?' z '+fh(c):''} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}
-${cp?'':bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small>${poPracyBlokada(s,b)?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(poPracyBlokada(s,b))+'</small>':''}<div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div></div>`).join('')}${cp?bl.map(b=>'<div class=chip>⛔ '+esc(b.note||'Blokada')+'</div>').join('')+js.filter(j=>j.status!=='Wykonane').map(j=>'<div class="chip'+(doPotw(j)?' dop':'')+'">'+(doPotw(j)?'☎ ':'')+(j.start||'')+' '+esc(j.city)+' · '+esc(j.ord)+'</div>').join('')+kafelekWyk(js,true)+'</div>':js.filter(j=>j.status!=='Wykonane').map(card).join('')+kafelekWyk(js)+(js.length?`<small style="color:var(--m);display:block;margin:4px 0 6px">${returnInfo(s,js,baseName)}</small>`:'')+(js.length||bl.length?'':'<small>Wolny dzień</small>')+`<div class=row>${plJobs.length>=2?`<button class=p data-a=sched_day data-i="${s}">⚡ Ułóż godziny dnia</button>`:''}${grp(s).length?`<button class=p data-a=ordd data-i="${s}">🧭 Ułóż kolejność w mieście</button>`:''}<button class=p data-a=addd data-i="${s}">➕ Zlecenie na ten dzień</button><button class=p data-a=blkd data-i="${s}">⛔ Blokada</button><button data-a=opd data-i="${s}">Zwiń</button></div>`}`}
+ const tr=trasaDnia(s),guz=(a,t,kl='')=>`<button${kl?` class=${kl}`:''} data-a=${a} data-i="${s}">${t}</button>`;
+ const tyt=`${tag?tag+' · ':''}${lab(s)}`;
+ return`<h3 class=dn_h>${pelny?`<span>${tyt}</span>`:`<button class=dn data-a=opd data-i="${s}">${tyt} <small>›</small></button>`} ${plakZm(s)} ${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)}${c?' z '+fh(c):''} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}
+${bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small>${poPracyBlokada(s,b)?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(poPracyBlokada(s,b))+'</small>':''}${pelny?`<div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div>`:''}</div>`).join('')}${kafelekWyk(js,s)}${plJobs.map(j=>(wyjazd(j)||liniaTrasy(tr.id[j.id]))+kaf(j,true)).join('')}${liniaPowrotu(s,js,tr)}${js.length||bl.length?'':'<small>Wolny dzień</small>'}${pelny?`
+<div class=siat style="margin-top:12px">${guz('addd','➕ Dodaj zlecenie','p')}${guz('findd','📞 Znajdź termin')}${plJobs.length>=2?guz('sched_day','⚡ Ułóż godziny dnia'):''}${grp(s).length?guz('ordd','🧭 Ułóż kolejność w mieście'):''}${plJobs.length?`<a href="${urlTrasy(plJobs)}" target=_blank rel=noopener><button>🧭 Nawiguj trasę</button></a>`:''}${js.length?guz('druk','🖨 Drukuj'):''}${guz('blkd','⛔ Zablokuj dzień')}</div>`:''}`}
+const plakZm=s=>{if(!etatDziala(s))return'';const sh=getShift(s),isOv=S.etat.days&&S.etat.days[s];return`<button data-a=shov data-i="${s}" style="padding:2px 7px;font-size:11px;min-height:auto;line-height:1.2;background:${sh==='morn'?'#0284c7':sh==='aft'?'#8b5cf6':sh==='sat_morn'?'#d97706':'#10b981'};color:#fff;border-radius:6px;margin-left:4px">${sh==='morn'?'☀️ I zm':sh==='aft'?'🌙 II zm':sh==='sat_morn'?'💼 Sobota':'🏖️ Wolne'}${isOv?' ✏️':''}</button>`};
+// Cała trasa w Mapach: od miejsca, gdzie stoisz, przez kolejne zlecenia. Mapy na telefonie przyjmują 3 punkty po drodze i cel
+function urlTrasy(l){
+ const r=l.slice().sort(byStart).slice(0,szeroki()?10:4),k=r.pop();
+ return urlNaw(k)+'&travelmode=driving'+(r.length?'&waypoints='+r.map(cel).join('%7C'):'');
+}
 
-function ekranKalendarz(t,w,old){let h='';
- {const m=add(mon(t),W*7);h=`<div class=row><button data-a=wprev>◀</button><button data-a=wnow>Dziś</button><button data-a=wnext>▶</button><button class=p data-a=badd>⛔ Blokada</button><button class=p data-a=add>➕ Zlecenie</button><label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--t)">📅 Idź do dnia<input type=date id=kal_d style="width:auto;margin:0;padding:8px 10px"></label></div><h3>${ml(m)}${ml(m)!==ml(add(m,6))?' / '+ml(add(m,6)):''}</h3><small>${lab(m)} – ${lab(add(m,6))}</small><br>${wsum(m)}<div class=wk>${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<div class="${d===OPEN?'dx':''}" style="${d===t?'outline:2px solid var(--a);border-radius:12px;padding:3px':''}">${d===OPEN?'<div class=oc>'+day(d,'',true)+'</div><div class=of>'+day(d,'',false)+'</div>':day(d,'',true)}</div>`}).join('')}</div>${OPEN>=m&&OPEN<=add(m,6)?'<div class=opanel>'+day(OPEN,'',false)+'</div>':''}`}
- return h;
+/* ===== KALENDARZ =====
+   Telefon: 7 dni jako kafelki, stuknięty otwiera ekran dnia (DZ). Laptop: 7 kolumn, wybrany dzień (OPEN) pod spodem. */
+let DZ='',SKAD='cal',PRZEW=0;
+function kafelDnia(s){
+ const js=jobsOf(s).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to),hl=hol1(s),dzis=s===iso(new Date()),zl=js.reduce((a,j)=>a+rvj(j),0),[b,f]=pcol(zl),w=js.filter(j=>j.status==='Wykonane').length,zle=dayProblems(s).length,wolne=dt(s).getDay()===0||!!hl;
+ const sh=getShift(s),zm=etatDziala(s)&&sh?`<small>${{morn:'☀️ I zm',aft:'🌙 II zm',sat_morn:'💼 sobota'}[sh]}</small>`:'';
+ return`<button class="dzk${dzis?' dzis':''}${s===OPEN?' otw':''}" data-a=opd data-i="${s}"${wolne&&!js.length?' style="opacity:.6"':''}><span class=dzk_d><b>${lab(s)}</b>${dzis?'<small>dziś</small>':''}${zm}</span><span class=dzk_t>${bl.map(x=>`<span style="color:#ff7b7b">⛔ ${esc(x.note||'Blokada')}${x.s?' '+x.s+'–'+x.e:''}</span><br>`).join('')}${hl?`<small>🎌 ${esc(hl)}</small>${js.length?'<br>':''}`:''}${zle?'<b style="color:#ff7b7b">⚠️ kolizja</b><br>':''}${js.length?`${[...new Set(js.map(j=>j.city))].map(esc).join(', ')}<br>${js.map(j=>`<i class=kr style="background:${kolZl(j)}"></i>`).join('')}<small>${w===js.length?'wszystko wykonane':'zleceń: '+js.length}</small>`:bl.length||hl?'':`<small>${wolne?'niedziela':'wolny'}</small>`}</span>${zl?`<span class=dzk_z style="background:${b};color:${f}">${zlote(zl)} zł</span>`:''}</button>`;
+}
+function ekranDnia(s){
+ const t=iso(new Date());
+ return`<div class=wroc><button data-a=zdnia>← ${SKAD==='home'?'Start':'Kalendarz'}</button><span>${s===t?'':ml(s)}</span></div>${day(s,s===t?'Dziś':s===add(t,1)?'Jutro':'',true)}`;
+}
+function ekranKalendarz(t){
+ if(DZ&&!szeroki())return ekranDnia(DZ);
+ const m=add(mon(t),W*7),k=add(m,6);
+ return`<div class=tyg><button data-a=wprev aria-label="Poprzedni tydzień">◀</button><span><b>${lab(m).slice(3)} – ${lab(k).slice(3)}.${k.slice(0,4)}</b><br>${wsum(m)}</span><button data-a=wnext aria-label="Następny tydzień">▶</button></div>
+<div class=siat style="margin-top:8px"><button data-a=wnow${W?' class=p':''}>Dziś</button><button data-a=tydz>🗓 Zaplanuj tydzień</button></div>
+<div class=wk>${[0,1,2,3,4,5,6].map(i=>kafelDnia(add(m,i))).join('')}</div>${szeroki()&&OPEN>=m&&OPEN<=k?'<div class=opanel>'+day(OPEN,'',true)+'</div>':''}
+<div class=row style="align-items:center;margin-top:14px"><label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--t)">📅 Idź do dnia<input type=date id=kal_d style="width:auto;margin:0;padding:8px 10px"></label><button data-a=add>➕ Zlecenie</button><button data-a=badd>⛔ Blokada</button></div>`;
 }
 
 AKCJE.badd=async({b,a,i,j})=>{blockForm();};
 
 AKCJE.shov=async({b,a,i,j})=>{shiftModal(i);};
 
-AKCJE.done=async({b,a,i,j})=>{doneForm(j);};
+AKCJE.done=async({b,a,i,j})=>{if(j.status==='Wykonane')await cofnijWyk(j);else doneForm(j)};
 
-// „Idź do dnia”: pokazuje tydzień z wybraną datą i rozwija ten dzień
+// Otwiera dzień: na telefonie jego ekran, na laptopie pod tygodniem
+const tydzZ=d=>Math.round((dt(mon(d))-dt(mon(iso(new Date()))))/6048e5);
+function otworzDzien(d,skad){SKAD=skad;V='cal';W=tydzZ(d);OPEN=d;DZ=d;render()}
+function zDnia_(){DZ='';if(SKAD==='home')V='home';SKAD='cal';render();if(window.scrollTo)window.scrollTo(0,PRZEW)}
 function idzDoDnia(d){
  if(!/^20\d\d-\d\d-\d\d$/.test(d))return; // rok jeszcze w trakcie pisania
- W=Math.round((dt(mon(d))-dt(mon(iso(new Date()))))/6048e5);OPEN=d;render();
- const p=$('.dx');if(p&&p.scrollIntoView)p.scrollIntoView({block:'start'});
+ otworzDzien(d,'cal');if(!szeroki())naGore();
 }
+AKCJE.zdnia=async()=>zDnia_();
 document.addEventListener('change',e=>{if(e.target.id==='kal_d')idzDoDnia(e.target.value)});
 
-AKCJE.wprev=async({b,a,i,j})=>{W--;OPEN='';render()};
+AKCJE.wprev=async()=>{W--;DZ='';render()};
 
-AKCJE.wnext=async({b,a,i,j})=>{W++;OPEN='';render()};
+AKCJE.wnext=async()=>{W++;DZ='';render()};
 
-AKCJE.wnow=async({b,a,i,j})=>{W=0;OPEN=iso(new Date());render()};
+AKCJE.wnow=async()=>{W=0;DZ='';OPEN=iso(new Date());render()};
 
 AKCJE.bed=async({b,a,i,j})=>{blockForm(S.blocks.find(x=>x.id===i));};
 
 AKCJE.bdel=async({b,a,i,j})=>{const x=S.blocks.find(k=>k.id===i);if(x&&await askC('Usunąć tę blokadę?\n\n'+opisBl(x),'Tak, usuń')){S.blocks=S.blocks.filter(x=>x.id!==i);save();render()}};
 
-AKCJE.opd=async({b,a,i,j})=>{OPEN=OPEN===i?'':i;render()};
+AKCJE.opd=async({i})=>{
+ if(szeroki()&&V==='cal'){OPEN=OPEN===i?'':i;SKAD='cal';return render()}
+ if(window.scrollY!==undefined)PRZEW=window.scrollY;
+ otworzDzien(i,V==='home'?'home':'cal');
+ if(!szeroki())naGore();else{const p=$('.opanel');if(p&&p.scrollIntoView)p.scrollIntoView({block:'start'})}
+};
+// Obrócony telefon albo zmienione okno: przełącza układ, gdy nic nie jest otwarte
+let BYL_SZER=szeroki();
+window.addEventListener('resize',()=>{if(szeroki()===BYL_SZER)return;BYL_SZER=szeroki();if(!document.querySelector('.ov')&&V==='cal')render()});
 
 AKCJE.blkd=async({b,a,i,j})=>{blockForm({from:i,to:i});};
 
