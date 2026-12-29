@@ -17,8 +17,11 @@ function propHtml(l,city,lbl,zd,nowa,um){
   </div></details>`}).join('')}
 
 /* ===== CZĘŚCI OKNA =====
-   Zwijane części, w nagłówku zwiniętej widać, co w niej jest. Na telefonie w „Dodaj” i „Edytuj” otwarta jest jedna naraz, na laptopie wszystkie. */
+   Zwijane części, w nagłówku zwiniętej widać, co w niej jest. W „Dodaj” i „Edytuj” otwarta jest najwyżej jedna naraz, na telefonie i laptopie tak samo. */
 const sekF=(k,t,otw,tresc)=>`<details class=sek data-sek=${k}${otw?' open':''}><summary><b>${t}</b><small data-pod=${k}></small></summary><div>${tresc}</div></details>`;
+// Rzadsze pola: zwinięte w środku części, ale na pasku widać, co jest wpisane
+const rzad=(k,t,tresc)=>`<details class=rz><summary><b>${t}</b><small data-pod=${k}></small></summary><div>${tresc}</div></details>`;
+const RANO='12:00',POPOL='14:00',poraZ=(f,t)=>!f&&!t?'all':!f&&t===RANO?'morn':f===POPOL&&!t?'aft':'';
 // Duży guzik włącz/wyłącz. W środku jest zwykły ptaszek, więc reszta programu widzi go po staremu
 const wlacznik=(id,on,t,opis='')=>`<label class=wlb><input id=${id} type=checkbox ${on?'checked':''}><span>${t}${opis?` <small>${opis}</small>`:''}</span></label>`;
 // Guziki szybkiego wyboru wpisują wartość do pola o podanym id
@@ -33,7 +36,7 @@ function ozywOkno(o,pods,jedna){
  };
  o.querySelectorAll('[data-w]').forEach(w=>w.querySelectorAll('[data-wv]').forEach(b=>b.onclick=()=>{const p=o.querySelector('#'+w.dataset.w);p.value=b.dataset.wv;['input','change'].forEach(z=>p.dispatchEvent(new Event(z,{bubbles:true})));od()}));
  ['input','change','click'].forEach(z=>o.addEventListener(z,()=>setTimeout(od,0)));
- if(jedna)o.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('.sek')||!d.open||szeroki())return;o.querySelectorAll('.sek').forEach(x=>{if(x!==d)x.open=false});const r=d.getBoundingClientRect();if(r.top<0)d.scrollIntoView()},true);
+ if(jedna)o.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('.sek')||!d.open)return;o.querySelectorAll('.sek').forEach(x=>{if(x!==d)x.open=false});const r=d.getBoundingClientRect();if(r.top<0)d.scrollIntoView()},true);
  o.querySelectorAll('[data-dal]').forEach(b=>b.onclick=()=>{const d=o.querySelector('[data-sek='+b.dataset.dal+']');d.open=true;if(d.scrollIntoView)d.scrollIntoView({block:'nearest'})});
  od();return od;
 }
@@ -70,46 +73,57 @@ function jobForm(j,ktora){j=j||{};
  const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
  const isTravPaid=j.id?j.trav>0||j.travPaid:placiDojazd(j.ord); // nowe: zaznaczone, chyba że ta firma nie płaci
  const dpNa=!j.id||j.status==='Do umówienia'||doPotw(j); // nowe i nieumówione: od razu „Do potwierdzenia”
- const otw=k=>szeroki()||(ktora||'kto')===k;
- const o=modal(`<h3>${j.id?'Edytuj zlecenie':'Dodaj zlecenie'}</h3>
-${sekF('kto','Kto i gdzie',otw('kto'),`${ordIn(j)}
+ // „Dodaj” zaczyna od firmy i miejsca. „Edytuj” otwiera się zwinięte, a na górze ma to, co zmienia się najczęściej
+ const otw=k=>(ktora||(j.id?'':'kto'))===k,dal=(k,t)=>j.id?'':dalej(k,t);
+ const CZ={
+kto:sekF('kto','Kto i gdzie',otw('kto'),`${ordIn(j)}
 <label for=nr>Nr zlecenia (nieobowiązkowe)</label><input id=nr type=search autocomplete=off value="${esc(j.nr)}">
 <label>Gdzie (miejscowość lub pełny adres)</label>
 <input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
-<div id=geostat></div>${dalej('co','co i za ile')}`)}
-${sekF('co','Co i za ile',otw('co'),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what)}</textarea>
+<div id=geostat></div>${dal('co','co i za ile')}`),
+co:sekF('co','Co i za ile',otw('co'),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what)}</textarea>
 <label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">
 ${poleTrav(j,isTravPaid)}
 <label>Czas pracy w godzinach (np. 1,5) albo w minutach (np. 90)</label>${szybkie('h',CZASY)}<input id=h type=search inputmode=decimal value="${fhi(j.h||1)}">
-<details${j.usl||j.dev?' open':''}><summary>Cennik i magazyn (nieobowiązkowe)</summary>
-<label for=usl>Usługa z cennika</label><select id=usl></select><div id=usl_info></div>
+${rzad('mag','Cennik i magazyn',`<label for=usl>Usługa z cennika</label><select id=usl></select><div id=usl_info></div>
 <label for=dsel>Urządzenie z magazynu</label><select id=dsel></select><input id=dev type=search placeholder="Wpisz nazwę urządzenia" value="${esc(j.dev)}" style="display:none">
-<label>Liczba urządzeń do zdjęcia z magazynu (szt.)</label><input id=qty type=number inputmode=numeric value="${j.qty||1}"></details>${dalej('kiedy','kiedy')}`)}
-${sekF('kiedy','Kiedy',otw('kiedy'),`<label>Termin (puste = do umówienia)</label>${szybkie('date',[['','bez terminu'],...DNISZ()])}<input id=date type=date value="${j.date||''}">
+<label>Liczba urządzeń do zdjęcia z magazynu (szt.)</label><input id=qty type=number inputmode=numeric value="${j.qty||1}">`)}${dal('kiedy','kiedy')}`),
+kiedy:sekF('kiedy','Kiedy',otw('kiedy'),`<label>Termin (puste = do umówienia)</label>${szybkie('date',[['','bez terminu'],...DNISZ()])}<input id=date type=date value="${j.date||''}">
 <label>Godzina rozpoczęcia (puste = podpowiem)</label>${szybkie('start',GODZ)}<input id=start type=time value="${j.start||''}">
 ${j.id?`<div id=end_wrap style="${j.status==='Wykonane'?'':'display:none'}"><label>Godzina zakończenia</label><input id=end type=time value="${j.end||''}"></div>`:''}
 <div class=siat id=dp_wrap style="${j.status==='Wykonane'?'display:none':''}">${wlacznik('dp',dpNa,'☎ Do potwierdzenia','jeszcze zadzwonię')}${wlacznik('fix',j.start&&j.fix!==false&&!dpNa,'🔒 Godzina umówiona','nie ruszać')}</div>
+<label>Pora klienta</label><div class="wyb pora" id=pora><button type=button data-pora=all>📅 Cały dzień</button><button type=button data-pora=morn>☀️ Rano</button><button type=button data-pora=aft>🌙 Po południu</button></div>
 <div class=row><button id=sug>💡 Podpowiedz termin</button><span id=mk></span></div>
 <div id=sres></div>
+${rzad('rz','Rzadziej używane',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Klient dostępny od</label><input id=wf type=time value="${j.wf||''}"></div><div><label>Klient dostępny do</label><input id=wt type=time value="${j.wt||''}"></div></div>
 <label>Zrobić do (nieobowiązkowe, termin od zleceniodawcy)</label><input id=zd type=date value="${j.zd||''}">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Klient dostępny od</label><input id=wf type=time value="${j.wf||''}"></div><div><label>Klient dostępny do</label><input id=wt type=time value="${j.wt||''}"></div></div>
 ${wlacznik('sob',j.sob,'📅 Tylko soboty','podpowiadaj same soboty')}
-${j.id?`<label>Status</label><select id=st>${opcjeSt(doPotw(j)?DP:j.status)}</select>`:''}${dalej('kon','kontakt i notatka')}`)}
-${sekF('kon','Kontakt i notatka',otw('kon'),`<label>Osoba kontaktowa 1 (np. zlecający / szef)</label><input id=person type=search value="${esc(j.person)}">
-<label>Telefon 1</label><input id=phone type=search inputmode=tel value="${esc(j.phone)}">
-<label>Osoba kontaktowa 2 (np. kierowca / montaż na miejscu)</label><input id=person2 type=search value="${esc(j.person2)}">
-<label>Telefon 2</label><input id=phone2 type=search inputmode=tel value="${esc(j.phone2)}">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=note>Notatka</label>${mikr('note')}</div><textarea id=note rows=2>${esc(j.note)}</textarea>`)}
+${j.id?`<label>Status</label><select id=st>${opcjeSt(doPotw(j)?DP:j.status)}</select>`:''}`)}${dal('kon','kontakt i notatka')}`),
+kon:sekF('kon','Kontakt i notatka',otw('kon'),`<label>Telefon 1</label><input id=phone type=search inputmode=tel value="${esc(j.phone)}">
+<label>Osoba kontaktowa 1 (np. zlecający / szef)</label><input id=person type=search value="${esc(j.person)}">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=note>Notatka</label>${mikr('note')}</div><textarea id=note rows=2>${esc(j.note)}</textarea>
+${rzad('kon2','Drugi kontakt',`<label>Osoba kontaktowa 2 (np. kierowca / montaż na miejscu)</label><input id=person2 type=search value="${esc(j.person2)}">
+<label>Telefon 2</label><input id=phone2 type=search inputmode=tel value="${esc(j.phone2)}">`)}`)};
+ const o=modal(`<h3>${j.id?'Edytuj zlecenie':'Dodaj zlecenie'}</h3>
+${(j.id?['kiedy','co','kon','kto']:['kto','co','kiedy','kon']).map(k=>CZ[k]).join('\n')}
 <div class=dolny><button id=x>Anuluj</button>${j.id?'<button class=d id=del>Usuń</button>':'<button id=ok2>Zapisz i następne</button>'}<button class=p id=ok>Zapisz</button></div>`);
+ const uSel=o.querySelector('#usl'),rzadkie=()=>[godzKl({wf:v(o,'wf'),wt:v(o,'wt')}),v(o,'zd')&&'zrobić do '+lab(v(o,'zd')),o.querySelector('#sob').checked&&'tylko soboty'].filter(Boolean).join(' · ');
  const odsw=ozywOkno(o,()=>({
   kto:[v(o,'ord'),v(o,'nr')&&'nr '+v(o,'nr'),v(o,'where')].filter(Boolean).join(' · '),
   co:[v(o,'what'),+v(o,'price')&&v(o,'price')+' zł',o.querySelector('#trav_paid').checked&&(+v(o,'trav')?'dojazd '+v(o,'trav')+' zł':'dojazd'),ph(v(o,'h'))&&fh(ph(v(o,'h')))].filter(Boolean).join(' · '),
-  kiedy:v(o,'date')?[lab(v(o,'date')),v(o,'start'),o.querySelector('#dp').checked?'do potwierdzenia':''].filter(Boolean).join(' · '):'bez terminu',
-  kon:[v(o,'person'),v(o,'phone')||'brak telefonu',v(o,'note')&&'💬'].filter(Boolean).join(' · ')}),true);
+  mag:[uSel.value,v(o,'dev')].filter(Boolean).join(' · '),
+  kiedy:[v(o,'date')?lab(v(o,'date')):'bez terminu',v(o,'date')&&v(o,'start'),v(o,'date')&&o.querySelector('#dp').checked&&'do potwierdzenia',rzadkie()].filter(Boolean).join(' · '),
+  rz:rzadkie(),
+  kon:[v(o,'phone')||'brak telefonu',v(o,'person'),v(o,'note')].filter(Boolean).join(' · '),
+  kon2:[v(o,'person2'),v(o,'phone2')].filter(Boolean).join(' · ')}),true);
+ // „Pora klienta”: szybki wybór wpisuje te same godziny, co pola „Klient dostępny od / do”
+ const poraB=[...o.querySelectorAll('[data-pora]')],poraOd=()=>poraB.forEach(b=>{const on=b.dataset.pora===poraZ(v(o,'wf'),v(o,'wt'));b.classList.toggle('p',on);b.setAttribute&&b.setAttribute('aria-pressed',on)});
+ poraB.forEach(b=>b.onclick=()=>{const p=b.dataset.pora;o.querySelector('#wf').value=p==='aft'?POPOL:'';o.querySelector('#wt').value=p==='morn'?RANO:'';poraOd();mark();odsw()});
+ ['wf','wt'].forEach(id=>['input','change'].forEach(z=>o.querySelector('#'+id).addEventListener(z,poraOd)));poraOd();
  const pokazSek=k=>{const d=o.querySelector('[data-sek='+k+']');if(d)d.open=true};
 
- // Listy w „Więcej szczegółów”: usługi z cennika i urządzenia z magazynu wybranego kontrahenta
- const uSel=o.querySelector('#usl'),dSel=o.querySelector('#dsel'),dInp=o.querySelector('#dev'),uInfo=o.querySelector('#usl_info');
+ // Listy w „Cennik i magazyn”: usługi z cennika i urządzenia z magazynu wybranego kontrahenta
+ const dSel=o.querySelector('#dsel'),dInp=o.querySelector('#dev'),uInfo=o.querySelector('#usl_info');
  let wpisane=false,listyDla=null; // wpisane: nazwa urządzenia wpisana z ręki
  const opcja=(w,n,s)=>`<option value="${esc(w)}"${s?' selected':''}>${esc(n)}</option>`;
  const listy=()=>{
@@ -133,7 +147,7 @@ ${sekF('kon','Kontakt i notatka',otw('kon'),`<label>Osoba kontaktowa 1 (np. zlec
   uInfo.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><small>Z cennika: <b>${[c.p&&c.p+' zł',c.h&&'czas '+fhi(c.h)].filter(Boolean).join(', ')}</b>. Twoja kwota zostaje.</small><button type=button id=usl_w>Wstaw</button></div>`;
   o.querySelector('#usl_w').onclick=()=>wstawUsl(c);
  };
- listy();
+ listy();odsw();
 
  // propozycje są ważne tylko dla danych, z których je policzono (tak samo jak w „Znajdź termin”)
  const sob=()=>o.querySelector('#sob').checked;
@@ -247,7 +261,7 @@ ${sekF('kon','Kontakt i notatka',otw('kon'),`<label>Osoba kontaktowa 1 (np. zlec
   if(wasCanc&&n.date&&(!stEl||dateChangedFromCanc))curSt='Zaplanowane';
   if(!n.date&&curSt==='Zaplanowane')curSt='Do umówienia';
   n.status=curSt;
-  if(n.status==='Do umówienia'){if(j.dp)delete n.fix;if(j.id&&j.status!==n.status)n.created=iso(new Date())}else delete n.np;
+  if(n.status==='Do umówienia'){if(j.dp)delete n.fix;if(j.id&&j.status!==n.status){n.created=iso(new Date());n.start='';if(n.wf===(j.wf||'')&&n.wt===(j.wt||''))bezGodzin(n)}}else delete n.np;
   if(n.status!=='Zaplanowane')delete n.dp;
   if(n.status==='Wykonane'){if(v(o,'end'))n.end=v(o,'end');else delete n.end}else delete n.end;
 
@@ -277,7 +291,7 @@ ${sekF('kon','Kontakt i notatka',otw('kon'),`<label>Osoba kontaktowa 1 (np. zlec
  o.querySelector('#ok').onclick=()=>sv();if(o.querySelector('#ok2'))o.querySelector('#ok2').onclick=()=>sv(true);
 }
 
-function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,wantNr=0,zapisuje=false;
+function findForm(j){j=j||{};let w2pref={all:null,morn:'morn',aft:'aft'}[poraZ(j.wf,j.wt)];if(w2pref===undefined)w2pref='own';let wantTimer=null,wantNr=0,zapisuje=false;
  let curGeo={city:normCity(j.city||''),addr:j.addr||'',postal:j.postal||'',lat:j.lat??null,lng:j.lng??null,formatted:j.formatted||''};
  const initWhere=j.formatted||(j.city?(j.city+(j.addr?', '+j.addr:'')):'');
  // nowe i przekładane: dojazd zaznaczony, chyba że ta firma nie płaci. Pierwsze umawianie: tak, jak zapisane
@@ -286,16 +300,16 @@ function findForm(j){j=j||{};let w2pref=(j.wf||j.wt)?'own':null,wantTimer=null,w
  const dzis=iso(new Date()),stare=!!(j.status&&j.status[0]==='A'&&j.date&&j.date<dzis);
  const initDate=stare?dzis:j.date||dzis;
  const initTime=stare?'':j.start||'';
- const godzKl=[j.wf&&(j.wt?j.wf:'od '+j.wf),j.wt&&(j.wf?j.wt:'do '+j.wt)].filter(Boolean).join('–');
+ const wlasne=w2pref==='own'?[j.wf&&(j.wt?j.wf:'od '+j.wf),j.wt&&(j.wf?j.wt:'do '+j.wt)].filter(Boolean).join('–'):'';
  const o=modal(`<h3>📞 ${j.id&&j.date?'Przesuń':'Znajdź termin'}</h3>${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
 <input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
 <div id=geostat></div>
 <label>Czas pracy w godzinach (np. 1,5) albo w minutach (np. 90)</label>${szybkie('h',CZASY)}<input id=h type=search inputmode=decimal value="${fhi(j.h||1)}">
-${sekF('co','Co i za ile',true,`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what||'')}</textarea>
+${sekF('co','Co i za ile',!(j.id&&(j.what||+j.price)),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what||'')}</textarea>
 <label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">
 ${poleTrav(j,isTravPaid)}`)}
-${sekF('kiedy','Kiedy pasuje klientowi',szeroki()||!!j.date||!!godzKl,`<label>Klient proponuje datę i godzinę (godzina nieobowiązkowa)</label>${szybkie('want',DNISZ())}
+${sekF('kiedy','Kiedy pasuje klientowi',!!j.date||!!(j.wf||j.wt),`<label>Klient proponuje datę i godzinę (godzina nieobowiązkowa)</label>${szybkie('want',DNISZ())}
 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">
   <input id=want type=date style="margin:0;width:auto;min-width:0;flex:1 1 150px" value="${initDate}">
   <input id=want_time type=time style="margin:0;width:auto;min-width:0;flex:1 1 110px" value="${initTime}">
@@ -303,17 +317,18 @@ ${sekF('kiedy','Kiedy pasuje klientowi',szeroki()||!!j.date||!!godzKl,`<label>Kl
 </div>
 <div id=want_res></div>
 <label>Pora klienta (szybki wybór)</label>
-<div class=wyb style="margin:0 0 10px">
-  ${godzKl?`<button type=button id=b_own class=p>🔒 Godziny klienta ${esc(godzKl)}</button>`:''}
-  <button type=button id=b_morn>☀️ Rano</button><button type=button id=b_aft>🌙 Po południu</button><button type=button id=b_all${godzKl?'':' class=p'}>📅 Cały dzień</button>
+<div class="wyb pora" style="margin:0 0 10px">
+  ${wlasne?`<button type=button id=b_own class=p>🔒 Godziny klienta ${esc(wlasne)}</button>`:''}
+  <button type=button id=b_morn${w2pref==='morn'?' class=p':''}>☀️ Rano</button><button type=button id=b_aft${w2pref==='aft'?' class=p':''}>🌙 Po południu</button><button type=button id=b_all${w2pref?'':' class=p'}>📅 Cały dzień</button>
 </div>
 <label>Zrobić do (nieobowiązkowe, termin od zleceniodawcy)</label><input id=zd type=date value="${j.zd||''}">
 ${wlacznik('sob',j.sob,'📅 Tylko soboty','podpowiadaj same soboty')}`)}
 <button class="p duzy" id=go>🔍 Szukaj najlepszych terminów</button><div id=res></div>
 <div class=dolny><button id=x>Zamknij</button></div>`);
+ const getW2=()=>w2pref==='morn'?{f:'',t:RANO}:w2pref==='aft'?{f:POPOL,t:''}:w2pref==='own'?{f:j.wf||'',t:j.wt||''}:{f:'',t:''};
  const odsw=ozywOkno(o,()=>({
   co:[v(o,'what'),+v(o,'price')&&v(o,'price')+' zł',o.querySelector('#trav_paid').checked&&(+v(o,'trav')?'dojazd '+v(o,'trav')+' zł':'dojazd')].filter(Boolean).join(' · '),
-  kiedy:[v(o,'want')&&lab(v(o,'want')),v(o,'want_time'),v(o,'zd')&&'do '+lab(v(o,'zd')),o.querySelector('#sob').checked&&'soboty'].filter(Boolean).join(' · ')}));
+  kiedy:[v(o,'want')&&lab(v(o,'want')),v(o,'want_time'),godzKl({wf:getW2().f,wt:getW2().t}),v(o,'zd')&&'do '+lab(v(o,'zd')),o.querySelector('#sob').checked&&'soboty'].filter(Boolean).join(' · ')}));
  
  const getOrd=()=>ordName(((o.querySelector('#ord')&&o.querySelector('#ord').value.trim())||(o.querySelector('#osel')&&o.querySelector('#osel').value.trim())||'').replace('__new',''));
  const syncTravWrap=()=>{
@@ -336,14 +351,13 @@ ${wlacznik('sob',j.sob,'📅 Tylko soboty','podpowiadaj same soboty')}`)}
   if(bo)bo.classList.toggle('p',p==='own');
   checkWant();
  };
- const bazaPref=w2pref;
+ const bazaPref=wlasne?'own':null;
  bm.onclick=()=>setPref(w2pref==='morn'?bazaPref:'morn');
  ba.onclick=()=>setPref(w2pref==='aft'?bazaPref:'aft');
  if(bo)bo.onclick=()=>setPref('own');
  ball.onclick=()=>setPref(null);
 
  const adres=()=>zPola(o.querySelector('#where'),curGeo),getC=()=>adres().city;
- const getW2=()=>w2pref==='morn'?{f:'',t:'12:00'}:w2pref==='aft'?{f:'14:00',t:''}:w2pref==='own'?{f:j.wf||'',t:j.wt||''}:{f:'',t:''};
  const getTravVal=tp=>tp?(+v(o,'trav')||0):0;
  // Dwa guziki zapisu: „Zapisz, zadzwonię” (do potwierdzenia, godzina ruchoma) i „Klient się zgodził” (godzina umówiona)
  const zPtaszkiem=(n,um)=>{n.fix=um;if(um)delete n.dp;else n.dp=true;return n};

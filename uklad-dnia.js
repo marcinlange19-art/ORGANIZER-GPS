@@ -169,7 +169,7 @@ async function orderDayFull(s){
  const sl=startLoc(s),el=endLoc(s),sh=getShift(s);
 
  const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e)})).sort((x,y)=>x.s-y.s);
- const lastDone=jobsOf(s).filter(j=>j.status==='Wykonane').sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''))[0];
+ const lastDone=wykPoKolei(s).pop();
  const zZakladu=sh==='morn'||sh==='sat_morn',stoi=j=>isFix(j)&&!!j.start;
  // Umówione zlecenia zawsze po kolei według godzin, reszta zostaje na swoich miejscach
  const poKolei=arr=>{const u=arr.filter(stoi).sort(byStart);return arr.map(j=>stoi(j)?u.shift():j)};
@@ -294,6 +294,7 @@ async function orderDayFull(s){
      </div>
      <small style="display:block;margin-top:2px">📍 ${esc(it.job.city)}${it.job.addr?' ('+esc(it.job.addr)+')':''}</small>
      <small style="color:var(--m)">${esc(it.job.what||'montaż')}${it.homeMin?' (wcześniej powrót do domu na blokadę: '+it.homeMin+' min)':''}</small>
+     ${godzKl(it.job)?'<br><small style="color:var(--y);font-weight:700">🕐 '+godzKl(it.job)+'</small>':''}
      ${it.warn?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(it.warn)+'</small>':''}
      ${stoi(it.job)?'':`<br><button type=button class=zam data-zam="${it.job.id}" aria-expanded=${zam===it.job.id}>🔄 Zamień</button>${zam===it.job.id?listaZam(it.job,idx):''}`}
     </div>${stoi(it.job)?'':uchwyt(it.job)}
@@ -442,7 +443,7 @@ async function dayWindow(s,draft){
  });
 }
 function applyTo(j,p){
- if(p.status==='Do umówienia'){j.status=p.status;j.date='';j.start='';delete j.fix;delete j.dp;j.created=iso(new Date())}
+ if(p.status==='Do umówienia'){if(j.status!==p.status)bezGodzin(j);j.status=p.status;j.date='';j.start='';delete j.fix;delete j.dp;j.created=iso(new Date())}
  else{if(j.date&&j.date!==p.date){j.dp=true;j.fix=false} // na innym dniu klient musi potwierdzić od nowa
   j.date=p.date;j.start=p.start;j.status=p.status}
 }

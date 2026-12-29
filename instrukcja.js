@@ -4,19 +4,21 @@ const INSTRUKCJA=[
 • <b>Stuknij kafelek,</b> a na dole otworzy się panel z adresem, kontaktem, notatką i dużymi guzikami. Taki sam jest na Starcie, w Kalendarzu, w Zleceniach i w przypomnieniach. Zamykasz krzyżykiem, stuknięciem obok albo „Wstecz”.<br>
 • <b>Na laptopie</b> jest tak samo: klikasz zlecenie i otwiera się panel. „Potwierdzone”, „Wykonane” i „Edytuj” masz dodatkowo od razu na kafelku.<br>
 • <b>Guziki, które się włączają:</b> „Potwierdzone”, „Wykonane”, „Faktura wystawiona” i „Czekamy”. Włączony jest kolorowy. Drugie kliknięcie cofa i zlecenie wraca do tego, co było przed nim.<br>
-• <b>„Wykonane”</b> od razu też potwierdza. Gdy je cofniesz, niepotwierdzone znowu będzie niepotwierdzone. Jeśli faktura jest już odhaczona, program najpierw zapyta.<br>
+• <b>„Wykonane”</b> to jedno kliknięcie, bez pytania o godzinę. Od razu też potwierdza. Możesz klikać po każdym aucie albo wszystko wieczorem, w dowolnej kolejności. Godzinę zakończenia zmienisz w „Edytuj”. Gdy je cofniesz, niepotwierdzone znowu będzie niepotwierdzone. Jeśli faktura jest już odhaczona, program najpierw zapyta.<br>
 • <b>„Cofnij”:</b> Po każdej zmianie przez kilka sekund widać pasek z tym guzikiem, także po „Wypadło”, „Nie pasuje” i „Usuń”. Znika przy następnym stuknięciu.`],
 [`📞 Znajdź termin`,()=>`• <b>Po co:</b> Ktoś dzwoni i pyta, kiedy możesz. Wybierz firmę, wpisz miejscowość i czas pracy, stuknij „Szukaj najlepszych terminów”.<br>
 • <b>Propozycje:</b> Jedna linijka na dzień. Stuknij, a zobaczysz, co już masz tego dnia, ile zł i dlaczego program go proponuje. Szuka 5 tygodni wprzód.<br>
 • <b>Zapis:</b> „Zapisz, zadzwonię” daje zlecenie do potwierdzenia, godzina jest ruchoma. „Klient się zgodził” ustawia godzinę na sztywno (🔒).<br>
 • <b>Klient podaje dzień albo godzinę:</b> Rozwiń „Kiedy pasuje klientowi”. Program od razu sprawdza, czy zdążysz i czy nie ma kolizji. Puste pole godziny: program podpowie sam. „Powrót ok.” liczy się od roboty, która kończy się najpóźniej.<br>
-• <b>Rano, po południu, godziny klienta:</b> Jeśli zlecenie ma wpisane „Klient dostępny od / do”, te godziny zostają. „Cały dzień” je czyści.<br>
+• <b>Rano, po południu, godziny klienta:</b> Domyślnie jest „Cały dzień”. Kliknij „Rano” albo „Po południu”, gdy klient tak powiedział. Program pilnuje tego przy planowaniu. Gdy zlecenie wypadnie i wróci do „Do umówienia”, godziny się zerują, a przy następnej rozmowie zaznaczasz od nowa.<br>
 • <b>„Tylko soboty”:</b> Program proponuje same wolne soboty z 5 tygodni. Zapamiętuje się przy zleceniu.<br>
 • <b>Zmiana danych po szukaniu:</b> Gdy zmienisz np. miejscowość albo kwotę, stara lista znika. Szukaj jeszcze raz.<br>
 • <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też zapisać mimo to.<br>
 • <b>„Przesuń” i „Umów”</b> otwierają to samo okno z danymi zlecenia. Przy anulowanym ze starą datą jest dzisiejsza data i pusta godzina.<br>
 • <b>Kolory:</b> zielony to samo miasto albo po drodze, żółty dłuższy dzień, szary wolny dzień, niebieski inny kierunek.`],
-[`➕ Dodaj i Edytuj`,()=>`• <b>Cztery części:</b> „Kto i gdzie”, „Co i za ile”, „Kiedy”, „Kontakt i notatka”. Stuknij część, a się rozwinie. Zwinięta pokazuje, co w niej jest. Na laptopie otwarte są wszystkie. „Zapisz” jest zawsze na dole.<br>
+[`➕ Dodaj i Edytuj`,()=>`• <b>Cztery części:</b> „Kto i gdzie”, „Co i za ile”, „Kiedy”, „Kontakt i notatka”. Stuknij część, a się rozwinie i zamknie poprzednią. Zwinięta pokazuje, co w niej jest. „Dodaj” zaczyna od „Kto i gdzie”. „Edytuj” otwiera się zwinięte i ma na górze „Kiedy”. „Zapisz” jest zawsze na dole.<br>
+• <b>Rzadsze pola</b> są zwinięte w środku: godziny klienta od / do, „Zrobić do”, soboty, status, cennik i magazyn, drugi kontakt.<br>
+• <b>Pora klienta:</b> „Cały dzień”, „Rano” (do 12:00) albo „Po południu” (od 14:00). Inne godziny wpiszesz w „Rzadziej używane”.<br>
 • <b>Guziki pod polami</b> (dziś, jutro, 8:00, 2 h) wpisują wartość do pola. Możesz też wpisać ją ręcznie.<br>
 • <b>Bez terminu</b> zlecenie trafia do „Do umówienia”.<br>
 • <b>„Podpowiedz termin”</b> liczy terminy tak samo jak „Znajdź termin”.<br>
@@ -39,7 +41,7 @@ const INSTRUKCJA=[
 • <b>Zapas:</b> do każdego przejazdu 10 min, po każdej robocie 15 min. Czasy z Google są bez korków.<br>
 • <b>Program podpowie coś bez sensu?</b> Zapisz, jaki to był dzień i co byś zrobił sam. Po tym poprawia się zasady.`],
 [`🛣️ Skąd, dokąd i „Musisz wyjechać”`,()=>`• <b>Nad każdym zleceniem dnia</b> jest linijka, np. „Piła → Wałcz · 30 min”. Od razu widać, czy trasa ma sens. To sama jazda, 10 min zapasu program dolicza osobno.<br>
-• <b>Po „Wykonane”</b> liczy od miejsca, gdzie naprawdę skończyłeś, także gdy robisz zlecenia w innej kolejności.<br>
+• <b>Po „Wykonane”</b> liczy od zlecenia, które kliknąłeś ostatnio, także gdy robisz je w innej kolejności niż w planie. Gdy klikasz kilka naraz w ciągu dnia, na końcu kliknij to, przy którym stoisz.<br>
 • <b>W jednym mieście</b> pokazuje ulice.<br>
 • <b>„Szacowany”</b> znaczy, że nie ma jeszcze czasu z Google.<br>
 • <b>Żółte „Musisz wyjechać o…”</b> jest przy najbliższym zleceniu i ma już wliczony zapas. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu.<br>
@@ -70,7 +72,9 @@ const INSTRUKCJA=[
 • <b>Co robi:</b> Rozkłada zlecenia z „Do umówienia”: dokłada do dni, które już masz, albo robi nowe pętle. Ma być jak najmniej dni i powrót ok. 16:00. Dłużej tylko wtedy, gdy zlecenia są po drodze i mają kwotę.<br>
 • <b>Przeciąganie:</b> Złap za ≡ i przesuń zlecenie wyżej, niżej albo na inny dzień, także pusty. Godziny i powrót liczą się od nowa.<br>
 • <b>„🔄 Zamień”:</b> Pokazuje inne zlecenia z „Do umówienia”, które naprawdę zmieszczą się w tym miejscu. Pierwsze są te, które dokładają najmniej jazdy. Wyjęte wraca do „Do umówienia”.<br>
-• <b>📌 Zlecenia, które już są w grafiku,</b> stoją w miejscu. Gdy przez przesunięcie nie zdążysz na umówioną godzinę, dzień robi się czerwony i nie da się zatwierdzić, dopóki go nie poprawisz.<br>
+• <b>Zlecenia, które już są w grafiku:</b> 📌 potwierdzone stoją w miejscu. ☎ niepotwierdzone też możesz przeciągnąć, także na inny dzień. Obok widać, kiedy były wcześniej. Program sam przesuwa ich godzinę tylko wtedy, gdy inaczej dzień się nie ułoży po Twojej zmianie.<br>
+• <b>🕐 „klient do 12:00”</b> znaczy, że klient ma ograniczone godziny.<br>
+• Gdy przez przesunięcie nie zdążysz na umówioną godzinę, dzień robi się czerwony i nie da się zatwierdzić, dopóki go nie poprawisz.<br>
 • <b>Ptaszek</b> z lewej: odznaczone zlecenie nie zostanie zaplanowane. Daleki wyjazd do jednego zlecenia jest na początku odznaczony, chyba że kończy się jego „Zrobić do”.<br>
 • <b>„Zrobić do”:</b> Takie zlecenia program planuje najpierw. Soboty są tylko dla „Tylko soboty”.<br>
 • <b>„Zatwierdź”:</b> Dopiero teraz zlecenia wchodzą do grafiku, do potwierdzenia.<br>
@@ -84,7 +88,7 @@ const INSTRUKCJA=[
 [`⚠️ Kolizje: „Nowy układ dnia”`,()=>`• Otwiera się automatycznie, gdy wpisana godzina lub zmiana na etacie powoduje nałożenie się zleceń.<br>
 • Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”. Ostrzeżenia pokazują się też dla zleceń, które przenosisz na inny dzień, a pod zleceniem widać, dokąd trafia. Przy II zmianie na dole jest „Dojazd do pracy”.`],
 [`🧾 Faktury`,()=>`• <b>Kiedy:</b> Po ostatnim „Wykonane” w danym dniu otwiera się okno „Dzień zrobiony, wystaw faktury”. Czego nie odhaczysz, przypomina się na Starcie i jest w Zleceniach, w grupie „do faktury”.<br>
-• <b>Podział:</b> Każdy zleceniodawca z danego dnia to osobna faktura z sumą. Stuknij nazwę, a rozwinie się lista. Na laptopie jest rozwinięta od razu.<br>
+• <b>Podział:</b> Każdy zleceniodawca z danego dnia to osobna faktura z sumą. Stuknij nazwę, a rozwinie się lista.<br>
 • <b>Kolejność:</b> Zleceniodawca, co zrobione i kwoty, suma, a na dole „Uwagi” z numerami zleceń. Tak samo na wydruku.<br>
 • <b>„Edytuj”:</b> Poprawisz kwotę albo numer, suma sama się przeliczy. Na czerwono widać „brak nr zlecenia” i „brak kwoty”.<br>
 • <b>„Faktura wystawiona”:</b> Zlecenia przechodzą do „Zafakturowane”. Pomyłkę cofniesz paskiem „Cofnij” albo drugim kliknięciem w panelu zlecenia. Wykonane przed wersją v3.73 są od razu zafakturowane.<br>
