@@ -190,3 +190,15 @@ zablokuj(); // przed pierwszym rysowaniem, żeby nic nie mignęło
 render();
 startSynchro();
 pilnujPlikow();
+
+// Laptop, program zainstalowany jako aplikacja: Chrome nie zawsze pamięta duże okno, więc przy otwarciu rozciągamy je sami.
+// Raz na otwarcie: zmniejszone w trakcie pracy zostaje małe. Zwykłej karty i telefonu to nie dotyczy
+function rozciagnijOkno(){
+ try{
+  if(!matchMedia('(display-mode: standalone)').matches||!matchMedia('(pointer: fine)').matches||screen.availWidth<900||sessionStorage.getItem('petla3-okno'))return;
+  sessionStorage.setItem('petla3-okno','1');
+  if(outerWidth>=screen.availWidth-20&&outerHeight>=screen.availHeight-20)return;
+  moveTo(screen.availLeft||0,screen.availTop||0);resizeTo(screen.availWidth,screen.availHeight);
+ }catch(_){}
+}
+rozciagnijOkno();
