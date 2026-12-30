@@ -27,7 +27,7 @@ const wierszKier=k=>`<div data-kier style="display:flex;gap:6px;align-items:flex
 function sekcjaBlokady(){
  const x=kl();
  return`<div style="margin-top:8px">
-${x?`<small>Kłódka pojawia się przy każdym uruchomieniu i po czasie bez dotykania albo poza aplikacją. Dotyczy tylko tego urządzenia.</small>
+${x?`<small>Kłódka pojawia się przy każdym uruchomieniu i po czasie bez dotykania albo poza aplikacją. Dotyczy tylko tego urządzenia.${LAPTOP?' Na czas pracy kliknij na górze „Blokada ON”: zmieni się na OFF i program nie będzie się zamykał.':''}</small>
 <label for=kl_min style="display:block;margin-top:10px">Zamykaj po</label><select id=kl_min>${[1,5,15].map(m=>`<option value=${m}${m===(x.min||5)?' selected':''}>${m===1?'1 minucie':m+' minutach'}</option>`).join('')}</select>
 <div class=row><button data-a=kl_teraz>🔒 Zamknij teraz</button><span id=kl_odc_box></span><button data-a=kl_zmien>Zmień PIN</button><button class=d data-a=kl_wyl>Wyłącz blokadę</button></div>`
 :`<small>Po włączeniu program po otwarciu pokazuje tylko kłódkę, bez zleceń i kwot. Na telefonie odblokujesz go odciskiem albo PIN-em, na laptopie PIN-em. Ustawiasz osobno na każdym urządzeniu.</small>

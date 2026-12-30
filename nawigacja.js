@@ -7,6 +7,16 @@ const kl=()=>{try{return JSON.parse(localStorage.getItem(KL)||'null')}catch(_){r
 const klZapisz=x=>x?localStorage.setItem(KL,JSON.stringify(x)):localStorage.removeItem(KL);
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),zB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 let ZAMK=false,OSTATNI_RUCH=Date.now();
+// Laptop: przycisk „Blokada ON / OFF” na górze. OFF trwa do kliknięcia ON, do zamknięcia kłódki albo programu, nigdzie się nie zapisuje
+const LAPTOP=!/Android|iPhone|iPad/i.test(navigator.userAgent||'');
+let BLOK_OFF=false;
+const guzikBlokady=()=>LAPTOP&&kl()?`<button data-a=kl_onoff title="${BLOK_OFF?'Program nie zamyka się sam. Kliknij, gdy odchodzisz':'Kliknij, żeby program nie zamykał się podczas pracy'}" style="flex:0 0 auto;border:2px solid var(--${BLOK_OFF?'y':'g'});background:none">${BLOK_OFF?'🔓 Blokada OFF':'🔒 Blokada ON'}</button>`:'';
+AKCJE.kl_onoff=async()=>{
+ const x=kl();if(!x)return render();
+ BLOK_OFF=!BLOK_OFF;OSTATNI_RUCH=Date.now();
+ const b=$('#nav [data-a=kl_onoff]');if(b)b.outerHTML=guzikBlokady(); // sam przycisk, żeby nie ruszyć tego, co jest wpisane na ekranie
+ toast(BLOK_OFF?'🔓 Blokada OFF: program zostaje otwarty':'🔒 Blokada ON: zamknie się po '+(x.min||5)+' min bez używania');
+};
 
 async function skrotPin(pin,sol){
  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
@@ -43,7 +53,7 @@ function odblokuj(){ZAMK=false;OSTATNI_RUCH=Date.now();document.body.classList.r
 
 function zablokuj(){
  const x=kl();if(!x||ZAMK)return;
- ZAMK=true;document.body.classList.add('zamk');
+ ZAMK=true;BLOK_OFF=false;document.body.classList.add('zamk');
  const o=document.createElement('div');o.id='klodka';
  o.innerHTML=`<div class=bx style="text-align:center"><div style="font-size:44px">🔒</div><h3 style="margin:6px 0 12px">ORGANIZER GPS</h3>
 <div id=kl_a>${x.odcisk?'<button class=p id=kl_odc style="width:100%;padding:16px;margin-bottom:12px">👆 Odblokuj odciskiem</button>':''}
@@ -81,7 +91,7 @@ function zablokuj(){
  };
 }
 
-const minelo=()=>{const x=kl();return!!x&&Date.now()-OSTATNI_RUCH>=(x.min||5)*60000};
+const minelo=()=>{const x=kl();return!!x&&!BLOK_OFF&&Date.now()-OSTATNI_RUCH>=(x.min||5)*60000};
 ['pointerdown','keydown','touchmove','wheel','input'].forEach(z=>document.addEventListener(z,()=>{if(!ZAMK&&!minelo())OSTATNI_RUCH=Date.now()},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{
  if(!kl())return;
@@ -102,7 +112,7 @@ AKCJE.instal=async()=>{const e=INST;INST=null;pokazInstal();if(e)await e.prompt(
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
  let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(V!=='home')SKOK='';if(V!=='cal')DZ='';if(V!=='set')UST='';
- $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(ilu?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+ilu+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('');
+ $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(ilu?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+ilu+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('')+guzikBlokady();
  const old=S.jobs.filter(j=>j.status==='Zaplanowane'&&j.date<t);
  if(V==='home')h=ekranStart(t,w,old);
  if(V==='cal')h=ekranKalendarz(t,w,old);

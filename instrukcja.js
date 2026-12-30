@@ -148,6 +148,7 @@ const INSTRUKCJA=[
 [`🔐 Blokada aplikacji (kłódka)`,()=>`• <b>Telefon:</b> Ustawienia, „Blokada aplikacji”, „Włącz blokadę”. Wpisz dwa razy PIN z 6 cyfr i kliknij „Dalej”. Program zapyta, czy włączyć też odcisk palca. Odcisk włączysz także później przyciskiem „Włącz odcisk palca”.<br>
 • <b>Laptop:</b> Tak samo, tylko PIN. Blokadę ustawiasz osobno na każdym urządzeniu.<br>
 • <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
+• <b>Laptop, praca w kilku oknach:</b> Na górze, obok zakładek, jest przycisk „🔒 Blokada ON”. Kliknij, zmieni się na „🔓 Blokada OFF” i program nie zamknie się sam, choćbyś długo siedział w innym oknie. Gdy odchodzisz, kliknij jeszcze raz: znów jest ON i kłódka wróci po ustawionym czasie. Po zamknięciu i otwarciu programu zawsze jest ON. Przycisk widać tylko na laptopie i tylko przy włączonej blokadzie.<br>
 • <b>Niedokończone zlecenie</b> zostaje pod kłódką. Po odblokowaniu piszesz dalej.<br>
 • <b>Zapomniany PIN:</b> Na kłódce kliknij „Nie pamiętam PIN-u” i wpisz hasło (token) ze skryptu Google. Blokada się wyłączy i ustawisz nowy PIN. Zapisz sobie to hasło w bezpiecznym miejscu.<br>
 • <b>Po 5 pomyłkach</b> trzeba poczekać 30 sekund.<br>
