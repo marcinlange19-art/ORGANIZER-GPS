@@ -1,14 +1,111 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.79',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
-let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
+const APP_VERSION='v3.80',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const pusteDane=()=>({jobs:[],blocks:[],ords:[],cities:{'Świecie':75}});
+let S=pusteDane(); // prawdziwe dane wczytuje wczytajDane(), po odblokowaniu
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
+
+/* ===== SEJF: SZYFROWANIE DANYCH W URZĄDZENIU =====
+   Zlecenia, stan z Dysku, kopia sprzed łączenia i hasło do szyfrowania leżą w urządzeniu tylko zaszyfrowane (AES-GCM, IndexedDB).
+   Laptop: losowy klucz jest zawinięty PIN-em i osobno hasłem awaryjnym, bez jednego z nich danych nie ma czym otworzyć.
+   Telefon: klucza nie da się wyjąć z przeglądarki, a wejścia pilnuje kłódka (odcisk albo PIN).
+   W pracy program ma dane w pamięci (PAM), zapis idzie w tle. Bez SEJF (nieudane szyfrowanie) działa po staremu, w localStorage */
+const TAJNE=[K,'petla3-wspolne','petla3-przed-laczeniem','petla3-szyfr'],K_AW='petla3-awaryjne',K_ZNAK='petla3-zapis';
+let SEJF=null,STAN=null,SUROWY=null,GOTOWE=false,ZAPIS=null; // SUROWY: klucz laptopa, tylko w pamięci otwartego programu
+let PAM={};const DO_ZAPISU=new Set();
+const pam={
+ get:k=>SEJF?PAM[k]??null:localStorage.getItem(k),
+ set:(k,t)=>{if(!SEJF)return localStorage.setItem(k,t);PAM[k]=t;DO_ZAPISU.add(k);zapiszSejf()},
+ del:k=>{if(!SEJF)return localStorage.removeItem(k);delete PAM[k];DO_ZAPISU.add(k);zapiszSejf()}};
+const skrytka={
+ baza:(tryb,f)=>new Promise((ok,nie)=>{
+  const r=indexedDB.open('petla3-sejf',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onerror=()=>nie(r.error);
+  r.onsuccess=()=>{const b=r.result,t=b.transaction('d',tryb),w=f(t.objectStore('d'));t.oncomplete=()=>{b.close();ok(w)};t.onerror=t.onabort=()=>{b.close();nie(t.error||new Error('zapis przerwany'))}}}),
+ czytaj:async kl=>{const q=await skrytka.baza('readonly',s=>kl.map(k=>s.get(k)));return Object.fromEntries(kl.map((k,i)=>[k,q[i].result]))},
+ zapisz:pary=>skrytka.baza('readwrite',s=>{pary.forEach(([k,w])=>w===undefined?s.delete(k):s.put(w,k))})}; // wszystko albo nic
+const losB=n=>crypto.getRandomValues(new Uint8Array(n));
+const zamknij=async(klucz,b)=>{const iv=losB(12);return{iv,c:await crypto.subtle.encrypt({name:'AES-GCM',iv},klucz,b)}};
+const otworzB=(klucz,o)=>crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},klucz,o.c);
+const zamknijT=(klucz,t)=>zamknij(klucz,new TextEncoder().encode(t)),otworzT=async(klucz,o)=>new TextDecoder().decode(await otworzB(klucz,o));
+const kluczPin=async(t,sol)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:sol,iterations:600000,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const owin=async(t,b)=>{const sol=losB(16);return{sol,...await zamknij(await kluczPin(t,sol),b)}};
+const odwin=async(t,o)=>{try{return new Uint8Array(await otworzB(await kluczPin(t,o.sol),o))}catch(_){return null}};
+const zSurowego=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['encrypt','decrypt']);
+const naLaptopie=()=>!!STAN&&STAN.typ==='pin';
+
+// Czym odblokować, gdy PIN zapomniany: hasło do szyfrowania, a gdy go nie ma, token Google
+function awaryjne(){
+ const cz=k=>{try{return JSON.parse(pam.get(k)||'null')||{}}catch(_){return{}}},h=cz('petla3-szyfr').h,t=((GOTOWE?S:cz(K)).cfg||{}).token;
+ return h?{co:'haslo',t:h}:t?{co:'token',t:String(t).trim()}:{co:'',t:''}}
+const coAwaryjne=()=>naLaptopie()&&!SEJF?STAN.hasCo:awaryjne().co;
+async function sprawdzAwaryjne(t){
+ if(!naLaptopie())return!!t&&t===awaryjne().t;
+ const b=t&&STAN.has?await odwin(t,STAN.has):null;if(b)SUROWY=b;return!!b}
+const swiezyStan=async()=>(await skrytka.czytaj(['stan'])).stan||STAN; // druga karta mogła zmienić PIN albo hasło
+
+function zapiszSejf(){
+ if(ZAPIS)return ZAPIS;
+ return ZAPIS=(async()=>{
+  await null; // kilka zmian z jednego kliknięcia idzie jednym zapisem
+  for(let nieudane=0;DO_ZAPISU.size;){
+   const l=[...DO_ZAPISU];DO_ZAPISU.clear();
+   try{
+    const pary=[],a=naLaptopie()?awaryjne():null;let stan=null;
+    if(a&&a.t!==(PAM[K_AW]||'')){stan={...await swiezyStan(),has:a.t?await owin(a.t,SUROWY):null,hasCo:a.co};pary.push(['stan',stan],[K_AW,await zamknijT(SEJF,a.t)])}
+    for(const k of l)pary.push([k,PAM[k]==null?undefined:await zamknijT(SEJF,PAM[k])]);
+    await skrytka.zapisz(pary);
+    if(stan){STAN=stan;PAM[K_AW]=a.t}
+    nieudane=0;if(l.includes(K))try{localStorage.setItem(K_ZNAK,Date.now()+'-'+Math.random())}catch(_){} // znak dla drugiej karty
+   }catch(_){
+    l.forEach(k=>DO_ZAPISU.add(k));if(++nieudane===2)toast('✖ Zmiany nie zapisały się w urządzeniu. Nie zamykaj programu, próbuję dalej');
+    await new Promise(r=>setTimeout(r,2000));
+   }
+  }
+  ZAPIS=null;
+ })()}
+
+async function wczytajSejf(){
+ const d=await skrytka.czytaj([...TAJNE,K_AW]),p={};
+ for(const k in d)if(d[k])p[k]=await otworzT(SEJF,d[k]);
+ return p}
+
+// Pierwsze otwarcie: szyfruje to, co leży zwykłym tekstem. Stary zapis usuwa dopiero, gdy nowy da się otworzyć i jest taki sam
+async function zalozSejf(pin,laptop){
+ const stare=()=>{const d={};TAJNE.forEach(k=>{const t=localStorage.getItem(k);if(t!=null)d[k]=t});return d};
+ const surowy=laptop?losB(32):null,klucz=laptop?await zSurowego(surowy):await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const a=awaryjne(),stan=laptop?{v:1,typ:'pin',pin:await owin(pin,surowy),has:a.t?await owin(a.t,surowy):null,hasCo:a.co}:{v:1,typ:'telefon',klucz};
+ for(let i=0;i<5;i++){
+  const d=stare(),pary=[['stan',{...stan,gotowe:false}]];
+  for(const k of TAJNE)pary.push([k,d[k]==null?undefined:await zamknijT(klucz,d[k])]);
+  pary.push([K_AW,laptop?await zamknijT(klucz,a.t):undefined]);
+  await skrytka.zapisz(pary);
+  const z=await skrytka.czytaj(['stan',...TAJNE]),b=laptop?await odwin(pin,z.stan.pin):null,k2=laptop?b&&await zSurowego(b):z.stan.klucz;
+  if(!k2)throw new Error('klucz się nie otwiera');
+  for(const k of TAJNE)if((z[k]?await otworzT(k2,z[k]):null)!==(d[k]??null))throw new Error('zapis się nie zgadza');
+  if(JSON.stringify(stare())!==JSON.stringify(d))continue; // druga karta coś dopisała, jeszcze raz
+  await skrytka.zapisz([['stan',{...stan,gotowe:true}]]);
+  localStorage.setItem(K_ZNAK,Date.now()+'-0');TAJNE.forEach(k=>localStorage.removeItem(k));
+  STAN={...stan,gotowe:true};SUROWY=surowy;PAM=laptop?{...d,[K_AW]:a.t}:d;SEJF=klucz;return}
+ throw new Error('dane ciągle się zmieniają')}
+
+// Otwarcie zaszyfrowanych danych. Laptop: SUROWY jest już po PIN-ie
+async function otworzSejf(){
+ SEJF=naLaptopie()?await zSurowego(SUROWY):STAN.klucz;
+ try{PAM=await wczytajSejf()}catch(e){SEJF=null;throw e}
+ // zwykły tekst obok sejfu: zostawiła go stara wersja otwarta w drugiej karcie. Nie ginie, idzie zaszyfrowany na bok
+ const t=localStorage.getItem(K);if(t!=null)await skrytka.zapisz([['petla3-obok',await zamknijT(SEJF,t)]]);
+ TAJNE.forEach(k=>localStorage.removeItem(k))}
+
+async function ustawPin(pin){
+ if(naLaptopie()&&SUROWY){const stan={...await swiezyStan(),pin:await owin(pin,SUROWY)};await skrytka.zapisz([['stan',stan]]);STAN=stan;klZapisz({min:5,...kl(),sol:undefined,pin:undefined,zle:undefined,stop:undefined})}
+ else klZapisz({min:5,...kl(),zle:undefined,stop:undefined,...await nowyPin(pin)})}
 
 let nrZmiany=0; // rośnie przy każdej zmianie, po tym widać zmiany zrobione w trakcie wysyłania
 let poZmianie=()=>{}; // google.js wstawia tu wysyłanie na Dysk
 const save=(dirty=true)=>{
+ if(!GOTOWE)return; // przed odblokowaniem w S nie ma jeszcze danych użytkownika
  if(dirty){S.cloudDirty=true;nrZmiany++;(S.jobs||[]).forEach(j=>{if(j.cz&&j.status!=='Do umówienia')delete j.cz})} // zlecenie z terminem już na nic nie czeka
  const t=JSON.stringify(S);
- try{localStorage.setItem(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(k=>localStorage.removeItem(k));localStorage.setItem(K,t)} // brak miejsca: najważniejsze są dane
+ try{pam.set(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(pam.del);pam.set(K,t)} // brak miejsca: najważniejsze są dane
  if(dirty)poZmianie();
 };
 const $=s=>document.querySelector(s);
@@ -27,14 +124,14 @@ const ph=t=>{
 };
 
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-OPEN=iso(new Date());S.pairs=S.pairs||{};S.cfg=S.cfg||{};S.base=S.base||'Bydgoszcz';
+OPEN=iso(new Date());
 
 // Braki w starszych danych: punkty adresów, stałe kierunki i plan zarobku. Pusta lista kierunków zostaje pusta
 function uzupelnij(){S.adr=S.adr||{};if(!Array.isArray(S.kier))S.kier=[{d:3,m:'Świecie'}];
  const p=S.plan||{};S.plan={d:+p.d>0?+p.d:1000,t:+p.t>0?+p.t:0,m:+p.m>0?+p.m:15000}} // plan: d = dzień, t = tydzień (0 = liczy się sam z miesiąca), m = miesiąc
+function braki(){
+S.pairs=S.pairs||{};S.cfg=S.cfg||{};S.base=S.base||'Bydgoszcz';
 uzupelnij();
-
-
 S.etat=S.etat||{};
 S.etat.active=!!S.etat.active;
 S.etat.mode=S.etat.mode||'cycle';
@@ -45,6 +142,9 @@ S.etat.targetArrival=S.etat.targetArrival||'13:45';
 S.etat.cycleStart=S.etat.cycleStart||'2025-01-06';
 S.etat.cycleType=S.etat.cycleType||'morn';
 S.etat.days=S.etat.days||{};
+}
+braki();
+function wczytajDane(){S=JSON.parse(pam.get(K)||'null')||pusteDane();braki();GOTOWE=true}
 
 const dt=s=>new Date(s+'T12:00:00'),add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const DN=['Nd','Pn','Wt','Śr','Cz','Pt','So'],lab=s=>DN[dt(s).getDay()]+' '+s.slice(8)+'.'+s.slice(5,7);

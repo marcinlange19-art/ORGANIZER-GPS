@@ -400,10 +400,10 @@ AKCJE.gtest = async ({ b, a, i, j }) => {
    Hasło jest zapisane osobno na każdym urządzeniu, poza danymi, więc nie trafia do kopii ani na Dysk.
    Bez hasła wszystko działa jak dawniej, zwykłym tekstem. Zaszyfrowany plik poznajemy po polu „szyfr”. */
 const K_SZYFR = 'petla3-szyfr', KLUCZE = new Map(); // policzone klucze, tylko w pamięci otwartego programu
-const szyfrZapis = () => { try { return JSON.parse(localStorage.getItem(K_SZYFR) || 'null') || {}; } catch (_) { return {}; } };
+const szyfrZapis = () => { try { return JSON.parse(pam.get(K_SZYFR) || 'null') || {}; } catch (_) { return {}; } };
 const hasloKopii = () => szyfrZapis().h || '';
 const czyszczoneHaslo = t => String(t).normalize('NFC').trim();
-const zapiszHaslo = (h, sol) => localStorage.setItem(K_SZYFR, JSON.stringify({ h, sol }));
+const zapiszHaslo = (h, sol) => pam.set(K_SZYFR, JSON.stringify({ h, sol }));
 const nowaSol = () => b64(crypto.getRandomValues(new Uint8Array(16)));
 const b64duze = b => { let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(t); };
 const zaszyfrowane = d => !!(d && d.szyfr);
@@ -533,19 +533,18 @@ const taSama = (a, b) => rowne(tresc(a), tresc(b));
 let WSP = null; // { ver, data }: co było na Dysku po ostatniej synchronizacji
 function zapiszWspolne(ver, data) {
   WSP = { ver: String(ver), data: bezPol(klon(data), ['pairs', 'adr', 'geo']) };
-  try { localStorage.setItem(K_WSP, JSON.stringify(WSP)); } catch (_) { localStorage.removeItem(K_WSP); }
+  try { pam.set(K_WSP, JSON.stringify(WSP)); } catch (_) { pam.del(K_WSP); }
 }
 function wczytajWspolne() {
-  try { WSP = JSON.parse(localStorage.getItem(K_WSP) || 'null'); } catch (_) { WSP = null; }
+  try { WSP = JSON.parse(pam.get(K_WSP) || 'null'); } catch (_) { WSP = null; }
   // pierwsze uruchomienie po zmianie wersji: bez niewysłanych zmian stan jest taki jak na Dysku
   if ((!WSP || WSP.ver !== S.cloudVer) && S.cloudVer && !S.cloudDirty) zapiszWspolne(S.cloudVer, S);
   // dane inne niż po ostatniej synchronizacji, choć nic nie czeka na wysłanie: zmiana, o której program nie wiedział. Trzeba ją wysłać
   else if (WSP && S.cloudVer && !S.cloudDirty && !taSama(S, WSP.data)) { S.cloudDirty = true; nrZmiany++; save(false); }
 }
-wczytajWspolne();
 
 function kopiaPrzed() {
-  try { localStorage.setItem(K_KOPIA, JSON.stringify({ kiedy: new Date().toISOString(), data: bezPol(S, ['pairs']) })); } catch (_) {}
+  try { pam.set(K_KOPIA, JSON.stringify({ kiedy: new Date().toISOString(), data: bezPol(S, ['pairs']) })); } catch (_) {}
 }
 
 const listaZ = x => Array.isArray(x) ? x : Object.entries(x || {}).map(([k, w]) => ({ id: k, ...w }));
@@ -954,16 +953,22 @@ function startSynchro() {
   });
   // druga karta z programem w tej samej przeglądarce: bierzemy jej zapis, jeśli tu nie ma niewysłanych zmian
   window.addEventListener('storage', e => {
-    if (e.key !== K || !e.newValue) return;
+    if (e.key !== (SEJF ? K_ZNAK : K) || !e.newValue) return;
     clearTimeout(SY.t2);
     SY.t2 = setTimeout(async () => {
       await spokoj();
-      if (S.cloudDirty || SY.trwa) return;
-      let d; try { d = JSON.parse(localStorage.getItem(K)); } catch (_) { return; }
-      if (!d || !Array.isArray(d.jobs)) return;
+      if (S.cloudDirty || SY.trwa || ZAPIS) return;
+      let d;
+      try {
+        const nr = nrZmiany, p = SEJF ? await wczytajSejf() : null;
+        if (nr !== nrZmiany || S.cloudDirty || SY.trwa || ZAPIS) return;
+        d = JSON.parse(p ? p[K] : pam.get(K));
+        if (!d || !Array.isArray(d.jobs)) return;
+        if (p) PAM = p;
+      } catch (_) { return; }
       const inne = !taSama(S, d);
       S = d; uzupelnij();
-      try { WSP = JSON.parse(localStorage.getItem(K_WSP) || 'null'); } catch (_) {}
+      try { WSP = JSON.parse(pam.get(K_WSP) || 'null'); } catch (_) {}
       if (inne) render();
     }, 500);
   });
@@ -1004,7 +1009,7 @@ AKCJE.cload = async () => {
 
 // Dane sprzed ostatniego łączenia, do pliku
 AKCJE.kprzed = async () => {
-  let x; try { x = JSON.parse(localStorage.getItem(K_KOPIA) || 'null'); } catch (_) {}
+  let x; try { x = JSON.parse(pam.get(K_KOPIA) || 'null'); } catch (_) {}
   if (!x) return toast('Nie ma takiej kopii');
   dl('petla-kopia-przed-laczeniem', x.data);
 };

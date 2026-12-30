@@ -1,7 +1,7 @@
 // Zakładki, przyciski, Wstecz, zamykanie
 /* ===== BLOKADA APLIKACJI (kłódka) =====
    Zapis osobno na każdym urządzeniu, poza danymi, więc nie trafia do kopii ani na Dysk.
-   PIN jest zapisany tylko jako skrót. To zasłona przed ciekawskimi, dane w urządzeniu nie są szyfrowane. */
+   Telefon: PIN jest zapisany tylko jako skrót. Laptop: PIN otwiera klucz do danych (SEJF w dane.js), skrótu nie ma. */
 const KL='petla3-blokada';
 const kl=()=>{try{return JSON.parse(localStorage.getItem(KL)||'null')}catch(_){return null}};
 const klZapisz=x=>x?localStorage.setItem(KL,JSON.stringify(x)):localStorage.removeItem(KL);
@@ -34,7 +34,9 @@ async function sprawdzSekret(dobry){
  y.zle=(y.zle||0)+1;if(y.zle>=5){y.zle=0;y.stop=Date.now()+30000}
  klZapisz(y);return y.stop>Date.now()?'Za dużo pomyłek. Spróbuj za 30 s.':'Nie zgadza się. Spróbuj jeszcze raz.';
 }
-const sprawdzPin=pin=>sprawdzSekret(async x=>await skrotPin(pin,x.sol)===x.pin);
+const sprawdzPin=pin=>sprawdzSekret(async x=>{
+ if(!naLaptopie())return!!x.sol&&await skrotPin(pin,x.sol)===x.pin;
+ const b=await odwin(pin,STAN.pin);if(b)SUROWY=b;return!!b});
 
 // Odcisk palca: tylko telefon, który ma czytnik
 const odciskMozliwy=async()=>{try{return/Android|iPhone|iPad/i.test(navigator.userAgent)&&!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(_){return false}};
@@ -49,46 +51,74 @@ async function odciskSprawdz(id){
  return!!(new Uint8Array(r.response.authenticatorData)[32]&4); // telefon potwierdził, że to Ty
 }
 
-function odblokuj(){ZAMK=false;OSTATNI_RUCH=Date.now();document.body.classList.remove('zamk');const o=$('#klodka');if(o)o.remove()}
+let BLAD=false; // dane się nie otwierają: ekran błędu zostaje
+function odblokuj(){if(BLAD)return;ZAMK=false;OSTATNI_RUCH=Date.now();document.body.classList.remove('zamk');const o=$('#klodka');if(o)o.remove()}
 
-function zablokuj(){
- const x=kl();if(!x||ZAMK)return;
+// Kłódka. tryb „pin”: wejście, „nowy”: ustawienie PIN-u, którego jeszcze nie ma albo został zapomniany.
+// PO_KLODCE: przy starcie programu otwiera dane, dostaje wpisany PIN
+let PO_KLODCE=null;
+const POLE_PIN='type=text autocomplete=off autocapitalize=none autocorrect=off spellcheck=false inputmode=numeric maxlength=6 style="text-align:center;font-size:26px;letter-spacing:8px"';
+function zablokuj(tryb='pin'){
+ const x={...kl()};if(naLaptopie())delete x.odcisk;if(ZAMK||tryb==='pin'&&!kl())return;
  ZAMK=true;BLOK_OFF=false;document.body.classList.add('zamk');
  const o=document.createElement('div');o.id='klodka';
  o.innerHTML=`<div class=bx style="text-align:center"><div style="font-size:44px">🔒</div><h3 style="margin:6px 0 12px">ORGANIZER GPS</h3>
 <div id=kl_a>${x.odcisk?'<button class=p id=kl_odc style="width:100%;padding:16px;margin-bottom:12px">👆 Odblokuj odciskiem</button>':''}
-<label for=kl_pin>PIN (6 cyfr)</label><input id=kl_pin type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false inputmode=numeric maxlength=6 style="text-align:center;font-size:26px;letter-spacing:8px">
+<label for=kl_pin>PIN (6 cyfr)</label><input id=kl_pin class=ukryte ${POLE_PIN}>
 <button id=kl_zap style="background:none;color:var(--m);font-size:14px">Nie pamiętam PIN-u</button></div>
-<div id=kl_b style="display:none"><label for=kl_tok>Hasło (token) ze skryptu Google</label><input id=kl_tok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false>
-<div class=row style="justify-content:center"><button id=kl_wroc>Wróć</button><button class=p id=kl_ok>Odblokuj</button></div></div>
+<div id=kl_b style="display:none"><label for=kl_tok id=kl_tyt></label><input id=kl_tok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false>
+<div class=row style="justify-content:center"><button id=kl_wroc>Wróć</button><button class=p id=kl_ok>Dalej</button></div></div>
+<div id=kl_n style="display:none"><p style="margin:0 0 10px">Ustaw PIN do tego urządzenia, 6 cyfr. Program będzie o niego prosił przy otwieraniu, a dane w urządzeniu będą zaszyfrowane.</p>
+<label for=kl_n1>Nowy PIN</label><input id=kl_n1 class=ukryte ${POLE_PIN}><label for=kl_n2>Powtórz PIN</label><input id=kl_n2 class=ukryte ${POLE_PIN}>
+<button class=p id=kl_nok style="width:100%;margin-top:6px">Zapisz PIN</button></div>
 <p id=kl_info aria-live=polite style="min-height:22px;color:var(--y);font-weight:700;margin:10px 0 0"></p></div>`;
  document.body.appendChild(o);
  const q=s=>o.querySelector(s),info=t=>{q('#kl_info').textContent=t},pin=q('#kl_pin');
+ const pokaz=c=>{for(const k of'abn')q('#kl_'+k).style.display=k===c?'':'none';info('')};
  let zajete=false;
+ const wejdz=async p=>{
+  const f=PO_KLODCE;
+  if(f){info('Otwieram…');try{await f(p)}catch(_){return ekranBledu()}PO_KLODCE=null}
+  odblokuj();
+ };
  pin.addEventListener('input',async()=>{
   pin.value=pin.value.replace(/\D/g,'').slice(0,6);if(pin.value.length<6||zajete)return;
-  zajete=true;const w=await sprawdzPin(pin.value);zajete=false;
-  if(!w)return odblokuj();
-  pin.value='';info(w);
+  zajete=true;const p=pin.value,w=await sprawdzPin(p);if(!w)await wejdz(p);zajete=false;
+  if(w){pin.value='';info(w)}
  });
  const odcisk=async sam=>{
   if(zajete)return;zajete=true;
-  try{if(await odciskSprawdz(x.odcisk))odblokuj();else info('Wpisz PIN.')}
+  try{if(await odciskSprawdz(x.odcisk))await wejdz('');else info('Wpisz PIN.')}
   catch(_){if(!sam)info('Odcisk nie zadziałał. Spróbuj jeszcze raz albo wpisz PIN.')}
   zajete=false;
  };
- if(x.odcisk){q('#kl_odc').onclick=()=>odcisk(false);if(document.visibilityState==='visible')odcisk(true)}
- else pin.focus();
- const pokaz=b=>{q('#kl_a').style.display=b?'none':'';q('#kl_b').style.display=b?'':'none';info('')};
- q('#kl_zap').onclick=()=>pokaz(true);
- q('#kl_wroc').onclick=()=>pokaz(false);
- q('#kl_ok').onclick=async()=>{
-  if(!S.cfg.token)return info('W tym urządzeniu nie ma zapisanego hasła Google.');
-  const w=await sprawdzSekret(async()=>q('#kl_tok').value.trim()===S.cfg.token);
-  if(w)return info(w);
-  klZapisz(null);odblokuj();if(V==='set')render();
-  askC('Blokada jest teraz wyłączona.\nUstaw nowy PIN w Ustawieniach, „Blokada aplikacji”.','OK','');
+ q('#kl_zap').onclick=()=>{
+  const co=coAwaryjne();if(!co)return info('Na tym urządzeniu nie ma hasła, którym można odblokować. Potrzebny jest PIN.');
+  pokaz('b');q('#kl_tyt').textContent=co==='haslo'?'Hasło do szyfrowania':'Hasło (token) ze skryptu Google';
  };
+ q('#kl_wroc').onclick=()=>pokaz('a');
+ q('#kl_ok').onclick=async()=>{
+  if(zajete)return;zajete=true;info('Sprawdzam…');
+  const t=q('#kl_tok').value,w=await sprawdzSekret(()=>sprawdzAwaryjne(coAwaryjne()==='haslo'?czyszczoneHaslo(t):t.trim()));
+  zajete=false;if(w)return info(w);
+  pokaz('n');q('#kl_n1').focus();
+ };
+ q('#kl_nok').onclick=async()=>{
+  const a=q('#kl_n1').value.trim(),b=q('#kl_n2').value.trim(),e=nowyPinBlad(a,b);if(e)return info(e);
+  if(zajete)return;zajete=true;info('Zapisuję…');
+  try{await ustawPin(a)}catch(_){zajete=false;return info('PIN się nie zapisał. Spróbuj jeszcze raz.')}
+  await wejdz(a);zajete=false;
+  if(!kl().odcisk&&!ZAMK&&await odciskMozliwy()&&await askC('PIN zapisany.\n\nWłączyć też odblokowanie odciskiem palca?','Tak, włącz','Tylko PIN'))AKCJE.kl_odc_wl();
+ };
+ if(tryb==='nowy'){pokaz('n');q('#kl_n1').focus()}
+ else if(x.odcisk){q('#kl_odc').onclick=()=>odcisk(false);if(document.visibilityState==='visible')odcisk(true)}
+ else pin.focus();
+}
+// Danych nie da się otworzyć: niczego nie nadpisujemy
+function ekranBledu(){
+ BLAD=true; ZAMK=true;document.body.classList.add('zamk');let o=$('#klodka');if(!o){o=document.createElement('div');o.id='klodka';document.body.appendChild(o)}
+ o.innerHTML='<div class=bx style="text-align:center"><h3>Nie udało się otworzyć danych</h3><p id=kl_info>Nic nie zostało zmienione. Zamknij program i otwórz go jeszcze raz.</p><button class=p id=kl_raz>Spróbuj jeszcze raz</button></div>';
+ o.querySelector('#kl_raz').onclick=()=>location.reload();
 }
 
 const minelo=()=>{const x=kl();return!!x&&!BLOK_OFF&&Date.now()-OSTATNI_RUCH>=(x.min||5)*60000};
@@ -157,7 +187,7 @@ if(!CZUWA){
 }
 straznik();
 document.addEventListener('pointerdown',straznik,true);
-window.addEventListener('beforeunload',e=>{if(!isExiting&&S.cloudDirty&&S.cfg.url&&S.cfg.token){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(ZAPIS||!isExiting&&S.cloudDirty&&S.cfg.url&&S.cfg.token){e.preventDefault();e.returnValue=''}});
 
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a],[data-v]');if(!b)return;
@@ -195,11 +225,33 @@ document.addEventListener('keydown',e=>{
  else if(V==='cal'&&e.key==='ArrowLeft'){W--;OPEN='';render()}
 });
 
-sprzatnijPary();
-zablokuj(); // przed pierwszym rysowaniem, żeby nic nie mignęło
-render();
-startSynchro();
+// Dane są już otwarte: wczytuje je i rysuje program
+function ruszaj(){wczytajDane();wczytajWspolne();sprzatnijPary();render();startSynchro()}
+// Start: najpierw kłódka albo ustawienie PIN-u, potem dane. Pierwsze otwarcie v3.80 szyfruje to, co leżało zwykłym tekstem
+async function otworzProgram(){
+ let blad=null;
+ try{STAN=(await skrytka.czytaj(['stan'])).stan||null}catch(e){blad=e}
+ if(blad&&localStorage.getItem(K_ZNAK))return ekranBledu();
+ const zaloz=async pin=>{
+  // druga karta mogła już zaszyfrować dane
+  if((await skrytka.czytaj(['stan'])).stan?.gotowe)return location.reload();
+  const lap=LAPTOP&&!!pin; // po odcisku nie ma PIN-u, więc klucz jak w telefonie
+  try{await zalozSejf(pin,lap);if(lap)klZapisz({...kl(),sol:undefined,pin:undefined})}
+  catch(_){SEJF=STAN=SUROWY=null;PAM={};setTimeout(()=>toast('Nie udało się zaszyfrować danych w urządzeniu. Są całe, spróbuję przy następnym otwarciu'),1500)}
+  ruszaj();
+ };
+ if(STAN&&STAN.gotowe){
+  if(naLaptopie()){if(!kl())klZapisz({min:5});PO_KLODCE=async()=>{await otworzSejf();ruszaj()};return zablokuj()}
+  zablokuj(kl()?'pin':'nowy');
+  try{await otworzSejf();ruszaj()}catch(_){ekranBledu()}
+  return;
+ }
+ STAN=null;
+ PO_KLODCE=blad?async()=>ruszaj():zaloz;
+ zablokuj(kl()?'pin':'nowy');
+}
 pilnujPlikow();
+otworzProgram();
 
 // Laptop, program zainstalowany jako aplikacja: Chrome nie zawsze pamięta duże okno, więc przy otwarciu rozciągamy je sami.
 // Raz na otwarcie: zmniejszone w trakcie pracy zostaje małe. Zwykłej karty i telefonu to nie dotyczy

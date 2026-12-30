@@ -29,9 +29,8 @@ function sekcjaBlokady(){
  return`<div style="margin-top:8px">
 ${x?`<small>Kłódka pojawia się przy każdym uruchomieniu i po czasie bez dotykania albo poza aplikacją. Dotyczy tylko tego urządzenia.${LAPTOP?' Na czas pracy kliknij na górze „Blokada ON”: zmieni się na OFF i program nie będzie się zamykał.':''}</small>
 <label for=kl_min style="display:block;margin-top:10px">Zamykaj po</label><select id=kl_min>${[1,5,15].map(m=>`<option value=${m}${m===(x.min||5)?' selected':''}>${m===1?'1 minucie':m+' minutach'}</option>`).join('')}</select>
-<div class=row><button data-a=kl_teraz>🔒 Zamknij teraz</button><span id=kl_odc_box></span><button data-a=kl_zmien>Zmień PIN</button><button class=d data-a=kl_wyl>Wyłącz blokadę</button></div>`
-:`<small>Po włączeniu program po otwarciu pokazuje tylko kłódkę, bez zleceń i kwot. Na telefonie odblokujesz go odciskiem albo PIN-em, na laptopie PIN-em. Ustawiasz osobno na każdym urządzeniu.</small>
-<div class=row><button class=p data-a=kl_wlacz>Włącz blokadę</button></div>`}</div>`;
+<div class=row><button data-a=kl_teraz>🔒 Zamknij teraz</button><span id=kl_odc_box></span><button data-a=kl_zmien>Zmień PIN</button></div>
+<small style="display:block;margin-top:10px;font-weight:700;color:var(--${SEJF?'g':'y'})">${SEJF?'✔ Dane w tym urządzeniu są zaszyfrowane.':'Dane w tym urządzeniu nie są jeszcze zaszyfrowane. Zamknij program i otwórz go jeszcze raz.'}</small>`:''}</div>`;
 }
 
 // Kod QR z adresem aplikacji. Jest w nim tylko adres, bez hasła i danych
@@ -50,9 +49,9 @@ Zeskanuj ten kod aparatem nowego telefonu. Kliknij go, żeby powiększyć:<div d
 3. Gdy masz ustawione hasło do szyfrowania, przygotuj je. Podejrzysz je w „Połączenie z Google i szyfrowanie”.<br><br>
 <b>Na nowym telefonie</b><br>
 1. Zeskanuj kod i otwórz stronę w Chrome. Po chwili na górze pojawi się „📲 Zainstaluj aplikację”. Kliknij i potwierdź. Gdy przycisku nie ma: trzy kropki w Chrome i „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.<br>
-2. Otwórz program z nowej ikony. Ustawienia, „Dane i synchronizacja”, „Wczytaj kopię (plik)”. Program zapyta o hasło do szyfrowania, jeśli je masz.<br>
+2. Otwórz program z nowej ikony i ustaw PIN. Potem Ustawienia, „Dane i synchronizacja”, „Wczytaj kopię (plik)”. Program zapyta o hasło do szyfrowania, jeśli je masz.<br>
 3. Przejdź na Start. Gdy wyskoczy okno „Inne dane tutaj i na Dysku”, kliknij <b>„Pobierz z Dysku”</b>. Nie klikaj „Nadpisz Dysk”, bo z Dysku zginą adres firmy i etat.<br>
-4. Gdy kafelek jest zielony, włącz „Blokadę aplikacji”.<br><br>
+4. Poczekaj, aż kafelek u góry będzie zielony.<br><br>
 <b>Nowy laptop:</b> otwórz ten adres w Chrome i zrób kroki 2-4. Ikonę na pulpit daje Chrome: mały znak instalacji na końcu paska adresu.</div>`;
 }
 
@@ -122,11 +121,11 @@ ${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</sm
   ${Object.keys(S.etat.days||{}).length?`<button data-a=etclr>Wyczyść zamiany dni (${Object.keys(S.etat.days).length})</button>`:''}
  </div>
 </div>`],
-['klodka','🔐 Blokada aplikacji',kl()?'WŁĄCZONA':'wyłączona',sekcjaBlokady],
+['klodka','🔐 Blokada aplikacji',kl()?.odcisk?'odcisk i PIN':'PIN',sekcjaBlokady],
 ['dane','💾 Dane i synchronizacja','',()=>`<small>Program sam sprawdza Twój Dysk Google (folder „Petla”) i sam wysyła zmiany. Przyciski są na wszelki wypadek:</small>
 <div class=row style="margin:6px 0 10px"><button class=p data-a=csave>☁️ Wyślij na Dysk</button><button data-a=cload>☁️ Pobierz z Dysku</button></div>
 <div id=chm_stan>${stanHtml()}</div>
-${localStorage.getItem(K_KOPIA)?'<div class=row style="margin-bottom:10px"><button data-a=kprzed>⬇ Kopia sprzed łączenia (plik)</button></div>':''}
+${pam.get(K_KOPIA)?'<div class=row style="margin-bottom:10px"><button data-a=kprzed>⬇ Kopia sprzed łączenia (plik)</button></div>':''}
 <hr style="border:0;border-top:1px solid #334155;margin:12px 0">
 <small>Pliki ręczne na tym urządzeniu (folder Pobrane):</small>
 <div class=row style="margin-top:6px"><button data-a=exp>⬇ Zapisz kopię (plik)</button><button data-a=imp>⬆ Wczytaj kopię (plik)</button></div>
@@ -242,21 +241,9 @@ function oknoPin(tytul,pola,sprawdz){
 }
 const nowyPinBlad=(a,b)=>!/^\d{6}$/.test(a)?'PIN musi mieć 6 cyfr.':a!==b?'Oba PIN-y muszą być takie same.':'';
 
-AKCJE.kl_wlacz=async()=>{
- if(!window.crypto||!crypto.subtle)return toast('Ta przeglądarka nie pozwala włączyć blokady');
- if(!S.cfg.token&&!await askC('Na tym urządzeniu nie ma hasła (tokenu) Google. Gdy zapomnisz PIN-u, nie będzie jak wejść do programu.\n\nWłączyć mimo to?','Tak, włącz','Anuluj'))return;
- const w=await oknoPin('🔐 Nowy PIN',['PIN (6 cyfr)','Powtórz PIN'],([a,b])=>nowyPinBlad(a,b));if(!w)return;
- klZapisz({...await nowyPin(w[0]),min:5});OSTATNI_RUCH=Date.now();render();
- if(await odciskMozliwy()&&await askC('PIN zapisany.\n\nWłączyć też odblokowanie odciskiem palca?','Tak, włącz','Tylko PIN'))return AKCJE.kl_odc_wl();
- toast('✔ Blokada włączona');
-};
 AKCJE.kl_zmien=async()=>{
  const w=await oknoPin('🔐 Zmiana PIN-u',['Obecny PIN','Nowy PIN (6 cyfr)','Powtórz nowy PIN'],async([s,a,b])=>nowyPinBlad(a,b)||await sprawdzPin(s));if(!w)return;
- klZapisz({...kl(),...await nowyPin(w[1])});toast('✔ PIN zmieniony');
-};
-AKCJE.kl_wyl=async()=>{
- const w=await oknoPin('Wyłączenie blokady',['Obecny PIN'],([s])=>sprawdzPin(s));if(!w)return;
- klZapisz(null);render();toast('Blokada wyłączona');
+ try{await ustawPin(w[1]);toast('✔ PIN zmieniony')}catch(_){toast('✖ PIN bez zmian, spróbuj jeszcze raz')}
 };
 AKCJE.kl_teraz=async()=>{zablokuj()};
 AKCJE.kl_odc_wl=async()=>{

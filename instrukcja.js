@@ -100,10 +100,10 @@ const INSTRUKCJA=[
 • Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”. Ostrzeżenia pokazują się też dla zleceń, które przenosisz na inny dzień, a pod zleceniem widać, dokąd trafia. Przy II zmianie na dole jest „Dojazd do pracy”.`],
 [`🧾 Faktury`,()=>`• <b>Kiedy:</b> Po ostatnim „Wykonane” w danym dniu otwiera się okno „Dzień zrobiony, wystaw faktury”. Czego nie odhaczysz, przypomina się na Starcie i jest w Zleceniach, w grupie „do faktury”.<br>
 • <b>Podział:</b> Każdy zleceniodawca z danego dnia to osobna faktura z sumą. Stuknij nazwę, a rozwinie się lista.<br>
-• <b>Kolejność:</b> Zleceniodawca, co zrobione i kwoty, suma, a na dole „Uwagi” z numerami zleceń. Tak samo na wydruku.<br>
+• <b>Numer zlecenia</b> stoi w ramce przy swoim zleceniu, nad opisem. Pod spodem są kwota i dojazd, a na końcu suma.<br>
 • <b>„Edytuj”:</b> Poprawisz kwotę albo numer, suma sama się przeliczy. Na czerwono widać „brak nr zlecenia” i „brak kwoty”, także na zwiniętej fakturze. „Brak kwoty” świeci też przy zaznaczonym dojeździe bez kwoty.<br>
 • <b>„Faktura wystawiona”:</b> Zlecenia przechodzą do „Zafakturowane”. Pomyłkę cofniesz paskiem „Cofnij” albo drugim kliknięciem w panelu zlecenia. Wykonane przed wersją v3.73 są od razu zafakturowane.<br>
-• <b>„Drukuj zestawienie”:</b> Kartka do przepisania w programie do faktur.`],
+• <b>„Drukuj zestawienie”:</b> Kartka do przepisania w programie do faktur. Każde zlecenie w jednej linijce: numer, co zrobione, kwota, dojazd i miejsce.`],
 [`🔔 Przypomnienia na Starcie`,()=>`• <b>Jedno naraz, od najważniejszego:</b> „Wystaw faktury”, „Do potwierdzenia”, „Brak telefonu do klienta”, „Do umówienia”. Guziki w środku mówią, co jest pilne, a co może poczekać.<br>
 • <b>Czerwona linijka na dole</b> pokazuje coś pilnego z innego przypomnienia. Stuknij ją, strzałka ← wraca.<br>
 • <b>Krzyżyk:</b> Wybierasz „Tylko to” albo „Wszystkie”, na 15 minut albo do ponownego otwarcia. Gdy programu nie zamkniesz, wrócą następnego dnia. Po schowaniu wszystkich zostaje mała linijka „pokaż”.<br>
@@ -145,15 +145,16 @@ const INSTRUKCJA=[
 • <b>Święta ustawowe w tygodniu:</b> Program wie, że fabryka ma wolne – nie planuje wtedy I ani II zmiany.<br>
 • <b>Szybka zmiana w kalendarzu:</b> Kliknij plakietkę zmiany w nagłówku dnia, aby błyskawicznie ustawić urlop, wolne lub zamienić rano/popołudnie.<br>
 • <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół adresu firmy i domu i nie wymaga czasów dojazdu do fabryki.`],
-[`🔐 Blokada aplikacji (kłódka)`,()=>`• <b>Telefon:</b> Ustawienia, „Blokada aplikacji”, „Włącz blokadę”. Wpisz dwa razy PIN z 6 cyfr i kliknij „Dalej”. Program zapyta, czy włączyć też odcisk palca. Odcisk włączysz także później przyciskiem „Włącz odcisk palca”.<br>
-• <b>Laptop:</b> Tak samo, tylko PIN. Blokadę ustawiasz osobno na każdym urządzeniu.<br>
+[`🔐 Blokada aplikacji (kłódka)`,()=>`• <b>Zawsze włączona:</b> Przy pierwszym otwarciu program prosi o ustawienie PIN-u z 6 cyfr. Blokady nie da się wyłączyć na stałe.<br>
+• <b>Telefon:</b> Wchodzisz odciskiem albo PIN-em. Odcisk włączysz w Ustawieniach, „Blokada aplikacji”, „Włącz odcisk palca”.<br>
+• <b>Laptop:</b> Tylko PIN. Każde urządzenie ma swój.<br>
 • <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
-• <b>Laptop, praca w kilku oknach:</b> Na górze, obok zakładek, jest przycisk „🔒 Blokada ON”. Kliknij, zmieni się na „🔓 Blokada OFF” i program nie zamknie się sam, choćbyś długo siedział w innym oknie. Gdy odchodzisz, kliknij jeszcze raz: znów jest ON i kłódka wróci po ustawionym czasie. Po zamknięciu i otwarciu programu zawsze jest ON. Przycisk widać tylko na laptopie i tylko przy włączonej blokadzie.<br>
+• <b>Laptop, praca w kilku oknach:</b> Na górze, obok zakładek, jest przycisk „🔒 Blokada ON”. Kliknij, zmieni się na „🔓 Blokada OFF” i program nie zamknie się sam, choćbyś długo siedział w innym oknie. Gdy odchodzisz, kliknij jeszcze raz: znów jest ON i kłódka wróci po ustawionym czasie. Po zamknięciu i otwarciu programu zawsze jest ON. Przycisk jest tylko na laptopie.<br>
 • <b>Niedokończone zlecenie</b> zostaje pod kłódką. Po odblokowaniu piszesz dalej.<br>
-• <b>Zapomniany PIN:</b> Na kłódce kliknij „Nie pamiętam PIN-u” i wpisz hasło (token) ze skryptu Google. Blokada się wyłączy i ustawisz nowy PIN. Zapisz sobie to hasło w bezpiecznym miejscu.<br>
+• <b>Zapomniany PIN:</b> Na kłódce kliknij „Nie pamiętam PIN-u” i wpisz hasło do szyfrowania. Potem ustawisz nowy PIN. Gdy hasła do szyfrowania nie masz ustawionego, program poprosi o hasło (token) ze skryptu Google.<br>
 • <b>Po 5 pomyłkach</b> trzeba poczekać 30 sekund.<br>
-• <b>Zmiana i wyłączenie:</b> „Zmień PIN” i „Wyłącz blokadę” pytają o obecny PIN. PIN nie trafia do kopii ani na Dysk.<br>
-• <b>Przed czym chroni:</b> Przed kimś, kto weźmie Twój telefon i zacznie klikać. Same dane w urządzeniu nie są zaszyfrowane.`],
+• <b>Zmiana:</b> „Zmień PIN” pyta o obecny PIN. PIN nie trafia do kopii ani na Dysk.<br>
+• <b>Przed czym chroni:</b> Przed kimś, kto weźmie Twój telefon albo laptop. Dane w urządzeniu są zaszyfrowane. Na laptopie po zamknięciu programu otwiera je dopiero PIN. Zostawiony otwarty program z „Blokada OFF” nie jest chroniony.`],
 [`◀ „Wstecz” w telefonie`,()=>`• Zamyka otwarte okno albo panel. Z ekranu dnia i z ekranu w Ustawieniach wraca o krok, z innej zakładki na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
 • O niewysłanych zmianach przypomina żółty pasek na górze, widoczny także po przewinięciu.`],
 [`☁️ Kopia i synchronizacja`,()=>`• <b>Synchronizacja sama:</b> Po otwarciu program sprawdza Dysk Google (folder „Petla”) i pobiera nowsze dane. Każdą zmianę wysyła sam po kilku sekundach. Gdy program jest otwarty, sprawdza Dysk co 5 minut i po powrocie do niego.<br>
@@ -181,6 +182,6 @@ const INSTRUKCJA=[
 • <b>Podgląd:</b> 👁 pokazuje hasło na tym samym ekranie. Zapisz je też na kartce w domu. Gdy stracisz oba urządzenia i hasło, kopii nikt nie otworzy.<br>
 • <b>Zmiana hasła:</b> Drugie urządzenie poprosi o nowe. Kopie zapisane wcześniej otwiera stare hasło.<br>
 • <b>Kopie sprzed włączenia</b> zostają czytelne. Kopie dzienne znikną, gdy uzbiera się 14 nowych, albo usuń je z folderu „Petla” i z kosza na Dysku. Google może jeszcze przez jakiś czas trzymać dawną wersję pliku w jego historii.<br>
-• <b>Dane w samym telefonie i laptopie</b> nie są szyfrowane, zasłania je kłódka.`],
+• <b>Dane w samym telefonie i laptopie</b> też są zaszyfrowane, zawsze, także bez tego hasła.`],
 [`⌨️ Skróty klawiszowe (laptop)`,()=>`• <b>N</b> – Nowe zlecenie · <b>F</b> – Szukaj terminu · <b>◀ / ▶</b> – Tydzień w kalendarzu · <b>Esc</b> – Zamyka aktywne okno na wierzchu`]
 ];
