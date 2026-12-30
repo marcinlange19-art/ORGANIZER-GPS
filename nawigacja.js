@@ -141,7 +141,7 @@ AKCJE.instal=async()=>{const e=INST;INST=null;pokazInstal();if(e)await e.prompt(
 
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
- let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(V!=='home')SKOK='';if(V!=='cal')DZ='';if(V!=='set')UST='';
+ let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(V!=='home')SKOK='';if(V!=='cal')DZ='';if(V!=='set')UST=KAF='';
  $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(ilu?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+ilu+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('')+guzikBlokady();
  const old=S.jobs.filter(j=>j.status==='Zaplanowane'&&j.date<t);
  if(V==='home')h=ekranStart(t,w,old);
@@ -149,7 +149,7 @@ function render(){
  if(V==='jobs')h=ekranZlecenia(t,w,old);
  if(V==='set')h=ekranUstawienia(t,w,old);
  h='<div id=instal>'+instal()+'</div><div id=chmura'+(pasek()?' class=uwaga':'')+'>'+goraEkranu()+'</div>'+h;
- PISZE=false;
+ PISZE=false;pasekTest();
  $('#app').innerHTML=h;
  if(V==='set')poUstawieniach();
  odswiezOkno();odswiezPanel();
@@ -161,7 +161,7 @@ function cofnij(){
  const ovs=document.querySelectorAll('.ov');
  if(!ZAMK&&ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return true}
  if(!ZAMK&&V==='cal'&&DZ){zDnia_();return true}
- if(!ZAMK&&V==='set'&&UST){UST='';render();naGore();return true}
+ if(!ZAMK&&V==='set'&&(UST||KAF)){UST=KAF='';render();naGore();return true}
  if(!ZAMK&&V!=='home'){V='home';render();return true}
  isExiting=true; // drugie „Wstecz” wychodzi bez dodatkowych pytań
  const t='Naciśnij jeszcze raz, aby wyjść';
@@ -191,7 +191,7 @@ window.addEventListener('beforeunload',e=>{if(ZAPIS||!isExiting&&S.cloudDirty&&S
 
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a],[data-v]');if(!b)return;
- if(b.dataset.v){const v=b.dataset.v;if(V!==v||v==='cal'&&DZ||v==='set'&&UST){V=v;DZ='';UST='';render();naGore()}return}
+ if(b.dataset.v){const v=b.dataset.v;if(V!==v||v==='cal'&&DZ||v==='set'&&(UST||KAF)){V=v;DZ='';UST=KAF='';render();naGore()}return}
  const a=b.dataset.a,i=b.dataset.i,j=S.jobs.find(x=>x.id===i);
  if(PAN&&b.closest('.pan')&&ZAMYKA_PANEL.has(a))zamknijPanel();
  if(AKCJE[a])await AKCJE[a]({b,a,i,j});

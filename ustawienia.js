@@ -45,11 +45,11 @@ function sekcjaNowyTelefon(){
 Zeskanuj ten kod aparatem nowego telefonu. Kliknij go, żeby powiększyć:<div data-a=qr role=button aria-label="Powiększ kod QR" style="cursor:pointer">${KOD_QR}</div><small style="overflow-wrap:anywhere">${ADRES_APKI}</small><br><br>
 <b>Na starym telefonie</b> (albo na laptopie)<br>
 1. Poczekaj na zielony kafelek „ON LINE · ✔ wysłane”.<br>
-2. „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br>
+2. Ustawienia, „Dane i bezpieczeństwo”, „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br>
 3. Gdy masz ustawione hasło do szyfrowania, przygotuj je. Podejrzysz je w „Połączenie z Google i szyfrowanie”.<br><br>
 <b>Na nowym telefonie</b><br>
 1. Zeskanuj kod i otwórz stronę w Chrome. Po chwili na górze pojawi się „📲 Zainstaluj aplikację”. Kliknij i potwierdź. Gdy przycisku nie ma: trzy kropki w Chrome i „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.<br>
-2. Otwórz program z nowej ikony i ustaw PIN. Potem Ustawienia, „Dane i synchronizacja”, „Wczytaj kopię (plik)”. Program zapyta o hasło do szyfrowania, jeśli je masz.<br>
+2. Otwórz program z nowej ikony i ustaw PIN. Potem Ustawienia, „Dane i bezpieczeństwo”, „Dane i synchronizacja”, „Wczytaj kopię (plik)”. Program zapyta o hasło do szyfrowania, jeśli je masz.<br>
 3. Przejdź na Start. Gdy wyskoczy okno „Inne dane tutaj i na Dysku”, kliknij <b>„Pobierz z Dysku”</b>. Nie klikaj „Nadpisz Dysk”, bo z Dysku zginą adres firmy i etat.<br>
 4. Poczekaj, aż kafelek u góry będzie zielony.<br><br>
 <b>Nowy laptop:</b> otwórz ten adres w Chrome i zrób kroki 2-4. Ikonę na pulpit daje Chrome: mały znak instalacji na końcu paska adresu.</div>`;
@@ -61,8 +61,8 @@ AKCJE.qr=async()=>{
  o.onclick=()=>o.close();
 };
 
-let UST=''; // otwarty ekran w Ustawieniach
-// Ustawienia: lista nazw, każda otwiera swój ekran. [klucz, nazwa, stan obok nazwy, treść]
+let UST='',KAF=''; // UST: otwarta część Ustawień, KAF: otwarty kafel, który ma w środku kilka części
+// Ustawienia: części. Które są razem w jednym kaflu, mówi KAFLE. [klucz, nazwa, stan obok nazwy, treść]
 const SEKCJE=()=>{const blocks=getBlocksList(),miasta=wolneMiasta(),off=POWIAD.filter(x=>POWOFF[x[0]]).length;return[
 ['baza','🏢 Adres firmy (powrót z trasy)',adresTekst(S.base,S.baseAdr),()=>`
 <label for=baza_adr>Miejscowość albo pełny adres z ulicą i numerem</label>
@@ -76,7 +76,7 @@ ${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, 
 <div class=row><button class=p data-a=dom_sv>Zapisz adres domu</button></div>`],
 ['plan','🎯 Zarobki i wygląd','dzień '+zlote(S.plan.d)+' zł',sekcjaWyglad],
 ['powiad','🔔 Powiadomienia',off?'wyłączone: '+off:'ON',sekcjaPowiadomienia],
-['ords','🏢 Zleceniodawcy, cenniki, magazyn',S.ords.length,()=>`<small>„Płaci dojazd” ustawia, czy w nowym zleceniu dojazd jest od razu zaznaczony.</small><div class=row style="margin:0 0 8px"><input id=newo type=search placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
+['ords','🏢 Zleceniodawcy, cenniki, magazyn','firmy: '+S.ords.length,()=>`<small>„Płaci dojazd” ustawia, czy w nowym zleceniu dojazd jest od razu zaznaczony.</small><div class=row style="margin:0 0 8px"><input id=newo type=search placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
 ${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button class="${placiDojazd(o.n)?'on-g':''}" aria-pressed=${placiDojazd(o.n)} data-a=odoj data-i="${esc(o.n)}">🚗 ${placiDojazd(o.n)?'Płaci dojazd':'Nie płaci dojazdu'}</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}`],
 ['kier','🧭 Stałe kierunki',kierunki().length,()=>`<div style="margin-top:8px"><small>Luźna sugestia: w wybrany dzień program chętniej podpowiada zlecenia w tę stronę. Niczego nie blokuje. Pusta lista wyłącza tę zasadę.</small>
 <div id=kier_l style="margin-top:10px">${kierunki().map(wierszKier).join('')}</div>
@@ -121,7 +121,7 @@ ${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</sm
   ${Object.keys(S.etat.days||{}).length?`<button data-a=etclr>Wyczyść zamiany dni (${Object.keys(S.etat.days).length})</button>`:''}
  </div>
 </div>`],
-['klodka','🔐 Blokada aplikacji',kl()?.odcisk?'odcisk i PIN':'PIN',sekcjaBlokady],
+['klodka','🔐 PIN i odcisk',kl()?.odcisk?'odcisk i PIN':'PIN',sekcjaBlokady],
 ['dane','💾 Dane i synchronizacja','',()=>`<small>Program sam sprawdza Twój Dysk Google (folder „Petla”) i sam wysyła zmiany. Przyciski są na wszelki wypadek:</small>
 <div class=row style="margin:6px 0 10px"><button class=p data-a=csave>☁️ Wyślij na Dysk</button><button data-a=cload>☁️ Pobierz z Dysku</button></div>
 <div id=chm_stan>${stanHtml()}</div>
@@ -139,13 +139,22 @@ ${pam.get(K_KOPIA)?'<div class=row style="margin-bottom:10px"><button data-a=kpr
  ${miasta.length?miasta.map(c=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1e293b;cursor:pointer"><input type=checkbox class=cit_chk data-cit="${esc(c)}" style="width:20px;height:20px;margin:0;flex:0 0 auto"><b style="font-size:14px;color:var(--t)">${esc(c)}</b></label>`).join('')+'<div class=row style="margin-top:10px"><button class=d data-a=cit_del>🗑 Usuń zaznaczone</button></div>':'<br><small>Brak.</small>'}
 </div>`],
 ['nowytel','📱 Nowy telefon','',sekcjaNowyTelefon],
+['test','🧪 Tryb testowy',TESTUJE?'WŁĄCZONY':maTest()?'wyłączony, test schowany':'wyłączony',sekcjaTest],
 ['help','📖 Instrukcja obsługi','',sekcjaInstrukcja]]};
+// Kafle: [klucz, części, nazwa i dopisek, gdy części jest kilka]. Kolejność użytkownika jest w WYG.ust, osobno na każdym urządzeniu
+const KAFLE=[['adr',['baza','dom','miasta'],'📍 Adresy','firma, dom, miejscowości'],['ords',['ords']],['planow',['kier','blocks','etat'],'🗓 Planowanie','kierunki, blokady czasu, etat'],['plan',['plan']],['powiad',['powiad']],['bezp',['dane','goog','klodka','nowytel'],'🔐 Dane i bezpieczeństwo','Dysk i kopie, Google, PIN, nowy telefon'],['test',['test']],['help',['help']]];
+const kafleKol=()=>{const k=(WYG.ust||[]).map(i=>KAFLE.find(x=>x[0]===i)).filter(Boolean);return[...k,...KAFLE.filter(x=>!k.includes(x))]};
 function ekranUstawienia(){
- const l=SEKCJE(),x=l.find(y=>y[0]===UST);
- if(!x)return`<h2 style="font-size:20px;margin:6px 0">Ustawienia</h2>${l.map(([k,t,st])=>`<button class=ust data-a=ust data-i=${k}><span>${t}</span><small>${esc(st)} ›</small></button>`).join('')}<small>ORGANIZER GPS · wersja ${APP_VERSION}</small>`;
- return`<div class=wroc><button data-a=ust data-i="">← Ustawienia</button></div><h3>${x[1]}</h3><div class=ust_t>${x[3]()}</div>`;
+ const l=SEKCJE(),cz=i=>l.find(y=>y[0]===i),otw=(KAFLE.find(k=>k[1].includes(UST))||[KAF])[0];
+ const czesc=([k,t,st,f])=>`<div class=pod><button class=tyt data-a=ust data-i=${k} aria-expanded=${UST===k}>${UST===k?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button>${UST===k?`<div class=ust_t>${f()}</div>`:''}</div>`;
+ return`<h2 style="font-size:20px;margin:6px 0">Ustawienia</h2><div id=kafle><div data-dz=ust>${kafleKol().map(([k,c,n,d])=>{
+  const o=otw===k,jedna=c.length===1&&cz(c[0]),t=jedna?jedna[1]:n,st=jedna?jedna[2]:d+(k==='planow'?' '+cz('etat')[2]:'');
+  return`<div class="kf prz${o?' otw':''}" data-prz=${k}><div class=gl><button class=tyt data-a=${jedna?'ust':'kafel'} data-i=${jedna?c[0]:k} aria-expanded=${o}>${o?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button><button type=button class=uch data-u=${k} data-n="${t}" aria-label="Przesuń ${t}">≡</button></div>${o?`<div class=ust_t>${jedna?jedna[3]():c.map(i=>czesc(cz(i))).join('')}</div>`:''}</div>`}).join('')}</div></div><small style="display:block;margin-top:10px">ORGANIZER GPS · wersja ${APP_VERSION}</small>`;
 }
-AKCJE.ust=async({i})=>{UST=i;INS=-1;render();naGore()};
+// Otwarty kafel ma być widoczny od góry, gdy zamknięcie poprzedniego go przesunęło
+const pokazKafel=()=>{const e=[...document.querySelectorAll('.kf.otw')].pop();if(e&&e.scrollIntoView&&e.getBoundingClientRect().top<120)e.scrollIntoView({block:'start'})};
+AKCJE.ust=async({i})=>{const o=UST===i;KAF=(KAFLE.find(k=>k[1].length>1&&k[1].includes(i))||[''])[0];UST=o?'':i;INS=-1;render();if(!o)pokazKafel()};
+AKCJE.kafel=async({i})=>{const o=KAF===i||UST&&KAFLE.find(k=>k[0]===i)[1].includes(UST);KAF=o?'':i;UST='';INS=-1;render();if(!o)pokazKafel()};
 let INS=-1; // otwarty kafelek instrukcji
 const sekcjaInstrukcja=()=>`<small>Stuknij to, o czym chcesz przeczytać. Otwarte jest zawsze jedno.</small>${INSTRUKCJA.map(([t,f],i)=>`<div class=ins><button data-a=ins data-i=${i} aria-expanded=${INS===i}>${INS===i?'▾':'▸'} ${t}</button>${INS===i?`<div>${f()}</div>`:''}</div>`).join('')}`;
 AKCJE.ins=async({i})=>{INS=INS===+i?-1:+i;render();const e=document.querySelector('.ins [aria-expanded=true]');if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'})};
@@ -253,6 +262,7 @@ AKCJE.kl_odc_wl=async()=>{
 AKCJE.kl_odc_wyl=async()=>{const x=kl();delete x.odcisk;klZapisz(x);render();toast('Odcisk wyłączony, zostaje PIN')};
 
 function poUstawieniach(){
+  const kf=$('#kafle');if(kf)przeciaganie(kf,(id,_,przed)=>{WYG.ust=wstawId(kafleKol().map(k=>k[0]),id,przed);zapiszWyg()},window);
   $('#et_place')&&attachGeoBox($('#et_place'),$('#et_geostat'),g=>{POLA.et_place=g},S.etat.workPt?adresTekst(wp(),S.etat.workAdr):'',()=>{POLA.et_place={}});
   $('#baza_adr')&&attachGeoBox($('#baza_adr'),$('#baza_stat'),g=>{POLA.baza_adr=g},S.basePt?adresTekst(S.base,S.baseAdr):'',()=>{POLA.baza_adr={}});
   $('#dom_adr')&&attachGeoBox($('#dom_adr'),$('#dom_stat'),g=>{POLA.dom_adr=g},S.domPt?adresTekst(S.dom,S.domAdr):'',()=>{POLA.dom_adr={}});

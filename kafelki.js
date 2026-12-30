@@ -85,7 +85,7 @@ const kwotaZl=j=>j.price||j.trav?[j.price&&j.price+' zł',j.trav&&(j.price?'+ ':
 // bezDaty: w widoku jednego dnia data jest w nagłówku
 function kaf(j,bezDaty){
  const i=` data-i="${j.id}"`,tel=telJ(j),zam=j.status==='Wykonane';
- return`<div class=kafw>${ptaszek(j)}<div class=kaf style="border-left-color:${kolZl(j)}"><button class=tr data-a=otw${i}><b>${esc(j.ord)}</b>${j.nr?' · nr '+esc(j.nr):''} · <b>${esc(j.city)}</b>${j.note?' 💬':''}<br><small>${[j.date&&!bezDaty&&lab(j.date),j.start&&(j.fix===false||zam?'':'🔒 ')+j.start+'–'+hm(tm(j.start)+ +j.h),esc(j.what||''),kwotaZl(j)].filter(Boolean).join(' · ')}</small>${uwagiZl(j)}</button><span class=szyb>${szybkieZl(j)}</span>${zam?'':(tel?`<a class=ik href="tel:${esc(tel)}" aria-label="Zadzwoń: ${esc(j.city)}">📞</a>`:`<button class="ik bt" data-a=edit data-sek=kon${i} aria-label="Brak telefonu, dopisz: ${esc(j.city)}">📵</button>`)+`<a class=ik href="${urlNaw(j)}" target=_blank rel=noopener aria-label="Nawiguj: ${esc(j.city)}">🧭</a>`}</div>${kolizja(j)}</div>`;
+ return`<div class=kafw>${ptaszek(j)}<div class=kaf style="border-left-color:${kolZl(j)}"><button class=tr data-a=otw${i}>${znakTest(j)}<b>${esc(j.ord)}</b>${j.nr?' · nr '+esc(j.nr):''} · <b>${esc(j.city)}</b>${j.note?' 💬':''}<br><small>${[j.date&&!bezDaty&&lab(j.date),j.start&&(j.fix===false||zam?'':'🔒 ')+j.start+'–'+hm(tm(j.start)+ +j.h),esc(j.what||''),kwotaZl(j)].filter(Boolean).join(' · ')}</small>${uwagiZl(j)}</button><span class=szyb>${szybkieZl(j)}</span>${zam?'':(tel?`<a class=ik href="tel:${esc(tel)}" aria-label="Zadzwoń: ${esc(j.city)}">📞</a>`:`<button class="ik bt" data-a=edit data-sek=kon${i} aria-label="Brak telefonu, dopisz: ${esc(j.city)}">📵</button>`)+`<a class=ik href="${urlNaw(j)}" target=_blank rel=noopener aria-label="Nawiguj: ${esc(j.city)}">🧭</a>`}</div>${kolizja(j)}</div>`;
 }
 // Laptop ma miejsce na trzy najczęstsze guziki od razu na kafelku. Reszta jest w tym samym panelu co na telefonie
 function szybkieZl(j){
@@ -127,7 +127,7 @@ function guziki(j){
 // Wszystko o zleceniu. To samo w panelu i tam, gdzie zlecenie jest pokazane w całości
 function card(j){
  const dzis=iso(new Date()),dp=doPotw(j),isCanc=j.status[0]==='A';
- return`<div class="card${dp?' dop':''}" style="border-left:8px solid ${kolZl(j)}">${dp?'<span class=znak>☎ DO POTWIERDZENIA</span><br>':''}<b>${esc(j.ord)}</b>${j.nr?' · nr '+esc(j.nr):''} · ${esc(j.city)}${j.date?` · <b>${fmtDatePl(j.date)}</b>`:''}${j.start?' · '+(j.fix===false?'':'🔒 ')+'<span class=m>'+j.start+'–'+hm(tm(j.start)+ +j.h)+'</span>':''}<br>${esc(j.what)} <small>(${fh(+j.h)}${j.price?' · '+j.price+' zł':''}${j.trav?' + dojazd '+j.trav+' zł':''})</small>${j.status==='Wykonane'?' ✔ <small style="font-weight:700;color:'+(doFakt(j)?'var(--y)">bez faktury':'var(--g)">faktura ✔'+(j.fv?' '+lab(j.fv):''))+'</small>':''}${isCanc?' ✖ <small>anulowane</small>':''}${uwagiZl(j)}${j.zd&&j.status!=='Wykonane'&&!isCanc&&!poTerminie(j)&&zaIle(j.zd)>7?`<br><small style="color:var(--y);font-weight:700">⏰ Zrobić do: ${fmtDatePl(j.zd)}</small>`:''}${dp&&czasySzacowane(j.date)?'<br><small>~ czasy dojazdu szacowane</small>':''}
+ return`<div class="card${dp?' dop':''}" style="border-left:8px solid ${kolZl(j)}">${dp?'<span class=znak>☎ DO POTWIERDZENIA</span><br>':''}${znakTest(j)}<b>${esc(j.ord)}</b>${j.nr?' · nr '+esc(j.nr):''} · ${esc(j.city)}${j.date?` · <b>${fmtDatePl(j.date)}</b>`:''}${j.start?' · '+(j.fix===false?'':'🔒 ')+'<span class=m>'+j.start+'–'+hm(tm(j.start)+ +j.h)+'</span>':''}<br>${esc(j.what)} <small>(${fh(+j.h)}${j.price?' · '+j.price+' zł':''}${j.trav?' + dojazd '+j.trav+' zł':''})</small>${j.status==='Wykonane'?' ✔ <small style="font-weight:700;color:'+(doFakt(j)?'var(--y)">bez faktury':'var(--g)">faktura ✔'+(j.fv?' '+lab(j.fv):''))+'</small>':''}${isCanc?' ✖ <small>anulowane</small>':''}${uwagiZl(j)}${j.zd&&j.status!=='Wykonane'&&!isCanc&&!poTerminie(j)&&zaIle(j.zd)>7?`<br><small style="color:var(--y);font-weight:700">⏰ Zrobić do: ${fmtDatePl(j.zd)}</small>`:''}${dp&&czasySzacowane(j.date)?'<br><small>~ czasy dojazdu szacowane</small>':''}
 ${j.np&&j.status==='Do umówienia'?`<br><small>nie pasowało: ${lab(j.np.d)}, ${j.np.s}</small>`:''}
 ${kolizja(j)||wyjazd(j)}
 ${j.formatted||j.addr?'<br><small>📍 '+esc(j.formatted||(j.addr+', '+j.city))+'</small>':''}
@@ -176,7 +176,7 @@ const bubbles=t=>bilans(t)+legenda(t);
 
 /* ===== PRZECIĄGANIE =====
    Uchwyt [data-u] w wierszu .prz, miejsca [data-dz]. po(id, dzien, przedKtorym) dostaje wynik. Przewija samo okno przy krawędzi. */
-function przeciaganie(o,po){
+function przeciaganie(o,po,okno=o){
  let C=null;
  const rusz=()=>{
   C.duch.style.left=Math.max(8,Math.min(C.x-250,innerWidth-310))+'px';C.duch.style.top=C.y-28+'px';
@@ -199,7 +199,7 @@ function przeciaganie(o,po){
   duch.className='duch';duch.textContent=u.dataset.n||'';duch.style.width=Math.min(k.getBoundingClientRect().width,300)+'px';document.body.append(duch);
   linia.className='wstaw';k.classList.add('ciag');
   C={id:u.dataset.u,p:e.pointerId,k,duch,linia,x:e.clientX,y:e.clientY};rusz();
-  C.t=setInterval(()=>{const v=C.y<100?-6:C.y>innerHeight-90?6:0;if(v){o.scrollBy(0,v);rusz()}},16);
+  C.t=setInterval(()=>{const v=C.y<100?-6:C.y>innerHeight-90?6:0;if(v){okno.scrollBy(0,v);rusz()}},16);
  });
  o.addEventListener('pointermove',e=>{if(C&&e.pointerId===C.p){C.x=e.clientX;C.y=e.clientY;rusz()}});
  o.addEventListener('pointerup',e=>koniec(e,true));o.addEventListener('pointercancel',e=>koniec(e,false));

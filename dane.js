@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.80',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.81',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 const pusteDane=()=>({jobs:[],blocks:[],ords:[],cities:{'Świecie':75}});
 let S=pusteDane(); // prawdziwe dane wczytuje wczytajDane(), po odblokowaniu
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
@@ -9,13 +9,17 @@ let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
    Laptop: losowy klucz jest zawinięty PIN-em i osobno hasłem awaryjnym, bez jednego z nich danych nie ma czym otworzyć.
    Telefon: klucza nie da się wyjąć z przeglądarki, a wejścia pilnuje kłódka (odcisk albo PIN).
    W pracy program ma dane w pamięci (PAM), zapis idzie w tle. Bez SEJF (nieudane szyfrowanie) działa po staremu, w localStorage */
-const TAJNE=[K,'petla3-wspolne','petla3-przed-laczeniem','petla3-szyfr'],K_AW='petla3-awaryjne',K_ZNAK='petla3-zapis';
+const TAJNE=[K,'petla3-wspolne','petla3-przed-laczeniem','petla3-szyfr','petla3-test','petla3-test-wspolne','petla3-test-przed-laczeniem','petla3-tryb'],K_AW='petla3-awaryjne',K_ZNAK='petla3-zapis';
 let SEJF=null,STAN=null,SUROWY=null,GOTOWE=false,ZAPIS=null; // SUROWY: klucz laptopa, tylko w pamięci otwartego programu
 let PAM={};const DO_ZAPISU=new Set();
+// Tryb testowy (tryb-testowy.js): przy włączonym teście te same nazwy prowadzą do osobnych zapisów
+const K_TST='petla3-tryb',W_TESCIE={[K]:'petla3-test','petla3-wspolne':'petla3-test-wspolne','petla3-przed-laczeniem':'petla3-test-przed-laczeniem'};
+let TESTUJE=false,TST={t:0,id:'',zm:[]};
+const nk=k=>TESTUJE&&W_TESCIE[k]||k;
 const pam={
- get:k=>SEJF?PAM[k]??null:localStorage.getItem(k),
- set:(k,t)=>{if(!SEJF)return localStorage.setItem(k,t);PAM[k]=t;DO_ZAPISU.add(k);zapiszSejf()},
- del:k=>{if(!SEJF)return localStorage.removeItem(k);delete PAM[k];DO_ZAPISU.add(k);zapiszSejf()}};
+ get:k=>{k=nk(k);return SEJF?PAM[k]??null:localStorage.getItem(k)},
+ set:(k,t)=>{k=nk(k);if(!SEJF)return localStorage.setItem(k,t);PAM[k]=t;DO_ZAPISU.add(k);zapiszSejf()},
+ del:k=>{k=nk(k);if(!SEJF)return localStorage.removeItem(k);delete PAM[k];DO_ZAPISU.add(k);zapiszSejf()}};
 const skrytka={
  baza:(tryb,f)=>new Promise((ok,nie)=>{
   const r=indexedDB.open('petla3-sejf',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onerror=()=>nie(r.error);
@@ -54,7 +58,7 @@ function zapiszSejf(){
     for(const k of l)pary.push([k,PAM[k]==null?undefined:await zamknijT(SEJF,PAM[k])]);
     await skrytka.zapisz(pary);
     if(stan){STAN=stan;PAM[K_AW]=a.t}
-    nieudane=0;if(l.includes(K))try{localStorage.setItem(K_ZNAK,Date.now()+'-'+Math.random())}catch(_){} // znak dla drugiej karty
+    nieudane=0;if([K,'petla3-test',K_TST].some(k=>l.includes(k)))try{localStorage.setItem(K_ZNAK,Date.now()+'-'+Math.random())}catch(_){} // znak dla drugiej karty
    }catch(_){
     l.forEach(k=>DO_ZAPISU.add(k));if(++nieudane===2)toast('✖ Zmiany nie zapisały się w urządzeniu. Nie zamykaj programu, próbuję dalej');
     await new Promise(r=>setTimeout(r,2000));
@@ -105,7 +109,7 @@ const save=(dirty=true)=>{
  if(!GOTOWE)return; // przed odblokowaniem w S nie ma jeszcze danych użytkownika
  if(dirty){S.cloudDirty=true;nrZmiany++;(S.jobs||[]).forEach(j=>{if(j.cz&&j.status!=='Do umówienia')delete j.cz})} // zlecenie z terminem już na nic nie czeka
  const t=JSON.stringify(S);
- try{pam.set(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(pam.del);pam.set(K,t)} // brak miejsca: najważniejsze są dane
+ try{pam.set(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(k=>pam.del(k));pam.set(K,t)} // brak miejsca: najważniejsze są dane
  if(dirty)poZmianie();
 };
 const $=s=>document.querySelector(s);
@@ -144,7 +148,9 @@ S.etat.cycleType=S.etat.cycleType||'morn';
 S.etat.days=S.etat.days||{};
 }
 braki();
-function wczytajDane(){S=JSON.parse(pam.get(K)||'null')||pusteDane();braki();GOTOWE=true}
+function wczytajTst(){let x=null;try{x=JSON.parse(pam.get(K_TST)||'null')}catch(_){}TST={t:0,id:'',...x,zm:x&&x.zm||[]};TESTUJE=!!TST.t;
+ if(TESTUJE&&!pam.get(K)){TESTUJE=false;TST.t=0;TST.id=''}} // test bez danych: zostają prawdziwe
+function wczytajDane(){wczytajTst();S=JSON.parse(pam.get(K)||'null')||pusteDane();braki();GOTOWE=true}
 
 const dt=s=>new Date(s+'T12:00:00'),add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const DN=['Nd','Pn','Wt','Śr','Cz','Pt','So'],lab=s=>DN[dt(s).getDay()]+' '+s.slice(8)+'.'+s.slice(5,7);
@@ -239,7 +245,7 @@ const poTerminie=j=>!!(j.zd&&j.date&&j.date>j.zd);
 const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
 
 const dl=(p,dane=S)=>{
- const t=JSON.stringify(dane,null,1),zapisz=x=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/json'}));a.download=p+'-'+iso(new Date())+'.json';a.click()};
+ const t=JSON.stringify(dane,null,1),zapisz=x=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/json'}));a.download=(TESTUJE?'TEST-':'')+p+'-'+iso(new Date())+'.json';a.click()};
  // z hasłem kopia jest zaszyfrowana. Dane są już skopiowane do t, więc późniejsze zmiany jej nie ruszą
  if(hasloKopii())return zaszyfruj(JSON.parse(t)).then(x=>zapisz(JSON.stringify(x))).catch(()=>toast('✖ Nie udało się zapisać kopii'));
  zapisz(t)};
@@ -263,6 +269,7 @@ document.addEventListener('change',e=>{
    try{
     const d=await otworzKopie(JSON.parse(r.result));if(!d)return;
     if(!Array.isArray(d.jobs)||!Array.isArray(d.blocks))throw 0;
+    if(d.prawda)return askC('To kopia z trybu testowego. Nie wczytuję jej do prawdziwych zleceń.','OK','');
     if(await askC('Wczytanie ZASTĄPI obecne zlecenia i kalendarz.\nUstawienia Google i etatu zostaną zachowane.\nNajpierw pobiorę kopię obecnych danych.'+(S.cfg.url&&S.cfg.token?'\nPotem program wyśle wczytane dane na Dysk i trafią też na drugie urządzenie.':''),'Tak, wczytaj')){
      dl('petla-kopia-przed-importem');
      const curCfg=S.cfg,curEtat=S.etat,curBaza={base:S.base,baseAdr:S.baseAdr,basePt:S.basePt,...(S.dom?{dom:S.dom,domAdr:S.domAdr,domPt:S.domPt}:{})};

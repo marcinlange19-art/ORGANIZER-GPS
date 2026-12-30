@@ -35,7 +35,7 @@ const INSTRUKCJA=[
 • <b>💡 „W Do umówienia czeka jeszcze…”</b> mówi, ile zleceń bez terminu masz w tym samym kierunku.<br>
 • <b>Wykonane zlecenie</b> musi mieć datę. Ma też pole „Godzina zakończenia”, które przesuwa się samo po zmianie startu lub czasu pracy.`],
 [`🚗 Dojazd płatny`,()=>`• <b>„Klient płaci dojazd”</b> jest od razu zaznaczone w nowym zleceniu i przy „Wypadło” oraz „Przesuń”. Wpisujesz kwotę albo odklikujesz. Kwota może zostać pusta, ale wtedy przy fakturze świeci „brak kwoty”. Wpisz kwotę albo 0, a zgaśnie.<br>
-• <b>Kto nie płaci:</b> Ustawienia, „Zleceniodawcy”, guzik „Płaci dojazd”. Na początku nie płaci tylko SOLID. To ustawia tylko to, co jest zaznaczone na początku. W zleceniu zawsze możesz zmienić.<br>
+• <b>Kto nie płaci:</b> Ustawienia, „Zleceniodawcy, cenniki, magazyn”, guzik „Płaci dojazd”. Na początku nie płaci tylko SOLID. To ustawia tylko to, co jest zaznaczone na początku. W zleceniu zawsze możesz zmienić.<br>
 • <b>Wpisana kwota</b> zostaje przy zleceniu, także po „Wypadło” i „Przesuń”. Po odznaczeniu i zapisaniu znika.<br>
 • <b>Planowanie:</b> Kilka zleceń z płatnym dojazdem w jedną stronę to jedna jazda, za którą płaci kilku, więc taki dzień jest wyżej. Liczy się samo zaznaczenie, także bez kwoty.`],
 [`🧭 Jak program układa trasy i pętle`,()=>`• <b>1. Najważniejsza jest jazda.</b> Program liczy, ile minut dokłada nowe zlecenie do dnia. To samo miasto jest najlepsze, potem „bardzo po drodze”, „dobra pętla” i „lekki objazd”. Inny kierunek spada na dół.<br>
@@ -44,7 +44,7 @@ const INSTRUKCJA=[
 • <b>4. Osobny wyjazd</b> na wolny dzień jest gorszy od pętli, a najgorszy, gdy nikt nie płaci za dojazd.<br>
 • <b>5. Wcześniejszy dzień</b> wygrywa przy podobnej trasie. Dłuższy dzień, z powrotem po 16:00, jest niżej.<br>
 • <b>Czego program nigdy nie rusza:</b> umówionych godzin (🔒), „Zrobić do”, godzin klienta, blokad, świąt i etatu.<br>
-• <b>Poniedziałki:</b> chętniej miasto Twojej bazy i miejsca do 20 min jazdy. <b>Stałe kierunki</b> ustawiasz w Ustawieniach. To luźne sugestie, niczego nie blokują.<br>
+• <b>Poniedziałki:</b> chętniej miasto Twojej bazy i miejsca do 20 min jazdy. <b>Stałe kierunki</b> ustawiasz w Ustawieniach, „Planowanie”. To luźne sugestie, niczego nie blokują.<br>
 • <b>Zapas:</b> do każdego przejazdu 10 min, po każdej robocie 15 min. Czasy z Google są bez korków.<br>
 • <b>Program podpowie coś bez sensu?</b> Zapisz, jaki to był dzień i co byś zrobił sam. Po tym poprawia się zasady.`],
 [`🛣️ Skąd, dokąd i „Musisz wyjechać”`,()=>`• <b>Nad każdym zleceniem dnia</b> jest linijka, np. „Piła → Wałcz · 30 min · 28 km”. Od razu widać, czy trasa ma sens. To sama jazda, 10 min zapasu program dolicza osobno.<br>
@@ -122,11 +122,11 @@ const INSTRUKCJA=[
 [`🎤 Dyktowanie`,()=>`• Przycisk „🎤 Mów” jest przy „Co do zrobienia” i przy „Notatce”. Powiedz, a tekst dopisze się na końcu pola. Potrzebny jest zasięg i zgoda na mikrofon. Mowę na tekst zamienia przeglądarka przez Google. Gdy przeglądarka tego nie umie, przycisku nie ma.`],
 [`⛔ Blokady czasu (sprawy prywatne, lekarz)`,()=>`• Rezerwują czas w kalendarzu (od–do). W polu „Gdzie będę” możesz wpisać adres, podpowiada go Google. Program policzy wtedy jazdę tam i stamtąd do klienta. Puste pole znaczy, że jesteś w domu. Gdy blokada ma godziny, np. 8:00–16:00, program może zaproponować wieczór, jeśli zdążysz wrócić.<br>
 • Gdy po I zmianie albo pracującej sobocie nie zdążysz do domu na początek blokady, program ostrzeże przy zapisie i w kalendarzu. Możesz zapisać mimo to.<br>
-• W Ustawieniach możesz rozwinąć listę blokad, zaznaczyć ptaszkiem te do usunięcia i kliknąć „Usuń zaznaczone”.<br>
+• W Ustawieniach, „Planowanie”, możesz rozwinąć listę blokad, zaznaczyć ptaszkiem te do usunięcia i kliknąć „Usuń zaznaczone”.<br>
 • Zabezpieczenie: godzina zakończenia blokady musi być późniejsza niż godzina rozpoczęcia, a „Do dnia” nie może być wcześniej niż „Od dnia”. Puste „Do dnia” oznacza jeden dzień.`],
-[`🏠 Adres firmy i domu, czasy dojazdu`,()=>`• <b>Dom:</b> Stamtąd ruszasz rano, tam też jesteś w czasie blokady bez adresu. Ustawienia, „Adres domu (start rano)”. Puste pole znaczy, że rano ruszasz z firmy.<br>
+[`🏠 Adres firmy i domu, czasy dojazdu`,()=>`• <b>Dom:</b> Stamtąd ruszasz rano, tam też jesteś w czasie blokady bez adresu. Ustawienia, „Adresy”, „Adres domu (start rano)”. Puste pole znaczy, że rano ruszasz z firmy.<br>
 • <b>Firma:</b> Do niej liczy się planowany powrót na koniec dnia. Gdy masz zjechać do firmy w ciągu dnia, wpisz jej adres w zleceniu albo w blokadzie.<br>
-• <b>Jak ustawić:</b> Ustawienia, „Adres firmy (powrót z trasy)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
+• <b>Jak ustawić:</b> Ustawienia, „Adresy”, „Adres firmy (powrót z trasy)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
 • <b>Dokładne adresy:</b> Czas dojazdu liczy się do adresu klienta, także w tym samym mieście. Tak samo między klientami, z zakładu i z powrotem.<br>
 • <b>Zlecenie bez ulicy:</b> Czas liczy się do środka miejscowości. Po dopisaniu ulicy program przeliczy go sam.<br>
 • <b>Zapas i korki:</b> Do każdego przejazdu dochodzi 10 min zapasu. Czasy z Google są bez korków.<br>
@@ -145,8 +145,8 @@ const INSTRUKCJA=[
 • <b>Święta ustawowe w tygodniu:</b> Program wie, że fabryka ma wolne – nie planuje wtedy I ani II zmiany.<br>
 • <b>Szybka zmiana w kalendarzu:</b> Kliknij plakietkę zmiany w nagłówku dnia, aby błyskawicznie ustawić urlop, wolne lub zamienić rano/popołudnie.<br>
 • <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół adresu firmy i domu i nie wymaga czasów dojazdu do fabryki.`],
-[`🔐 Blokada aplikacji (kłódka)`,()=>`• <b>Zawsze włączona:</b> Przy pierwszym otwarciu program prosi o ustawienie PIN-u z 6 cyfr. Blokady nie da się wyłączyć na stałe.<br>
-• <b>Telefon:</b> Wchodzisz odciskiem albo PIN-em. Odcisk włączysz w Ustawieniach, „Blokada aplikacji”, „Włącz odcisk palca”.<br>
+[`🔐 PIN i odcisk (kłódka)`,()=>`• <b>Zawsze włączona:</b> Przy pierwszym otwarciu program prosi o ustawienie PIN-u z 6 cyfr. Blokady nie da się wyłączyć na stałe.<br>
+• <b>Telefon:</b> Wchodzisz odciskiem albo PIN-em. Odcisk włączysz w Ustawieniach, „Dane i bezpieczeństwo”, „PIN i odcisk”, „Włącz odcisk palca”.<br>
 • <b>Laptop:</b> Tylko PIN. Każde urządzenie ma swój.<br>
 • <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
 • <b>Laptop, praca w kilku oknach:</b> Na górze, obok zakładek, jest przycisk „🔒 Blokada ON”. Kliknij, zmieni się na „🔓 Blokada OFF” i program nie zamknie się sam, choćbyś długo siedział w innym oknie. Gdy odchodzisz, kliknij jeszcze raz: znów jest ON i kłódka wróci po ustawionym czasie. Po zamknięciu i otwarciu programu zawsze jest ON. Przycisk jest tylko na laptopie.<br>
@@ -155,11 +155,11 @@ const INSTRUKCJA=[
 • <b>Po 5 pomyłkach</b> trzeba poczekać 30 sekund.<br>
 • <b>Zmiana:</b> „Zmień PIN” pyta o obecny PIN. PIN nie trafia do kopii ani na Dysk.<br>
 • <b>Przed czym chroni:</b> Przed kimś, kto weźmie Twój telefon albo laptop. Dane w urządzeniu są zaszyfrowane. Na laptopie po zamknięciu programu otwiera je dopiero PIN. Zostawiony otwarty program z „Blokada OFF” nie jest chroniony.`],
-[`◀ „Wstecz” w telefonie`,()=>`• Zamyka otwarte okno albo panel. Z ekranu dnia i z ekranu w Ustawieniach wraca o krok, z innej zakładki na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
+[`◀ „Wstecz” w telefonie`,()=>`• Zamyka otwarte okno albo panel. Z ekranu dnia wraca o krok, w Ustawieniach zwija otwarty kafel, z innej zakładki na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
 • O niewysłanych zmianach przypomina żółty pasek na górze, widoczny także po przewinięciu.`],
 [`☁️ Kopia i synchronizacja`,()=>`• <b>Synchronizacja sama:</b> Po otwarciu program sprawdza Dysk Google (folder „Petla”) i pobiera nowsze dane. Każdą zmianę wysyła sam po kilku sekundach. Gdy program jest otwarty, sprawdza Dysk co 5 minut i po powrocie do niego.<br>
 • <b>Bez zasięgu:</b> Pracujesz normalnie. Zmiany zostają w urządzeniu, także po jego wyłączeniu, i wyślą się same, gdy wróci zasięg i program będzie otwarty. Przy otwarciu program porównuje dane z ostatnim wysłaniem i dosyła to, czego brakuje. Zamknięty program nic nie wysyła, więc po pracy bez zasięgu otwórz go na chwilę z zasięgiem.<br>
-• <b>Mały kafelek na górze:</b> Zielony ON LINE: wszystko działa. „✔ wysłane” z godziną: wszystko jest na Dysku, „⏳ wysyłam zmiany”: zaraz pójdą. Czerwony OFF LINE: brak zasięgu. Szary ON LINE: zasięg jest, ale Google nie odpowiada, hasło do Dysku jest złe albo jest inny kłopot z Dyskiem, pełny opis jest w „Dane i synchronizacja”. Szary „⏳ sprawdzam Dysk…” widać chwilę po otwarciu.<br>
+• <b>Mały kafelek na górze:</b> Zielony ON LINE: wszystko działa. „✔ wysłane” z godziną: wszystko jest na Dysku, „⏳ wysyłam zmiany”: zaraz pójdą. Czerwony OFF LINE: brak zasięgu. Szary ON LINE: zasięg jest, ale Google nie odpowiada, hasło do Dysku jest złe albo jest inny kłopot z Dyskiem, pełny opis jest w Ustawieniach, „Dane i bezpieczeństwo”, „Dane i synchronizacja”. Szary „⏳ sprawdzam Dysk…” widać chwilę po otwarciu.<br>
 • <b>Duży żółty pasek:</b> Zmiany nie dały się wysłać albo trzeba coś wybrać. Stoi wtedy zamiast małego kafelka.<br>
 • <b>Otwieranie bez zasięgu:</b> Program otwiera się także bez internetu, ze wszystkimi zleceniami i telefonami klientów. Każde urządzenie musi go najpierw raz otworzyć z zasięgiem. W „Dane i synchronizacja” widać wtedy „Otwieranie bez zasięgu: ✔ gotowe”. Bez zasięgu nie działają mapy, podpowiedzi adresów i nowe czasy przejazdów.<br>
 • <b>Nowa wersja programu:</b> Wchodzi sama przy otwarciu z zasięgiem. Przy słabym zasięgu zobaczysz ją przy następnym otwarciu.<br>
@@ -170,14 +170,24 @@ const INSTRUKCJA=[
 • <b>Kopie dzienne na Dysku:</b> Działają po wgraniu nowego skryptu Google. W folderze „Petla” są pliki „petla-kopia-” z datą, po jednym na dzień, 14 ostatnich dni, w których coś się zmieniło. Żeby wrócić do takiej kopii: pobierz plik z Dysku i użyj „Wczytaj kopię (plik)”.<br>
 • <b>Podpowiedzi adresów:</b> Adres wybiera się po krótkim stuknięciu. Przewijanie listy palcem niczego nie wybiera. Gdy Google nic nie znajdzie albo zgłosi błąd, zobaczysz to pod polem.<br>
 • <b>Dwie miejscowości o tej samej nazwie:</b> Lista pokazuje obie z powiatem i województwem. Wybierz właściwą. Druga zapisze się z dopiskiem, np. „Ślesin (nakielski)”, a czas dojazdu liczy się do jej punktu na mapie.<br>
-• <b>Miejscowości bez zlecenia:</b> W Ustawieniach możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
-• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów, czasy przejazdu i kopie dzienne dla danych, które są teraz wpisane w polach.<br>
+• <b>Miejscowości bez zlecenia:</b> W Ustawieniach, „Adresy”, możesz usunąć z podpowiedzi urwane lub błędne nazwy. Zleceń to nie zmienia.<br>
+• <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów, czasy przejazdu, kopie dzienne i tryb testowy dla danych, które są teraz wpisane w polach.<br>
 • <b>Kod pocztowy z podpowiedzi „z bazy”:</b> Gdy dopiszesz do niego ulicę ręcznie, program go nie zapisze, bo ulica może mieć inny kod.<br>
 • <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, szacuje go z odległości na mapie albo przyjmuje tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
 • <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy, domu i etatu przed nadpisaniem. Na nowym urządzeniu połączenie z Google bierze z pliku.<br>
-• <b>Nowy telefon albo laptop:</b> Kod QR i kroki po kolei są w Ustawieniach, „📱 Nowy telefon”.`],
+• <b>Nowy telefon albo laptop:</b> Kod QR i kroki po kolei są w Ustawieniach, „Dane i bezpieczeństwo”, „📱 Nowy telefon”.`],
+[`🧪 Tryb testowy`,()=>`• <b>Po co:</b> Możesz wpisywać wymyślone zlecenia i sprawdzać wszystko bez obaw. Pracujesz na kopii swoich danych. Prawdziwe zlecenia i ich plik na Dysku stoją w miejscu.<br>
+• <b>Jak włączyć:</b> Ustawienia, „Tryb testowy”, „Włącz tryb testowy”. Telefon i laptop testują razem: drugie urządzenie przejdzie na test samo, gdy będzie otwarte i złapie internet. Wyłączysz go też na dowolnym z nich.<br>
+• <b>Po czym poznać:</b> Na górze każdego ekranu stoi żółty pasek „TRYB TESTOWY”, w oknach jest taki sam napis. Zlecenia dodane w teście mają znaczek TEST.<br>
+• <b>Zadzwonił prawdziwy klient:</b> Wpisz zlecenie normalnie. Przy kończeniu testu zaznacz je ptaszkiem, zostanie jako prawdziwe. Zmiany w zleceniach, które były już przed testem, nie przechodzą.<br>
+• <b>„Zakończ test”</b> na żółtym pasku daje trzy możliwości. „Usuń dane testowe”: wraca to, co było przed testem, na telefonie i laptopie. „Schowaj test na później”: wracają prawdziwe zlecenia, a test czeka i pojawi się, gdy znowu go włączysz. „Wróć do testu”: nic się nie zmienia.<br>
+• <b>Co się cofa:</b> Zlecenia, blokady, adresy, cenniki, magazyn, etat i plan zarobku. Kolory, powiadomienia, PIN i połączenie z Google zostają takie, jak ustawisz.<br>
+• <b>W trakcie testu</b> zamknięte są: kopia do pliku, wczytanie kopii, połączenie z Google i hasło do szyfrowania. Dotyczą prawdziwych danych.<br>
+• <b>Ważne:</b> Potrzebny jest nowy skrypt Google. Sprawdzi to przycisk „Test” w „Połączenie z Google i szyfrowanie”.`],
+[`⚙️ Ustawienia: kafle`,()=>`• Stuknij kafel, a rozwinie się w miejscu. Otwarty jest zawsze jeden. Drugie stuknięcie zwija.<br>
+• <b>Kolejność:</b> Przytrzymaj ≡ po prawej i przeciągnij kafel tam, gdzie ma stać. Telefon i laptop pamiętają swoją kolejność osobno.`],
 [`🔑 Szyfrowanie kopii`,()=>`• <b>Co daje:</b> Pliki na Dysku Google i kopie do pliku są nieczytelne dla każdego, kto nie zna hasła, także dla kogoś, kto wejdzie na Twoje konto Google.<br>
-• <b>Jak włączyć:</b> Sprawdź, czy telefon i laptop mają u góry tę samą wersję. Ustawienia, „Połączenie z Google i szyfrowanie”, „Hasło do szyfrowania”: „Odblokuj edycję”, wpisz co najmniej 8 znaków, „Zapisz” i powtórz.<br>
+• <b>Jak włączyć:</b> Sprawdź, czy telefon i laptop mają u góry tę samą wersję. Ustawienia, „Dane i bezpieczeństwo”, „Połączenie z Google i szyfrowanie”, „Hasło do szyfrowania”: „Odblokuj edycję”, wpisz co najmniej 8 znaków, „Zapisz” i powtórz.<br>
 • <b>Drugie urządzenie</b> samo poprosi o to hasło. Wpisujesz je raz, potem program pamięta. Dopóki go nie wpiszesz, pracujesz normalnie, a zmiany czekają. „Później” zostawia żółty pasek, kliknij go, gdy będziesz gotowy.<br>
 • <b>Podgląd:</b> 👁 pokazuje hasło na tym samym ekranie. Zapisz je też na kartce w domu. Gdy stracisz oba urządzenia i hasło, kopii nikt nie otworzy.<br>
 • <b>Zmiana hasła:</b> Drugie urządzenie poprosi o nowe. Kopie zapisane wcześniej otwiera stare hasło.<br>

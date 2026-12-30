@@ -359,7 +359,7 @@ AKCJE.gunlock = async ({ b, a, i, j }) => {
 AKCJE.gsave = async ({ b, a, i, j }) => {
   if (!await askC('Zapisać nowe dane połączenia z Google?', 'Tak, zapisz')) return;
   S.cfg = { url: $('#gurl').value.trim(), token: $('#gtok').value.trim() };
-  SY.skrypt = 0;
+  SY.skrypt = 0; TST.s = 0; zapiszTst();
   save();
   render();
   toast('Zapisano ustawienia Google');
@@ -386,13 +386,15 @@ AKCJE.gtest = async ({ b, a, i, j }) => {
     const it = d.items && d.items[0];
     return it && it.status === 'OK' ? '✔ działa (' + S.base + ' – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
   });
+  let tryb = false;
   const kopie = await proba(async () => {
     const d = await gcall({ action: 'stan' }, cfg);
-    if (!nowe && d.skrypt) SY.skrypt = d.skrypt;
+    if (!nowe && d.skrypt) { SY.skrypt = d.skrypt; znamSkrypt(d); }
+    tryb = d.skrypt >= 3;
     return d.skrypt ? '✔ działają' : '✖ potrzebny nowy skrypt Google';
   });
   pokazStan();
-  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + '\nKopie dzienne: ' + (kopie === '✖ nieznana akcja' ? '✖ potrzebny nowy skrypt Google' : kopie) + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
+  askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + '\nKopie dzienne: ' + (kopie === '✖ nieznana akcja' ? '✖ potrzebny nowy skrypt Google' : kopie) + '\nTryb testowy: ' + (tryb ? '✔ gotowy' : '✖ potrzebny nowy skrypt Google') + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
 };
 
 /* ===== SZYFROWANIE KOPII =====
@@ -447,8 +449,8 @@ function oknoHasla(tytul, opis, sprawdz, nie = 'Później') {
 }
 const NIEPASUJE = 'To hasło nie pasuje. Spróbuj jeszcze raz.';
 // Dane z Dysku, już odszyfrowane. Gdy brakuje hasła, pyta o nie raz (reczne: za każdym razem). Bez hasła błąd „haslo”
-async function czytajDysk(reczne) {
-  const d = await zLimitem(gcall({ action: 'load' }));
+async function czytajDysk(reczne, test = TESTUJE) {
+  const d = await zLimitem(gcall({ action: test ? 'tload' : 'load' }));
   if (!zaszyfrowane(d.data)) return d;
   const plik = d.data, mam = hasloKopii();
   let dane = await odszyfruj(plik, mam);
@@ -771,7 +773,7 @@ async function przyjmij(d, op) {
   if (d.data) { d.data.blocks = listaZ(d.data.blocks); d.data.ords = d.data.ords || []; }
   await spokoj();
   if (!d.data) { S.cloudVer = d.version || '0'; S.cloudDirty = true; save(false); return ''; }
-  let wyb = {}, bezPunktuWyjscia = false;
+  let wyb = {}, bezPunktuWyjscia = TESTUJE;
   for (;;) {
     const R = d.data, moje = R.wyslId && S.wyslTrwa && R.wyslId === S.wyslId; // moje własne wysłanie, tylko odpowiedź nie doszła
     const B = moje ? R : WSP && WSP.ver === String(S.cloudVer || '0') ? WSP.data : bezPunktuWyjscia ? {} : null;
@@ -817,27 +819,36 @@ const zLimitem = (p, ms = 60000) => { let t; return Promise.race([p, new Promise
 
 async function przebieg(op) {
   let wynik = 'aktualne', wymus = op.wymus;
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 8; k++) {
+    if (TST.zm.length) await wyslijTest(op.reczne);
+    const test = TESTUJE;
     if (S.cloudDirty || wymus) {
       // pustej bazy program nigdy nie wysyła sam
-      if (!S.jobs.length && !op.pusta && (WSP ? WSP.data.jobs.length : S.cloudVer)) return 'pusta';
+      if (!S.jobs.length && !op.pusta && !test && (WSP ? WSP.data.jobs.length : S.cloudVer)) return 'pusta';
       const nr = nrZmiany;
       if (!S.wyslTrwa) { S.wyslId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); S.wyslTrwa = true; }
       save(false);
       const wyslane = klon(S);
       try {
-        const res = await zLimitem(gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: await zaszyfruj(wyslane) }));
+        const res = await zLimitem(gcall({ action: test ? 'tsave' : 'save', id: test ? TST.id : undefined, baseVersion: S.cloudVer || '0', data: await zaszyfruj(wyslane) }));
         zsynchronizowane({ version: res.version, data: wyslane });
         S.cloudDirty = nrZmiany !== nr;
         save(false);
+        if (await nowyTryb(res.tryb, op.reczne)) { wynik = 'aktualne'; continue; }
         return wynik === 'aktualne' ? 'wyslano' : wynik;
-      } catch (e) { if (e.message !== 'conflict') throw e; }
+      } catch (e) {
+        // test skończył się na drugim urządzeniu
+        if (test && e.message === 'test' && await nowyTryb((await zLimitem(gcall({ action: 'stan' }))).tryb, op.reczne)) { wymus = false; continue; }
+        if (e.message !== 'conflict') throw e;
+      }
       wymus = false;
     } else if (SY.skrypt !== 1) {
       try {
         const s = await zLimitem(gcall({ action: 'stan' }));
         if (s.skrypt) SY.skrypt = s.skrypt;
-        if (s.skrypt && String(s.version) === String(S.cloudVer || '0')) return wynik;
+        znamSkrypt(s);
+        if (await nowyTryb(s.tryb, op.reczne)) { wynik = 'aktualne'; continue; }
+        if (s.skrypt && String(test ? s.testVersion : s.version) === String(S.cloudVer || '0')) return wynik;
       } catch (e) { if (e.message !== 'nieznana akcja') throw e; SY.skrypt = 1; }
     }
     let d;
@@ -862,7 +873,7 @@ async function wKolejce(f) {
   }
 }
 
-const bladPoLudzku = e => e.message === 'haslo' ? 'potrzebne hasło do szyfrowania' : e.message === 'token' ? 'hasło (token) nie pasuje do skryptu Google' : e.name === 'TypeError' ? 'brak zasięgu' : e.name === 'SyntaxError' ? 'Google chwilowo nie odpowiada' : e.message;
+const bladPoLudzku = e => e.message === 'nieznana akcja' ? 'potrzebny nowy skrypt Google' : e.message === 'haslo' ? 'potrzebne hasło do szyfrowania' : e.message === 'token' ? 'hasło (token) nie pasuje do skryptu Google' : e.name === 'TypeError' ? 'brak zasięgu' : e.name === 'SyntaxError' ? 'Google chwilowo nie odpowiada' : e.message;
 
 function synchro(op = {}) {
   if (!polaczony()) return Promise.resolve('brak');
@@ -871,7 +882,7 @@ function synchro(op = {}) {
   return wKolejce(async () => {
     let w;
     try {
-      w = await przebieg(op);
+      w = await przebieg(op).catch(e => { if (e.message === 'haslo') return 'haslo'; throw e; });
       SY.sprawdzono = Date.now(); SY.proby = 0;
       SY.stan = ['pytanie', 'pusta', 'haslo'].includes(w) ? w : ''; SY.opis = '';
       if (!SY.stan) SY.pytano = false;
@@ -953,7 +964,7 @@ function startSynchro() {
   });
   // druga karta z programem w tej samej przeglądarce: bierzemy jej zapis, jeśli tu nie ma niewysłanych zmian
   window.addEventListener('storage', e => {
-    if (e.key !== (SEJF ? K_ZNAK : K) || !e.newValue) return;
+    if (!(SEJF ? [K_ZNAK] : [K, 'petla3-test', K_TST]).includes(e.key) || !e.newValue) return;
     clearTimeout(SY.t2);
     SY.t2 = setTimeout(async () => {
       await spokoj();
@@ -962,7 +973,13 @@ function startSynchro() {
       try {
         const nr = nrZmiany, p = SEJF ? await wczytajSejf() : null;
         if (nr !== nrZmiany || S.cloudDirty || SY.trwa || ZAPIS) return;
-        d = JSON.parse(p ? p[K] : pam.get(K));
+        const tr = JSON.parse((p ? p[K_TST] : pam.get(K_TST)) || 'null') || {};
+        if (!!tr.t !== TESTUJE || (tr.id || '') !== TST.id) { // druga karta włączyła albo wyłączyła test
+          if (p) PAM = p;
+          wczytajDane(); wczytajWspolne(); schowajCofke(); render();
+          return;
+        }
+        d = JSON.parse(p ? p[nk(K)] : pam.get(K));
         if (!d || !Array.isArray(d.jobs)) return;
         if (p) PAM = p;
       } catch (_) { return; }
