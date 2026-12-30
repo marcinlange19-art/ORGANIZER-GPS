@@ -8,13 +8,13 @@ const doneEnd=s=>Math.max(0,...jobsOf(s).filter(j=>j.status==='Wykonane'&&(j.end
 function placeJobs(s,list){
  const old=list.map(j=>j.start),plan={},floor=doneEnd(s);
  list.forEach(j=>j.start='');
- list.forEach(j=>{const f=Math.max(j.wf?tm(j.wf):0,floor),sl=slot(s,mj(j),+j.h||1,j.id,j.price,{f:f?hm(f):'',t:j.wt},true);if(sl){j.start=hm(sl.start);plan[j.id]={start:j.start,back:hm(sl.backHome)}}});
+ list.forEach(j=>{const f=Math.max(j.wf?tm(j.wf):0,floor),sl=slot(s,mj(j),+j.h||1,j.id,j.price,{...oknoKl(j),f:f?hm(f):''},true);if(sl){j.start=hm(sl.start);plan[j.id]={start:j.start,back:hm(sl.backHome)}}});
  list.forEach((j,i)=>j.start=old[i]);
  return plan;
 }
 
-// Czy między końcem poprzedniej pracy (od) a początkiem roboty (st) jest blokada, na którą wracasz do domu
-const przezDom=(s,od,st)=>S.blocks.some(b=>s>=b.from&&s<=b.to&&b.s&&b.e&&tm(b.e)>od+1e-9&&tm(b.e)<=st+1e-9);
+// Blokada między końcem poprzedniej pracy (od) a początkiem roboty (st), ostatnia przed robotą. Rusza się z jej miejsca: z domu albo stamtąd, gdzie wpisano „Gdzie będę”
+const przezDom=(s,od,st)=>S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e&&tm(b.e)>od+1e-9&&tm(b.e)<=st+1e-9).sort((a,b)=>tm(b.e)-tm(a.e))[0];
 
 const byStart=(a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99');
 
@@ -60,7 +60,7 @@ async function orderDay(s){
  if(!gs.length)return toast('Brak 2 zleceń w tym samym mieście z adresami');
  toast('Sprawdzanie tras w Google…');
  
- const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e)})).sort((x,y)=>x.s-y.s);
+ const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e),m:mjB(b)})).sort((x,y)=>x.s-y.s);
  const tb=typeof TB!=='undefined'?TB:10/60;
  const proposals=[];
 
@@ -94,7 +94,7 @@ async function orderDay(s){
    if(job.wf&&start<tm(job.wf))start=tm(job.wf);
    dayBlocks.forEach(b=>{
     if(start<b.e-1e-9&&start+h>b.s+1e-9){
-     start=b.e+(typeof tv==='function'?tv(dom(),mj(job)):0.25);
+     start=b.e+(typeof tv==='function'?tv(b.m,mj(job)):0.25);
     }
    });
    start=ceil5(start);
@@ -168,7 +168,7 @@ async function orderDayFull(s){
  await ensureDayPairs(s);
  const sl=startLoc(s),el=endLoc(s),sh=getShift(s);
 
- const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e)})).sort((x,y)=>x.s-y.s);
+ const dayBlocks=S.blocks.filter(b=>s>=b.from&&s<=b.to&&b.s&&b.e).map(b=>({s:tm(b.s),e:tm(b.e),m:mjB(b)})).sort((x,y)=>x.s-y.s);
  const lastDone=wykPoKolei(s).pop();
  const zZakladu=sh==='morn'||sh==='sat_morn',stoi=j=>isFix(j)&&!!j.start;
  // Umówione zlecenia zawsze po kolei według godzin, reszta zostaje na swoich miejscach
@@ -178,36 +178,41 @@ async function orderDayFull(s){
   const sched=[];
   arr.forEach((j,idx)=>{
    const h=+j.h||1,first=idx===0&&!lastDone,tu=mj(j);
-   const from=prev,free=first?cur:cur-.25;let trav=first?bt(tu,s):tv(prev,tu),start,warn='',homeMin=0;
+   const from=prev,free=first?cur:cur-.25;let trav=first?bt(tu,s):tv(prev,tu),start,warn='',uw='',homeMin=0;
    let early=cur+(first&&sh!=='morn'&&sh!=='sat_morn'?0:trav);
-   if(first&&sh!=='morn'&&sh!=='sat_morn')early=8;
+   if(first&&sh!=='morn'&&sh!=='sat_morn')early=poranek(tu,s);
    if(isFix(j)&&j.start){
     start=tm(j.start);
     if(early>start+1e-9&&!(first&&sh!=='morn'&&sh!=='sat_morn'))warn='nie zdążysz na umówioną godzinę';
-    else if(dayBlocks.some(b=>start<b.e+tv(dom(),tu)-1e-9&&start+h+.25+tv(tu,dom())>b.s+1e-9))warn='koliduje z blokadą';
+    else if(dayBlocks.some(b=>start<b.e+tv(b.m,tu)-1e-9&&start+h+.25+tv(tu,b.m)>b.s+1e-9))warn='koliduje z blokadą';
    }else{
     start=ceil5(Math.max(early,j.wf?tm(j.wf):0));
     let movedByBlock=false;
     dayBlocks.forEach(b=>{
-     if(start<b.e+tv(dom(),tu)-1e-9&&start+h+.25+tv(tu,dom())>b.s+1e-9){
-      start=ceil5(b.e+tv(dom(),tu));
-      prev=dom();
+     if(start<b.e+tv(b.m,tu)-1e-9&&start+h+.25+tv(tu,b.m)>b.s+1e-9){
+      start=ceil5(b.e+tv(b.m,tu));
+      prev=b.m;
       movedByBlock=true;
      }
     });
     if(movedByBlock)trav=first?bt(tu,s):tv(prev,tu);
    }
    // blokada między zleceniami albo między zakładem a pierwszym zleceniem: wracasz do domu i wyjeżdżasz z domu jeszcze raz
-   if((!first||zZakladu)&&przezDom(s,free,start)){homeMin=Math.round(tv(from,dom())*60);trav=tv(dom(),tu);prev=dom()}
-   if(j.wt&&start+h>tm(j.wt)+1e-9)warn=warn||'poza godzinami klienta (do '+j.wt+')';
+   const bl=(!first||zZakladu)&&przezDom(s,free,start),pierwszaBl=first&&!zZakladu&&przezDom(s,0,start);
+   if(bl){homeMin=Math.round(tv(from,mjB(bl))*60);trav=tv(mjB(bl),tu);prev=mjB(bl)}
+   else if(pierwszaBl&&pierwszaBl.city){trav=tv(mjB(pierwszaBl),tu);prev=mjB(pierwszaBl)}
+   uw=uwagaKl(start,h,j.wt); // sama uwaga, zatwierdzić można
+   if(j.rn&&start>=12-1e-9)warn=warn||'miało być rano, start przed 12:00';
    if(warn)penalty+=10000;
+   if(uw)penalty+=3000;
    if(start<popSt-1e-9)penalty+=10000;
    popSt=start;
    total+=Math.round(trav*60)+homeMin;
-   sched.push({job:j,start:hm(start),prev,trav:Math.round(trav*60),depTime:hm(Math.max(start-trav,0)),isFirst:idx===0,warn,homeMin});
+   sched.push({job:j,start:hm(start),prev,trav:Math.round(trav*60),depTime:hm(Math.max(start-trav,0)),isFirst:idx===0,warn,uw,homeMin,gdzieBl:bl&&bl.city?miasto(mjB(bl)):''});
    cur=Math.max(cur,start+h+.25);prev=tu;
    if(start+h+.25>=ost.k-1e-9)ost={k:start+h+.25,m:tu};
   });
+  dayBlocks.forEach(b=>{if(b.m!==dom()&&b.e>ost.k)ost={k:b.e,m:b.m}});
   const back=bb(ost.m,s),ret=ost.k+back; // powrót od roboty, która kończy się najpóźniej
   total+=Math.round(back*60);
   const limit=sh==='aft'?etAftArr():sh==='morn'?etMornDep()+6.5:sh==='sat_morn'?etSatDep()+5:19.5;
@@ -274,7 +279,7 @@ async function orderDayFull(s){
  let zam='';const wyjete=[]; // zam: przy którym otwarta jest lista „Zamień”, wyjete: wróci do „Do umówienia” po zatwierdzeniu
  const naStarcie=new Set(rawJs.map(j=>j.id));
  const listaZam=(j,k)=>{
-  const r0=currentRes.totalTravMin,L=S.jobs.filter(x=>x.status==='Do umówienia'&&x.city&&!czekamy(x)&&!currentList.includes(x)&&!!x.sob===(dt(s).getDay()===6)&&(!x.zd||s<=x.zd)).concat(wyjete.filter(x=>x!==j)).map(x=>({x,r:evalRoute(currentList.map((y,i)=>i===k?x:y))})).filter(({r})=>!r.late&&!r.sched.some(q=>q.warn)).sort((a,b)=>a.r.totalTravMin-b.r.totalTravMin);
+  const r0=currentRes.totalTravMin,L=S.jobs.filter(x=>x.status==='Do umówienia'&&x.city&&!czekamy(x)&&!currentList.includes(x)&&!!x.sob===(dt(s).getDay()===6)&&(!x.zd||s<=x.zd)).concat(wyjete.filter(x=>x!==j)).map(x=>({x,r:evalRoute(currentList.map((y,i)=>i===k?x:y))})).filter(({r})=>!r.late&&!r.sched.some(q=>q.warn||q.uw&&q.job===x)).sort((a,b)=>a.r.totalTravMin-b.r.totalTravMin);
   return`<div class=zam_l><small>${L.length?'Pasują w to miejsce, od najmniejszej jazdy:':'Nic innego z „Do umówienia” się tu nie zmieści.'}</small>${L.slice(0,8).map(({x,r})=>`<button type=button data-wez="${x.id}"><b>${esc(x.city)}</b> · ${esc(x.ord)}<br><small>${r.totalTravMin>r0?'+':''}${r.totalTravMin-r0} min jazdy · ${fh(+x.h||1)} · ${rvj(x)?Math.round(rvj(x))+' zł':'brak kwoty'}</small></button>`).join('')}</div>`;
  };
  const redraw=()=>{
@@ -293,9 +298,9 @@ async function orderDayFull(s){
       <b>${idx+1}. ${isFix(it.job)?'🔒 ':''}${esc(it.job.ord)}</b>
      </div>
      <small style="display:block;margin-top:2px">📍 ${esc(it.job.city)}${it.job.addr?' ('+esc(it.job.addr)+')':''}</small>
-     <small style="color:var(--m)">${esc(it.job.what||'montaż')}${it.homeMin?' (wcześniej powrót do domu na blokadę: '+it.homeMin+' min)':''}</small>
+     <small style="color:var(--m)">${esc(it.job.what||'montaż')}${it.homeMin?(it.gdzieBl?' (wcześniej jazda na blokadę, '+esc(it.gdzieBl)+': ':' (wcześniej powrót do domu na blokadę: ')+it.homeMin+' min)':''}</small>
      ${godzKl(it.job)?'<br><small style="color:var(--y);font-weight:700">🕐 '+godzKl(it.job)+'</small>':''}
-     ${it.warn?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(it.warn)+'</small>':''}
+     ${it.warn?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(it.warn)+'</small>':''}${it.uw?'<br><small style="color:var(--y);font-weight:700">⚠️ '+esc(it.uw)+'</small>':''}
      ${stoi(it.job)?'':`<br><button type=button class=zam data-zam="${it.job.id}" aria-expanded=${zam===it.job.id}>🔄 Zamień</button>${zam===it.job.id?listaZam(it.job,idx):''}`}
     </div>${stoi(it.job)?'':uchwyt(it.job)}
    </div>
@@ -352,7 +357,7 @@ async function orderDayFull(s){
 function jobProblem(j){
  if(!j.date||!j.start||j.status!=='Zaplanowane'||j.date<iso(new Date()))return'';
  if(S.blocks.some(b=>j.date>=b.from&&j.date<=b.to&&!(b.s&&b.e)))return'blokada na cały dzień';
- return checkAt(j.date,mj(j),+j.h||1,j.id,j.price,tm(j.start),{f:j.wf,t:j.wt});
+ return checkAt(j.date,mj(j),+j.h||1,j.id,j.price,tm(j.start),oknoKl(j));
 }
 
 const dayProblems=s=>jobsOf(s).filter(j=>jobProblem(j));
@@ -397,7 +402,7 @@ async function dayWindow(s,draft){
  const other={};
  for(const x of rows){
   await znajdzPunkt(x);
-  other[x.id]=(await candsPewne(mj(x),+x.h||1,x.id,add(s,1),x.price,{f:x.wf,t:x.wt},x.travPaid,x.ord,x.sob)).slice(0,3);
+  other[x.id]=(await candsPewne(mj(x),+x.h||1,x.id,add(s,1),x.price,oknoKl(x),x.travPaid,x.ord,x.sob)).slice(0,3);
  }
  return new Promise(resolve=>{
   const o=modal(`<h3>🗓 ${lab(s)} – nowy układ dnia</h3><small>Godziny możesz poprawić. Nic się nie zapisze, dopóki nie klikniesz „Zatwierdź”.</small>`
@@ -419,6 +424,7 @@ async function dayWindow(s,draft){
     el.querySelector('[data-warn]').textContent=w?'⚠️ '+w:'';
     const was=orig.get(x.id),changed=here&&x.start!==was;
     el.querySelector('[data-note]').innerHTML=!here?(x.status!=='Zaplanowane'?'➡️ wraca do „Do umówienia”':'➡️ przeniesione na '+lab(x.date)+' o '+x.start+', do potwierdzenia'):x.id===draft?.id&&!changed?'✏️ Twoja zmiana':changed?'było '+was+(isFix(x)?' · <b style="color:var(--y)">🔒 uzgodnij z klientem</b>':''):'bez zmian';
+    if(here&&x.start&&uwagaKl(tm(x.start),+x.h||1,x.wt))el.querySelector('[data-note]').innerHTML+='<br><b style="color:var(--y)">⚠️ '+uwagaKl(tm(x.start),+x.h||1,x.wt)+'</b>';
     if(here&&x.start&&(!last||tm(x.start)+ +x.h>tm(last.start)+ +last.h))last=x;
    }));
    o.querySelector('#kback').textContent=last?(getShift(s)==='aft'?'🏭 Dojazd do pracy ('+wp()+') ok. ':'🏁 Powrót do domu ok. ')+hm(tm(last.start)+ +last.h+.25+bb(mj(last),s)):'';

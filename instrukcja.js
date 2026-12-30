@@ -6,28 +6,35 @@ const INSTRUKCJA=[
 • <b>Guziki, które się włączają:</b> „Potwierdzone”, „Wykonane”, „Faktura wystawiona” i „Czekamy”. Włączony jest kolorowy. Drugie kliknięcie cofa i zlecenie wraca do tego, co było przed nim.<br>
 • <b>„Wykonane”</b> to jedno kliknięcie, bez pytania o godzinę. Od razu też potwierdza. Możesz klikać po każdym aucie albo wszystko wieczorem, w dowolnej kolejności. Godzinę zakończenia zmienisz w „Edytuj”. Gdy je cofniesz, niepotwierdzone znowu będzie niepotwierdzone. Jeśli faktura jest już odhaczona, program najpierw zapyta.<br>
 • <b>„Cofnij”:</b> Po każdej zmianie przez kilka sekund widać pasek z tym guzikiem, także po „Wypadło”, „Nie pasuje” i „Usuń”. Znika przy następnym stuknięciu.`],
-[`📞 Znajdź termin`,()=>`• <b>Po co:</b> Ktoś dzwoni i pyta, kiedy możesz. Wybierz firmę, wpisz miejscowość i czas pracy, stuknij „Szukaj najlepszych terminów”.<br>
+[`📞 Znajdź termin`,()=>`• <b>Po co:</b> Ktoś dzwoni i pyta, kiedy możesz. Wybierz firmę, wpisz miejscowość i czas pracy. „Szukaj najlepszych terminów” szuka od dziś, „Szukaj od jutra” od jutra.<br>
 • <b>Propozycje:</b> Jedna linijka na dzień. Stuknij, a zobaczysz, co już masz tego dnia, ile zł i dlaczego program go proponuje. Szuka 5 tygodni wprzód.<br>
 • <b>Zapis:</b> „Zapisz, zadzwonię” daje zlecenie do potwierdzenia, godzina jest ruchoma. „Klient się zgodził” ustawia godzinę na sztywno (🔒).<br>
-• <b>Klient podaje dzień albo godzinę:</b> Rozwiń „Kiedy pasuje klientowi”. Program od razu sprawdza, czy zdążysz i czy nie ma kolizji. Puste pole godziny: program podpowie sam. „Powrót ok.” liczy się od roboty, która kończy się najpóźniej.<br>
-• <b>Rano, po południu, godziny klienta:</b> Domyślnie jest „Cały dzień”. Kliknij „Rano” albo „Po południu”, gdy klient tak powiedział. Program pilnuje tego przy planowaniu. Gdy zlecenie wypadnie i wróci do „Do umówienia”, godziny się zerują, a przy następnej rozmowie zaznaczasz od nowa.<br>
-• <b>„Tylko soboty”:</b> Program proponuje same wolne soboty z 5 tygodni. Zapamiętuje się przy zleceniu.<br>
+• <b>Klient podał konkretny dzień:</b> Rozwiń „Kiedy pasuje klientowi” i wpisz go. Program od razu odpowie, czy pasuje, a po szukaniu niżej będą inne dni. Gdy ten dzień jest dalej niż za 5 tygodni, szuka od tygodnia przed nim. Puste pole godziny: program podpowie sam. „Powrót ok.” liczy się od roboty, która kończy się najpóźniej.<br>
+• <b>„Musiałbyś przesunąć: Piła 13:00”:</b> Dzień jest zajęty, ale zmieści się po przesunięciu. „Przesuń” otwiera nowy układ dnia, gdzie poprawisz godziny. „Zostaw” niczego nie rusza. Tak samo, gdy zajęta jest najbliższa środa w kierunku Świecia.<br>
+• <b>Pierwszy klient dnia:</b> Od 8:00, a przy ponad 2 godzinach jazdy od 9:00. Gdy trzeba by wyjechać przed 6:30, widać ostrzeżenie. Niczego nie blokuje, godzinę możesz zmienić.<br>
+• <b>Rano, po południu, godziny klienta:</b> „Rano” znaczy, że zaczynasz przed 12:00, skończyć możesz później. Domyślnie jest „Cały dzień”. Kliknij „Rano” albo „Po południu”, gdy klient tak powiedział. Program pilnuje tego przy planowaniu. Gdy zlecenie wypadnie i wróci do „Do umówienia”, godziny się zerują, a przy następnej rozmowie zaznaczasz od nowa.<br>
+• <b>„Klient dostępny do”:</b> To pole w „Dodaj” i „Edytuj”, w „Rzadziej używane”. Ostrzega, ale nie blokuje. Gdy skończysz po tej godzinie, przy terminie jest żółta uwaga, na przykład „skończysz ok. 12:40, klient jest do 12:00”, a Ty decydujesz. „Zaplanuj tydzień” najpierw układa tak, żeby zdążyć, a sam wstawia najwyżej godzinę po czasie. Dalej możesz przeciągnąć zlecenie ręcznie i zatwierdzić.<br>
+• <b>„Tylko soboty”:</b> Program proponuje same wolne soboty z 5 tygodni. Bez tego sobót nie proponuje, chyba że szukasz w sobotę „od dziś”. Zapamiętuje się przy zleceniu.<br>
 • <b>Zmiana danych po szukaniu:</b> Gdy zmienisz np. miejscowość albo kwotę, stara lista znika. Szukaj jeszcze raz.<br>
 • <b>Data wstecz:</b> Przy zapisie terminu, który już minął, program prosi o poprawienie daty. Możesz też zapisać mimo to.<br>
-• <b>„Przesuń” i „Umów”</b> otwierają to samo okno z danymi zlecenia. Przy anulowanym ze starą datą jest dzisiejsza data i pusta godzina.<br>
+• <b>„Przesuń” i „Umów”</b> otwierają to samo okno z danymi zlecenia. U góry widać, kiedy zlecenie jest teraz. Szuka od dziś, więc pokaże też wcześniejsze dni.<br>
+• <b>„Zrobić do”:</b> Gdy do tego dnia nie ma nic wolnego, mówi o tym napis na górze. Późniejsze propozycje są niżej.<br>
+• <b>Środa:</b> Pusta ma napis „środa, kierunek Świecie”. W zajętej widać, ile minut jazdy dokładasz.<br>
+• <b>💡 „lepiej odwrotnie”:</b> Nowe zlecenie jest dalej niż niepotwierdzone, które stoi przed nim, więc lepiej zacząć od niego i wracać. To tylko uwaga, w środę też. Godzin nie zmienia. Kolejność zmienisz po zapisie w widoku dnia, guzik „Ułóż godziny dnia”.<br>
 • <b>Kolory:</b> zielony to samo miasto albo po drodze, żółty dłuższy dzień, szary wolny dzień, niebieski inny kierunek.`],
 [`➕ Dodaj i Edytuj`,()=>`• <b>Cztery części:</b> „Kto i gdzie”, „Co i za ile”, „Kiedy”, „Kontakt i notatka”. Stuknij część, a się rozwinie i zamknie poprzednią. Zwinięta pokazuje, co w niej jest. „Dodaj” zaczyna od „Kto i gdzie”. „Edytuj” otwiera się zwinięte i ma na górze „Kiedy”. „Zapisz” jest zawsze na dole.<br>
 • <b>Rzadsze pola</b> są zwinięte w środku: godziny klienta od / do, „Zrobić do”, soboty, status, cennik i magazyn, drugi kontakt.<br>
-• <b>Pora klienta:</b> „Cały dzień”, „Rano” (do 12:00) albo „Po południu” (od 14:00). Inne godziny wpiszesz w „Rzadziej używane”.<br>
+• <b>Pora klienta:</b> „Cały dzień”, „Rano” (start przed 12:00) albo „Po południu” (od 14:00). Inne godziny wpiszesz w „Rzadziej używane”.<br>
 • <b>Guziki pod polami</b> (dziś, jutro, 8:00, 2 h) wpisują wartość do pola. Możesz też wpisać ją ręcznie.<br>
 • <b>Bez terminu</b> zlecenie trafia do „Do umówienia”.<br>
-• <b>„Podpowiedz termin”</b> liczy terminy tak samo jak „Znajdź termin”.<br>
+• <b>„Szukaj najlepszych terminów” i „Szukaj od jutra”</b> działają tak samo jak w „Znajdź termin”.<br>
+• <b>„Do potwierdzenia”</b> pokazuje się po wybraniu dnia, od razu zaznaczone.<br>
 • <b>„Co do zrobienia” i kwota:</b> „Co do zrobienia” to Twój opis, niczego nie zmienia. Do zysku liczy się „Kwota netto za całe zlecenie” razem z dojazdem.<br>
 • <b>Cennik i magazyn:</b> Nieobowiązkowe, w części „Co i za ile”. Usługa wstawia kwotę i czas tylko wtedy, gdy kwota jest pusta. Gdy masz już swoją kwotę, zobaczysz cenę z cennika i przycisk „Wstaw”.<br>
 • <b>Nr zlecenia:</b> Nieobowiązkowy, potrzebny do faktury. Szuka się też po nim.<br>
 • <b>💡 „W Do umówienia czeka jeszcze…”</b> mówi, ile zleceń bez terminu masz w tym samym kierunku.<br>
 • <b>Wykonane zlecenie</b> musi mieć datę. Ma też pole „Godzina zakończenia”, które przesuwa się samo po zmianie startu lub czasu pracy.`],
-[`🚗 Dojazd płatny`,()=>`• <b>„Klient płaci dojazd”</b> jest od razu zaznaczone w nowym zleceniu i przy „Wypadło” oraz „Przesuń”. Wpisujesz kwotę albo odklikujesz. Kwota może zostać pusta.<br>
+[`🚗 Dojazd płatny`,()=>`• <b>„Klient płaci dojazd”</b> jest od razu zaznaczone w nowym zleceniu i przy „Wypadło” oraz „Przesuń”. Wpisujesz kwotę albo odklikujesz. Kwota może zostać pusta, ale wtedy przy fakturze świeci „brak kwoty”. Wpisz kwotę albo 0, a zgaśnie.<br>
 • <b>Kto nie płaci:</b> Ustawienia, „Zleceniodawcy”, guzik „Płaci dojazd”. Na początku nie płaci tylko SOLID. To ustawia tylko to, co jest zaznaczone na początku. W zleceniu zawsze możesz zmienić.<br>
 • <b>Wpisana kwota</b> zostaje przy zleceniu, także po „Wypadło” i „Przesuń”. Po odznaczeniu i zapisaniu znika.<br>
 • <b>Planowanie:</b> Kilka zleceń z płatnym dojazdem w jedną stronę to jedna jazda, za którą płaci kilku, więc taki dzień jest wyżej. Liczy się samo zaznaczenie, także bez kwoty.`],
@@ -40,12 +47,13 @@ const INSTRUKCJA=[
 • <b>Poniedziałki:</b> chętniej miasto Twojej bazy i miejsca do 20 min jazdy. <b>Stałe kierunki</b> ustawiasz w Ustawieniach. To luźne sugestie, niczego nie blokują.<br>
 • <b>Zapas:</b> do każdego przejazdu 10 min, po każdej robocie 15 min. Czasy z Google są bez korków.<br>
 • <b>Program podpowie coś bez sensu?</b> Zapisz, jaki to był dzień i co byś zrobił sam. Po tym poprawia się zasady.`],
-[`🛣️ Skąd, dokąd i „Musisz wyjechać”`,()=>`• <b>Nad każdym zleceniem dnia</b> jest linijka, np. „Piła → Wałcz · 30 min”. Od razu widać, czy trasa ma sens. To sama jazda, 10 min zapasu program dolicza osobno.<br>
+[`🛣️ Skąd, dokąd i „Musisz wyjechać”`,()=>`• <b>Nad każdym zleceniem dnia</b> jest linijka, np. „Piła → Wałcz · 30 min · 28 km”. Od razu widać, czy trasa ma sens. To sama jazda, 10 min zapasu program dolicza osobno.<br>
 • <b>Po „Wykonane”</b> liczy od zlecenia, które kliknąłeś ostatnio, także gdy robisz je w innej kolejności niż w planie. Gdy klikasz kilka naraz w ciągu dnia, na końcu kliknij to, przy którym stoisz.<br>
 • <b>W jednym mieście</b> pokazuje ulice.<br>
-• <b>„Szacowany”</b> znaczy, że nie ma jeszcze czasu z Google.<br>
-• <b>Żółte „Musisz wyjechać o…”</b> jest przy najbliższym zleceniu i ma już wliczony zapas. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu.<br>
-• <b>Ostatnia linijka</b> to powrót do bazy z godziną. Stuknij ją, a włączy się nawigacja. Na II zmianie prowadzi do zakładu.<br>
+• <b>„Szacowany”</b> znaczy, że nie ma jeszcze czasu z Google. Wtedy nie ma też kilometrów.<br>
+• <b>Żółte „Musisz wyjechać o…”</b> jest przy najbliższym zleceniu i ma już wliczony zapas. Gdy przed zleceniem masz blokadę, liczy wyjazd z domu albo z miejsca, które w niej wpisałeś.<br>
+• <b>Na dole dnia</b> są dwa kafelki: „Do firmy” i „Do domu”, każdy z godziną, czasem jazdy i kilometrami. Stuknij ten, którego potrzebujesz, a włączy się nawigacja. Bez wpisanego adresu domu jest jeden, do firmy. Na II zmianie prowadzi do zakładu.<br>
+• <b>Powrót ok. 16:00</b> przy planowaniu liczy się zawsze do firmy.<br>
 • <b>„Nawiguj trasę”</b> w widoku dnia otwiera w Mapach wszystkie zaplanowane zlecenia po kolei. Mapy na telefonie przyjmują naraz 4 punkty, więc przy dłuższym dniu kliknij jeszcze raz po odhaczeniu pierwszych.`],
 [`📋 Zlecenia: grupy, szukanie, zmiana kilku`,()=>`• <b>Grupy:</b> Każdy kafelek pokazuje, ile w nim jest zleceń. Stuknij, a zobaczysz listę pod spodem. Widać jedną grupę naraz.<br>
 • <b>Szukanie</b> przegląda wszystkie grupy: firmę, numer, miasto, ulicę, telefon i notatki. „Pokaż wszystkie” czyści szukanie i filtry.<br>
@@ -70,6 +78,7 @@ const INSTRUKCJA=[
 • <b>Kolory kwot przy dniach</b> idą za planem dnia: czerwona poniżej połowy (${zlote(S.plan.d/2)} zł), żółta od połowy, zielona od planu (${zlote(S.plan.d)} zł), ciemnozielona od półtora planu (${zlote(S.plan.d*1.5)} zł).`],
 [`🗓 Zaplanuj tydzień`,()=>`• <b>Gdzie:</b> Kalendarz albo Zlecenia, grupa „Do umówienia”. Program ustawia najbliższy poniedziałek i 1 tydzień. Możesz zmienić dzień albo wybrać 2 tygodnie.<br>
 • <b>Co robi:</b> Rozkłada zlecenia z „Do umówienia”: dokłada do dni, które już masz, albo robi nowe pętle. Ma być jak najmniej dni i powrót ok. 16:00. Dłużej tylko wtedy, gdy zlecenia są po drodze i mają kwotę.<br>
+• <b>Kolejność w dniu:</b> Najpierw taka, żeby zdążyć do klientów. Potem zaczyna od najdalszego i wraca w stronę bazy. W dniu stałego kierunku (środa, Świecie) zaczyna od tego kierunku. Możesz to zmienić, przeciągając.<br>
 • <b>Przeciąganie:</b> Złap za ≡ i przesuń zlecenie wyżej, niżej albo na inny dzień, także pusty. Godziny i powrót liczą się od nowa.<br>
 • <b>„🔄 Zamień”:</b> Pokazuje inne zlecenia z „Do umówienia”, które naprawdę zmieszczą się w tym miejscu. Pierwsze są te, które dokładają najmniej jazdy. Wyjęte wraca do „Do umówienia”.<br>
 • <b>Zlecenia, które już są w grafiku:</b> 📌 potwierdzone stoją w miejscu. ☎ niepotwierdzone też możesz przeciągnąć, także na inny dzień. Obok widać, kiedy były wcześniej. Program sam przesuwa ich godzinę tylko wtedy, gdy inaczej dzień się nie ułoży po Twojej zmianie.<br>
@@ -77,12 +86,14 @@ const INSTRUKCJA=[
 • Gdy przez przesunięcie nie zdążysz na umówioną godzinę, dzień robi się czerwony i nie da się zatwierdzić, dopóki go nie poprawisz.<br>
 • <b>Ptaszek</b> z lewej: odznaczone zlecenie nie zostanie zaplanowane. Daleki wyjazd do jednego zlecenia jest na początku odznaczony, chyba że kończy się jego „Zrobić do”.<br>
 • <b>„Zrobić do”:</b> Takie zlecenia program planuje najpierw. Soboty są tylko dla „Tylko soboty”.<br>
+• <b>Szary dzień:</b> święto albo blokada na cały dzień, z powodem.<br>
+• <b>Godzina startu i ostrzeżenie o wyjeździe przed 6:30</b> są takie same jak w „Znajdź termin”.<br>
 • <b>„Zatwierdź”:</b> Dopiero teraz zlecenia wchodzą do grafiku, do potwierdzenia.<br>
 • <b>Bez zasięgu</b> czasy są szacowane. Gdy zasięg wróci, program sprawdzi je sam i ostrzeże, jeśli coś się nie mieści.`],
 [`⚡ Ułóż godziny dnia`,()=>`• <b>Gdzie:</b> W widoku dnia, gdy są co najmniej 2 zaplanowane zlecenia. Program od razu proponuje najkrótszą trasę.<br>
 • <b>Poprawianie:</b> Przeciągnij za ≡ albo użyj strzałek. 🔒 umówione stoją po kolei według godzin. „Zamień” działa tak samo jak w „Zaplanuj tydzień”.<br>
 • <b>Czerwone ostrzeżenie:</b> Gdy nie zdążysz na umówioną godzinę, „Zatwierdź” jest zablokowane.<br>
-• <b>Blokada między zleceniami</b> oznacza powrót do domu i ponowny wyjazd, oba przejazdy się liczą. Tak samo po I zmianie: zakład, dom, klient.<br>
+• <b>Blokada między zleceniami</b> oznacza powrót do domu i ponowny wyjazd, oba przejazdy się liczą. Gdy w blokadzie jest wpisane miejsce, liczy się jazda tam i stamtąd. Tak samo po I zmianie: zakład, dom, klient.<br>
 • <b>„Ułóż kolejność w mieście”:</b> Najkrótsza trasa między adresami w jednym mieście, z podglądem przed zapisem.<br>
 • <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie, program pyta, czy przesunąć pozostałe na wcześniej. Po zmianie kilku zleceń naraz pyta raz.`],
 [`⚠️ Kolizje: „Nowy układ dnia”`,()=>`• Otwiera się automatycznie, gdy wpisana godzina lub zmiana na etacie powoduje nałożenie się zleceń.<br>
@@ -90,7 +101,7 @@ const INSTRUKCJA=[
 [`🧾 Faktury`,()=>`• <b>Kiedy:</b> Po ostatnim „Wykonane” w danym dniu otwiera się okno „Dzień zrobiony, wystaw faktury”. Czego nie odhaczysz, przypomina się na Starcie i jest w Zleceniach, w grupie „do faktury”.<br>
 • <b>Podział:</b> Każdy zleceniodawca z danego dnia to osobna faktura z sumą. Stuknij nazwę, a rozwinie się lista.<br>
 • <b>Kolejność:</b> Zleceniodawca, co zrobione i kwoty, suma, a na dole „Uwagi” z numerami zleceń. Tak samo na wydruku.<br>
-• <b>„Edytuj”:</b> Poprawisz kwotę albo numer, suma sama się przeliczy. Na czerwono widać „brak nr zlecenia” i „brak kwoty”.<br>
+• <b>„Edytuj”:</b> Poprawisz kwotę albo numer, suma sama się przeliczy. Na czerwono widać „brak nr zlecenia” i „brak kwoty”, także na zwiniętej fakturze. „Brak kwoty” świeci też przy zaznaczonym dojeździe bez kwoty.<br>
 • <b>„Faktura wystawiona”:</b> Zlecenia przechodzą do „Zafakturowane”. Pomyłkę cofniesz paskiem „Cofnij” albo drugim kliknięciem w panelu zlecenia. Wykonane przed wersją v3.73 są od razu zafakturowane.<br>
 • <b>„Drukuj zestawienie”:</b> Kartka do przepisania w programie do faktur.`],
 [`🔔 Przypomnienia na Starcie`,()=>`• <b>Jedno naraz, od najważniejszego:</b> „Wystaw faktury”, „Do potwierdzenia”, „Brak telefonu do klienta”, „Do umówienia”. Guziki w środku mówią, co jest pilne, a co może poczekać.<br>
@@ -99,16 +110,23 @@ const INSTRUKCJA=[
 • <b>OFF na stałe:</b> Ustawienia, „Powiadomienia”. Wyłączone nie wraca, dopóki sam nie włączysz ON. Telefon i laptop ustawiasz osobno.<br>
 • <b>Zlecenia zostają</b> na swoich miejscach. Program nie wysyła powiadomień na telefon, przypomina tylko po otwarciu.`],
 [`🎯 Zarobki na Starcie i kolory`,()=>`• <b>Ustawienia, „Zarobki i wygląd”:</b> Wybierasz linijkę, paski albo kółka, wpisujesz plany i zmieniasz kolory.<br>
-• <b>Pierwszy kolor</b> to wykonane, drugi to zaplanowane, szary to brakujące do planu. Teraz masz ${zlote(S.plan.d)} zł na dzień i ${zlote(S.plan.m)} zł na miesiąc. Kwoty na Starcie są tylko do patrzenia.<br>
+• <b>Trzy paski:</b> dzień, tydzień i miesiąc. Mocny odcień to zarobione, czyli zlecenia z „Wykonane”. Jaśniejszy odcień tego samego koloru to prognoza, czyli umówione. Szary to brakujące do planu.<br>
+• <b>Kolor mówi, czy nadążasz.</b> Czerwony: mniej niż połowa. Żółty: od połowy. Zielony: plan zrobiony. Liczy się tylko zarobione, umówione koloru nie poprawia.<br>
+• <b>Pasek dnia</b> porównuje z planem na dzień. Rano jest czerwony, dopóki nie klikniesz pierwszych „Wykonane”.<br>
+• <b>Pasek tygodnia i miesiąca</b> porównuje z tym, ile powinno być do dziś według dni roboczych. Przykład: plan 18 000 zł, jest 8 stycznia 2027, więc powinno być około 3 800 zł. Zarobione 2 000 zł to mocny żółty, a umówione 7 000 zł to jaśniejszy żółty.<br>
+• <b>Własne kolory:</b> każdy pasek ma w Ustawieniach swoje trzy kolory, z opisem, kiedy się świecą. Jaśniejszy odcień robi się sam.<br>
+• <b>Twój plan:</b> Teraz masz ${zlote(S.plan.d)} zł na dzień i ${zlote(S.plan.m)} zł na miesiąc. Kwoty na Starcie są tylko do patrzenia.<br>
 • <b>Plan tygodnia:</b> Puste pole znaczy, że liczy się sam z miesięcznego, według dni roboczych.<br>
 • <b>Kolory zleceń:</b> Osobny dla każdej grupy. Zmieniony działa wszędzie tak samo. „Przywróć wszystkie kolory” wraca do początkowych.<br>
 • <b>Gdzie się zapisuje:</b> Wygląd i kolory osobno na każdym urządzeniu. Plany idą na Dysk i do kopii.`],
 [`🎤 Dyktowanie`,()=>`• Przycisk „🎤 Mów” jest przy „Co do zrobienia” i przy „Notatce”. Powiedz, a tekst dopisze się na końcu pola. Potrzebny jest zasięg i zgoda na mikrofon. Mowę na tekst zamienia przeglądarka przez Google. Gdy przeglądarka tego nie umie, przycisku nie ma.`],
-[`⛔ Blokady czasu (sprawy prywatne, lekarz)`,()=>`• Rezerwują czas w kalendarzu (od–do). Blokada traktuje Cię jakbyś był w domu i dolicza dojazdy przed i po niej. Gdy blokada ma godziny, np. 8:00–16:00, program może zaproponować wieczór, jeśli zdążysz wrócić.<br>
+[`⛔ Blokady czasu (sprawy prywatne, lekarz)`,()=>`• Rezerwują czas w kalendarzu (od–do). W polu „Gdzie będę” możesz wpisać adres, podpowiada go Google. Program policzy wtedy jazdę tam i stamtąd do klienta. Puste pole znaczy, że jesteś w domu. Gdy blokada ma godziny, np. 8:00–16:00, program może zaproponować wieczór, jeśli zdążysz wrócić.<br>
 • Gdy po I zmianie albo pracującej sobocie nie zdążysz do domu na początek blokady, program ostrzeże przy zapisie i w kalendarzu. Możesz zapisać mimo to.<br>
 • W Ustawieniach możesz rozwinąć listę blokad, zaznaczyć ptaszkiem te do usunięcia i kliknąć „Usuń zaznaczone”.<br>
 • Zabezpieczenie: godzina zakończenia blokady musi być późniejsza niż godzina rozpoczęcia, a „Do dnia” nie może być wcześniej niż „Od dnia”. Puste „Do dnia” oznacza jeden dzień.`],
-[`🏠 Adres firmy i czasy dojazdu`,()=>`• <b>Jak ustawić:</b> Ustawienia, „Adres firmy (start i powrót)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
+[`🏠 Adres firmy i domu, czasy dojazdu`,()=>`• <b>Dom:</b> Stamtąd ruszasz rano, tam też jesteś w czasie blokady bez adresu. Ustawienia, „Adres domu (start rano)”. Puste pole znaczy, że rano ruszasz z firmy.<br>
+• <b>Firma:</b> Do niej liczy się planowany powrót na koniec dnia. Gdy masz zjechać do firmy w ciągu dnia, wpisz jej adres w zleceniu albo w blokadzie.<br>
+• <b>Jak ustawić:</b> Ustawienia, „Adres firmy (powrót z trasy)”. Wpisz miejscowość, ulicę i numer, wybierz adres z listy i kliknij „Zapisz adres firmy”. Program od razu pyta Google o nowe czasy.<br>
 • <b>Dokładne adresy:</b> Czas dojazdu liczy się do adresu klienta, także w tym samym mieście. Tak samo między klientami, z zakładu i z powrotem.<br>
 • <b>Zlecenie bez ulicy:</b> Czas liczy się do środka miejscowości. Po dopisaniu ulicy program przeliczy go sam.<br>
 • <b>Zapas i korki:</b> Do każdego przejazdu dochodzi 10 min zapasu. Czasy z Google są bez korków.<br>
@@ -119,14 +137,14 @@ const INSTRUKCJA=[
 • W magazynie jedna nazwa może być tylko raz. Gdy wpiszesz ją dwa razy, program poprosi o poprawienie.<br>
 • Usunięcie zleceniodawcy usuwa też jego cennik i magazyn. Program o tym uprzedza.<br>
 • <b>„Płaci dojazd”:</b> Ustawia, czy w nowych zleceniach tej firmy dojazd jest od razu zaznaczony.`],
-[`🏭 Praca na etacie, dwie zmiany`,()=>`• <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu → montaż u klienta → zjazd do domu (adres firmy).<br>
-• <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z adresu firmy. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45). Zamiast „powrót ok.” program pisze wtedy „dojazd do pracy ok.”<br>
+[`🏭 Praca na etacie, dwie zmiany`,()=>`• <b>I zmiana (Pn–Pt):</b> Montaże planowane po wyjeździe spod fabryki (domyślnie 14:00). Start spod bramy zakładu → montaż u klienta → powrót do firmy.<br>
+• <b>II zmiana (Pn–Pt):</b> Montaże rano ze startem z domu. Zjazd na bramę fabryki na ustaloną godzinę (domyślnie 13:45). Zamiast „powrót ok.” program pisze wtedy „dojazd do pracy ok.”<br>
 • <b>Pracująca sobota na etacie:</b> Start montaży po godzinie wyjazdu z fabryki (domyślnie 14:00).<br>
 • <b>Adres zakładu:</b> Możesz wpisać samą miejscowość albo pełny adres i wybrać go z listy.<br>
 • <b>Od kiedy działa etat:</b> W cyklu tygodniowym etat działa od wpisanej daty. Wcześniejsze dni są bez etatu i nie mają plakietki zmiany w kalendarzu.<br>
 • <b>Święta ustawowe w tygodniu:</b> Program wie, że fabryka ma wolne – nie planuje wtedy I ani II zmiany.<br>
 • <b>Szybka zmiana w kalendarzu:</b> Kliknij plakietkę zmiany w nagłówku dnia, aby błyskawicznie ustawić urlop, wolne lub zamienić rano/popołudnie.<br>
-• <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół adresu firmy i nie wymaga czasów dojazdu do fabryki.`],
+• <b>Wyłączony etat:</b> Program planuje trasy wyłącznie wokół adresu firmy i domu i nie wymaga czasów dojazdu do fabryki.`],
 [`🔐 Blokada aplikacji (kłódka)`,()=>`• <b>Telefon:</b> Ustawienia, „Blokada aplikacji”, „Włącz blokadę”. Wpisz dwa razy PIN z 6 cyfr i kliknij „Dalej”. Program zapyta, czy włączyć też odcisk palca. Odcisk włączysz także później przyciskiem „Włącz odcisk palca”.<br>
 • <b>Laptop:</b> Tak samo, tylko PIN. Blokadę ustawiasz osobno na każdym urządzeniu.<br>
 • <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
@@ -154,7 +172,14 @@ const INSTRUKCJA=[
 • <b>Test Google:</b> Przycisk „Test” sprawdza połączenie, szukanie adresów, czasy przejazdu i kopie dzienne dla danych, które są teraz wpisane w polach.<br>
 • <b>Kod pocztowy z podpowiedzi „z bazy”:</b> Gdy dopiszesz do niego ulicę ręcznie, program go nie zapisze, bo ulica może mieć inny kod.<br>
 • <b>Brak odpowiedzi Google:</b> Program liczy wtedy ostatni zapamiętany czas dojazdu, a gdy go nie ma, szacuje go z odległości na mapie albo przyjmuje tymczasowo 45 min. Zapyta Google ponownie, gdy wróci zasięg.<br>
-• <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy i etatu przed nadpisaniem. Na nowym urządzeniu połączenie z Google bierze z pliku.<br>
+• <b>Wczytanie kopii:</b> Wczytanie pliku JSON aktualizuje bazę zleceń, ale zawsze chroni Twoje lokalne ustawienia tokenu Google, adresu firmy, domu i etatu przed nadpisaniem. Na nowym urządzeniu połączenie z Google bierze z pliku.<br>
 • <b>Nowy telefon albo laptop:</b> Kod QR i kroki po kolei są w Ustawieniach, „📱 Nowy telefon”.`],
+[`🔑 Szyfrowanie kopii`,()=>`• <b>Co daje:</b> Pliki na Dysku Google i kopie do pliku są nieczytelne dla każdego, kto nie zna hasła, także dla kogoś, kto wejdzie na Twoje konto Google.<br>
+• <b>Jak włączyć:</b> Sprawdź, czy telefon i laptop mają u góry tę samą wersję. Ustawienia, „Połączenie z Google i szyfrowanie”, „Hasło do szyfrowania”: „Odblokuj edycję”, wpisz co najmniej 8 znaków, „Zapisz” i powtórz.<br>
+• <b>Drugie urządzenie</b> samo poprosi o to hasło. Wpisujesz je raz, potem program pamięta. Dopóki go nie wpiszesz, pracujesz normalnie, a zmiany czekają. „Później” zostawia żółty pasek, kliknij go, gdy będziesz gotowy.<br>
+• <b>Podgląd:</b> 👁 pokazuje hasło na tym samym ekranie. Zapisz je też na kartce w domu. Gdy stracisz oba urządzenia i hasło, kopii nikt nie otworzy.<br>
+• <b>Zmiana hasła:</b> Drugie urządzenie poprosi o nowe. Kopie zapisane wcześniej otwiera stare hasło.<br>
+• <b>Kopie sprzed włączenia</b> zostają czytelne. Kopie dzienne znikną, gdy uzbiera się 14 nowych, albo usuń je z folderu „Petla” i z kosza na Dysku. Google może jeszcze przez jakiś czas trzymać dawną wersję pliku w jego historii.<br>
+• <b>Dane w samym telefonie i laptopie</b> nie są szyfrowane, zasłania je kłódka.`],
 [`⌨️ Skróty klawiszowe (laptop)`,()=>`• <b>N</b> – Nowe zlecenie · <b>F</b> – Szukaj terminu · <b>◀ / ▶</b> – Tydzień w kalendarzu · <b>Esc</b> – Zamyka aktywne okno na wierzchu`]
 ];

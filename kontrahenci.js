@@ -3,7 +3,7 @@ const ordName=n=>{const o=S.ords.find(x=>x.n.toLowerCase()===String(n).toLowerCa
 
 const addOrd=n=>{if(n&&!S.ords.some(o=>o.n.toLowerCase()===n.toLowerCase()))S.ords.push({n})};
 
-const addCity=c=>{c=normCity(c);if(c&&c!==S.base&&!(c in S.cities)){S.cities[c]=BASE;if(S.cfg.url&&S.cfg.token)gFetchPair(dom(),c).then(()=>{if(V!=='set')render()}).catch(()=>{})}};
+const addCity=c=>{c=normCity(c);if(c&&c!==S.base&&!(c in S.cities)){S.cities[c]=BASE;if(S.cfg.url&&S.cfg.token)gFetchPair(baza(),c).then(()=>{if(V!=='set')render()}).catch(()=>{})}};
 
 const ordIn=j=>{
  const L=S.ords.filter(x=>!x.arch).map(x=>x.n);
@@ -33,7 +33,8 @@ function bindOrd(o,cb){
 }
 
 function stk(p,n){
- if(n.status!=='Wykonane')delete n.pw; // pw: jak było przed „Wykonane”
+ // pw: jak było przed „Wykonane”, kl: kiedy kliknięto (większe = później)
+ if(n.status!=='Wykonane'){delete n.pw;delete n.kl}else if(!p||p.status!=='Wykonane')n.kl=Math.max(Date.now(),...S.jobs.map(x=>(x.kl||0)+1));
  const g=x=>S.ords.find(o=>o.n===x.ord);
  if(p&&p.used){const o=g(p);if(o&&o.stock&&p.dev in o.stock)o.stock[p.dev]+=+p.qty||1;n.used=false}
  if(n.status==='Wykonane'&&n.dev){const o=g(n);if(o&&o.stock&&n.dev in o.stock){o.stock[n.dev]-=+n.qty||1;n.used=true}}

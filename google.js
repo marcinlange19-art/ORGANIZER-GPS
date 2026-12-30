@@ -55,23 +55,23 @@ let OSTATNIE = { tekst: '', wyniki: [] }; // ostatnia odpowiedź Google na wpisa
 // Zapisuje czas z Google, a gdy jedna z miejscowości to baza, także przy tej drugiej na liście
 function zapiszCzas(a, b, item) {
   S.pairs[a + '>' + b] = { min: +item.min, km: +item.km };
-  if ((a === S.base || a === dom()) && b in S.cities) S.cities[b] = +item.min;
-  if ((b === S.base || b === dom()) && a in S.cities) S.cities[a] = +item.min;
+  if ((a === S.base || a === baza()) && b in S.cities) S.cities[b] = +item.min;
+  if ((b === S.base || b === baza()) && a in S.cities) S.cities[a] = +item.min;
 }
 
 // Po zmianie adresu bazy: stare czasy przy miejscowościach już nie pasują, pytamy Google od nowa
 async function czasyOdBazy(stara) {
   if (stara && stara !== S.base && !(stara in S.cities)) S.cities[stara] = BASE;
   delete S.cities[S.base];
-  Object.keys(S.cities).forEach(c => { S.cities[c] = czas(dom(), c) ?? BASE; });
+  Object.keys(S.cities).forEach(c => { S.cities[c] = czas(baza(), c) ?? BASE; });
   if (!S.cfg.url || !S.cfg.token) return;
-  const baza = dom(), brak = Object.keys(S.cities).filter(c => !isRealPair(baza, c));
+  const b = baza(), brak = Object.keys(S.cities).filter(c => !isRealPair(b, c));
   for (let i = 0; i < brak.length; i += 20) {
     const cel = brak.slice(i, i + 20);
     try {
-      const d = await gcall({ action: 'matrix', origins: [miejsce(baza)], destinations: cel.map(miejsce) });
-      if (dom() !== baza) return;
-      (d.items || []).forEach(it => { if (it.status === 'OK') zapiszCzas(baza, cel[it.d], it); });
+      const d = await gcall({ action: 'matrix', origins: [miejsce(b)], destinations: cel.map(miejsce) });
+      if (baza() !== b) return;
+      (d.items || []).forEach(it => { if (it.status === 'OK') zapiszCzas(b, cel[it.d], it); });
     } catch (_) {}
   }
   if (brak.length) save();
@@ -125,7 +125,8 @@ async function pobierzPary(pary) {
 }
 
 // Miejsca, między którymi jeździsz w danym dniu, i wszystkie przejazdy między nimi
-const miejscaDnia = (s, dodatkowe = []) => [...new Set([...jobsOf(s).map(mj), ...dodatkowe, startLoc(s), endLoc(s), dom()])].filter(Boolean);
+const blokiPoza = s => (S.blocks || []).filter(b => b.city && b.s && b.e && s >= b.from && s <= b.to); // blokady poza domem
+const miejscaDnia = (s, dodatkowe = []) => [...new Set([...jobsOf(s).map(mj), ...blokiPoza(s).map(mjB), ...dodatkowe, startLoc(s), endLoc(s), dom(), baza()])].filter(Boolean);
 const paryZ = l => l.flatMap((a, i) => l.slice(i + 1).map(b => [a, b]));
 
 const BEZ_ADRESU = {}; // adresy, których Google nie rozpoznał, i kiedy pytaliśmy
@@ -164,7 +165,7 @@ const WARMING = {};
 async function ensureDayPairs(dateStr, extraCity) {
   if (!S.cfg.url || !S.cfg.token || !dateStr) return;
   const ile = Object.keys(S.adr).length;
-  await Promise.all(jobsOf(dateStr).filter(bezPunktu).map(znajdzPunkt));
+  await Promise.all([...jobsOf(dateStr), ...blokiPoza(dateStr)].filter(bezPunktu).map(znajdzPunkt));
   const doszlo = await pobierzPary(paryZ(miejscaDnia(dateStr, [].concat(extraCity || []))));
   if ((doszlo || Object.keys(S.adr).length !== ile) && V !== 'set') render();
 }
@@ -185,8 +186,8 @@ async function dokladneCzasy(odNowa) {
 
 // Dokładne czasy trzymamy tylko dla adresów, które są jeszcze potrzebne (45 dni wstecz i dalej)
 function sprzatnijPary() {
-  const od = add(iso(new Date()), -45), l = S.jobs.filter(j => !j.date || j.date >= od);
-  const uz = new Set([dom(), zaklad(), ...l.map(mj)]), adr = new Set(l.map(adrKlucz));
+  const od = add(iso(new Date()), -45), l = [...S.jobs.filter(j => !j.date || j.date >= od), ...(S.blocks || []).filter(b => b.city && (b.to || b.from) >= od)];
+  const uz = new Set([dom(), baza(), zaklad(), ...l.map(mj)]), adr = new Set(l.map(adrKlucz));
   Object.keys(S.pairs).forEach(k => { if (k.split(/[>|]/).some(x => x.includes('@') && !uz.has(x))) delete S.pairs[k]; });
   Object.keys(S.adr).forEach(k => { if (!adr.has(k)) delete S.adr[k]; });
 }
@@ -196,6 +197,7 @@ function poPobraniu(stare) {
   S.cfg = S.cfg && S.cfg.token ? S.cfg : stare.cfg;
   S.base = S.base || stare.base;
   if (!('basePt' in S) && S.base === stare.base) { S.baseAdr = stare.baseAdr; S.basePt = stare.basePt; }
+  if (!('dom' in S) && stare.dom) { S.dom = stare.dom; S.domAdr = stare.domAdr; S.domPt = stare.domPt; }
   if (!Array.isArray(S.kier)) S.kier = stare.kier;
   S.etat = S.etat || stare.etat;
   S.pairs = S.pairs || {};
@@ -380,7 +382,7 @@ AKCJE.gtest = async ({ b, a, i, j }) => {
     return Array.isArray(d.results) ? (d.results.length ? '✔ działa (znalazł: ' + (d.results[0].formatted || d.results[0].city) + ')' : '✖ Google nic nie znalazł') : '✖ odpowiedź bez listy adresów';
   });
   const czasy = await proba(async () => {
-    const d = await gcall({ action: 'matrix', origins: [miejsce(dom())], destinations: ['Człuchów'] }, cfg);
+    const d = await gcall({ action: 'matrix', origins: [miejsce(baza())], destinations: ['Człuchów'] }, cfg);
     const it = d.items && d.items[0];
     return it && it.status === 'OK' ? '✔ działa (' + S.base + ' – Człuchów: ' + Math.round(+it.min) + ' min)' : '✖ ' + (it ? it.status : 'odpowiedź bez czasów');
   });
@@ -393,11 +395,128 @@ AKCJE.gtest = async ({ b, a, i, j }) => {
   askC('Połączenie: ✔ działa\nAdresy: ' + adresy + '\nCzasy przejazdu: ' + czasy + '\nKopie dzienne: ' + (kopie === '✖ nieznana akcja' ? '✖ potrzebny nowy skrypt Google' : kopie) + (nowe ? '\n\nTo wynik dla wpisanych teraz danych. Kliknij „Zapisz”, żeby program ich używał.' : ''), 'OK', '');
 };
 
+/* ===== SZYFROWANIE KOPII =====
+   Pliki na Dysku i kopie do pliku są zaszyfrowane hasłem użytkownika (AES-GCM, klucz z hasła przez PBKDF2).
+   Hasło jest zapisane osobno na każdym urządzeniu, poza danymi, więc nie trafia do kopii ani na Dysk.
+   Bez hasła wszystko działa jak dawniej, zwykłym tekstem. Zaszyfrowany plik poznajemy po polu „szyfr”. */
+const K_SZYFR = 'petla3-szyfr', KLUCZE = new Map(); // policzone klucze, tylko w pamięci otwartego programu
+const szyfrZapis = () => { try { return JSON.parse(localStorage.getItem(K_SZYFR) || 'null') || {}; } catch (_) { return {}; } };
+const hasloKopii = () => szyfrZapis().h || '';
+const czyszczoneHaslo = t => String(t).normalize('NFC').trim();
+const zapiszHaslo = (h, sol) => localStorage.setItem(K_SZYFR, JSON.stringify({ h, sol }));
+const nowaSol = () => b64(crypto.getRandomValues(new Uint8Array(16)));
+const b64duze = b => { let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(t); };
+const zaszyfrowane = d => !!(d && d.szyfr);
+async function kluczZ(h, sol) {
+  const k = sol + '|' + h;
+  if (!KLUCZE.has(k)) {
+    const p = await crypto.subtle.importKey('raw', new TextEncoder().encode(h), 'PBKDF2', false, ['deriveKey']);
+    KLUCZE.set(k, await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: zB64(sol), iterations: 300000, hash: 'SHA-256' }, p, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+  }
+  return KLUCZE.get(k);
+}
+async function zaszyfruj(dane) {
+  const { h, sol } = szyfrZapis();
+  if (!h) return dane;
+  const tekst = new TextEncoder().encode(JSON.stringify(dane)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const w = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await kluczZ(h, sol), tekst));
+  return { szyfr: 1, program: 'ORGANIZER GPS', sol, iv: b64(iv), dane: b64duze(w) };
+}
+// Dane albo null, gdy hasło nie pasuje
+async function odszyfruj(d, h) {
+  if (!h || !window.crypto || !crypto.subtle) return null;
+  try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: zB64(d.iv) }, await kluczZ(h, d.sol), zB64(d.dane)))); } catch (_) { return null; }
+}
+const poleUkryte = (id, w, wylaczone) => `<div style="display:flex;gap:8px;align-items:center"><input id=${id} type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false${wylaczone ? ' disabled' : ''} value="${esc(w)}" style="flex:1;min-width:0;margin:0"><button type=button data-a=oczko data-i=${id} aria-label="Pokaż albo ukryj" style="flex:none">👁</button></div>`;
+AKCJE.oczko = async ({ i }) => { const p = [...document.querySelectorAll('#' + i)].pop(); if (p) p.classList.toggle('ukryte'); };
+// Okno z hasłem. sprawdz(hasło) zwraca '' albo tekst błędu. Wynik: hasło albo null po „Później”
+function oknoHasla(tytul, opis, sprawdz, nie = 'Później') {
+  return new Promise(res => {
+    const o = modal(`<h3>${tytul}</h3><p style="font-size:14px;line-height:1.5">${opis}</p><label for=hs_p>Hasło</label>${poleUkryte('hs_p', '')}<p id=hs_e aria-live=polite style="color:var(--r);font-weight:700;min-height:20px;margin:8px 0"></p><div class=row><button id=x>${nie}</button><button class=p id=hs_ok>Dalej</button></div>`);
+    let koniec = false, trwa = false;
+    const done = w => { if (koniec) return; koniec = true; o.close(); res(w); };
+    o.querySelector('#x').onclick = () => done(null); o._onPop = () => done(null);
+    o.querySelector('#hs_ok').onclick = async () => {
+      if (trwa) return; trwa = true;
+      const h = czyszczoneHaslo(o.querySelector('#hs_p').value), e = h ? await sprawdz(h) : 'Wpisz hasło.';
+      trwa = false;
+      if (e) o.querySelector('#hs_e').textContent = e; else done(h);
+    };
+    o.querySelector('#hs_p').focus();
+  });
+}
+const NIEPASUJE = 'To hasło nie pasuje. Spróbuj jeszcze raz.';
+// Dane z Dysku, już odszyfrowane. Gdy brakuje hasła, pyta o nie raz (reczne: za każdym razem). Bez hasła błąd „haslo”
+async function czytajDysk(reczne) {
+  const d = await zLimitem(gcall({ action: 'load' }));
+  if (!zaszyfrowane(d.data)) return d;
+  const plik = d.data, mam = hasloKopii();
+  let dane = await odszyfruj(plik, mam);
+  if (!dane) {
+    if (SY.pytanoH && !reczne) throw new Error('haslo');
+    await spokoj(true);
+    SY.pytanoH = true;
+    const h = await oknoHasla('🔑 Wpisz hasło do szyfrowania', mam ? 'Hasło zostało zmienione na drugim urządzeniu. Wpisz tutaj to nowe. Dane na tym urządzeniu są całe, tylko się jeszcze nie synchronizują.' : 'Dane na Dysku są zaszyfrowane. Wpisz hasło, które ustawiłeś na drugim urządzeniu. Dane na tym urządzeniu są całe, tylko się jeszcze nie synchronizują.', async x => (dane = await odszyfruj(plik, x)) ? '' : NIEPASUJE);
+    if (!h) throw new Error('haslo');
+    zapiszHaslo(h, plik.sol);
+    toast('✔ Hasło zapisane na tym urządzeniu');
+  } else if (szyfrZapis().sol !== plik.sol) zapiszHaslo(mam, plik.sol);
+  SY.pytanoH = false;
+  return { ...d, data: dane };
+}
+// Wczytywany plik kopii: odszyfrowane dane albo null, gdy użytkownik zrezygnował
+async function otworzKopie(d) {
+  if (!zaszyfrowane(d)) return d;
+  let dane = await odszyfruj(d, hasloKopii());
+  if (dane) return dane;
+  const h = await oknoHasla('🔑 Ta kopia jest zaszyfrowana', 'Wpisz hasło, które było ustawione, gdy ją zapisywałeś.', async x => (dane = await odszyfruj(d, x)) ? '' : NIEPASUJE, 'Anuluj');
+  if (h && !hasloKopii()) zapiszHaslo(h, d.sol);
+  return h ? dane : null;
+}
+AKCJE.haslo = async () => synchro({ reczne: true });
+
+AKCJE.szunlock = async () => {
+  if (await askC(hasloKopii() ? 'Po zmianie hasła drugie urządzenie poprosi o nowe, a starsze kopie otworzysz tylko starym.\nOdblokować edycję?' : 'Hasło zaszyfruje pliki na Dysku i kopie do pliku.\nNajpierw sprawdź, czy telefon i laptop mają u góry ' + APP_VERSION + '. Starsza wersja nie otworzy zaszyfrowanych danych.\nOdblokować edycję?', 'Tak, odblokuj')) {
+    $('#shas').disabled = false;
+    document.querySelector('[data-a=szsave]').disabled = false;
+  }
+};
+
+AKCJE.szsave = async () => {
+  const h = czyszczoneHaslo($('#shas').value), mam = hasloKopii();
+  if (!window.crypto || !crypto.subtle) return toast('Ta przeglądarka nie pozwala szyfrować');
+  if (h === mam) return toast(h ? 'Hasło bez zmian' : 'Wpisz hasło');
+  if (h.length < 8) return toast('Hasło musi mieć co najmniej 8 znaków');
+  let sol = '';
+  if (polaczony()) {
+    toast('Sprawdzam Dysk…');
+    let d;
+    try { d = await zLimitem(gcall({ action: 'load' })); } catch (e) { return toast('✖ Hasło bez zmian: ' + bladPoLudzku(e)); }
+    if (zaszyfrowane(d.data)) {
+      if (await odszyfruj(d.data, h)) sol = d.data.sol; // to samo hasło co na drugim urządzeniu
+      else if (!await odszyfruj(d.data, mam)) return toast('✖ To hasło nie pasuje do danych na Dysku. Wpisz to z drugiego urządzenia');
+    }
+  }
+  if (!sol && !await oknoHasla('🔑 Powtórz hasło', 'Zapisz je też na kartce w domu. Gdy stracisz oba urządzenia, bez hasła nikt nie otworzy kopii.', async x => x === h ? '' : 'Hasła się różnią. Spróbuj jeszcze raz.', 'Anuluj')) return;
+  const nowe = !sol;
+  zapiszHaslo(h, sol || nowaSol());
+  SY.pytanoH = false; PISZE = false;
+  if (nowe && polaczony()) { S.cloudDirty = true; nrZmiany++; save(false); }
+  render();
+  toast('✔ Hasło zapisane na tym urządzeniu');
+  if (!polaczony()) return;
+  let w = await synchro({ reczne: true });
+  // dwa razy, żeby zaszyfrowana była też poprzednia wersja, którą skrypt odkłada obok
+  for (let i = 0; nowe && i < 2 && !['blad', 'haslo', 'pytanie', 'pusta'].includes(w); i++) w = await synchro({ reczne: true, wymus: true });
+  render();
+  toast(['blad', 'haslo', 'pytanie', 'pusta'].includes(w) ? 'Hasło zapisane. Dane na Dysku zaszyfrują się przy następnym wysłaniu' : nowe ? '✔ Dane na Dysku są zaszyfrowane' : '✔ Hasło pasuje, synchronizacja działa');
+};
+
 /* ===== SYNCHRONIZACJA Z DYSKIEM =====
    Program sam sprawdza Dysk i sam wysyła zmiany. Gdy zmiany są w obu miejscach, łączy je na podstawie
    stanu z ostatniej synchronizacji (WSP). Pyta tylko o to samo zmienione w obu miejscach inaczej. */
 const K_WSP = 'petla3-wspolne', K_KOPIA = 'petla3-przed-laczeniem';
-const SY = { trwa: null, stan: '', opis: '', skrypt: 0, sprawdzono: 0, proby: 0, nacisk: false, pytano: false, wpis: 0, t: 0, t2: 0 };
+const SY = { trwa: null, stan: '', opis: '', skrypt: 0, sprawdzono: 0, proby: 0, nacisk: false, pytano: false, pytanoH: false, wpis: 0, t: 0, t2: 0 };
 let PISZE = false; // w Ustawieniach są wpisane, jeszcze niezapisane pola
 const META = ['cloudVer', 'cloudSyncedAt', 'cloudDirty', 'wyslId', 'wyslTrwa'], PAMIEC = ['pairs', 'adr', 'geo'];
 const polaczony = () => !!(S.cfg && S.cfg.url && S.cfg.token);
@@ -463,10 +582,10 @@ function ordDoPorownania(o, jobs) {
   return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
 }
 
-const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', rn: 'Rano', tz: 'Dojazd za 0 zł', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
 function roznice(x, y) {
   if (!x) return 'usunięte';
-  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : k === 'sob' || k === 'dp' ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'fv' ? (w === 'nie' ? 'do wystawienia' : 'wystawiona ' + lab(w)) : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
+  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : ['sob', 'dp', 'rn', 'tz'].includes(k) ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'fv' ? (w === 'nie' ? 'do wystawienia' : 'wystawiona ' + lab(w)) : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
   const l = Object.keys(ETYK).filter(k => (k in x || (y && k in y)) && (!y || !rowne(x[k], y[k])) && !(!y && (x[k] === undefined || x[k] === null || x[k] === '')));
   return l.map(k => ETYK[k] + ': ' + pokaz(k, x[k])).join('\n') || 'inny punkt adresu na mapie';
 }
@@ -496,7 +615,7 @@ function polacz(B0, L0, R0, wyb = {}) {
   };
   const W = { ...L };
 
-  const bezUzytku = (a, b) => !a || !b ? a === b : rowne(bezPol(a, ['used', 'created', 'pw']), bezPol(b, ['used', 'created', 'pw']));
+  const bezUzytku = (a, b) => !a || !b ? a === b : rowne(bezPol(a, ['used', 'created', 'pw', 'kl']), bezPol(b, ['used', 'created', 'pw', 'kl']));
   W.jobs = listy(B.jobs, L.jobs, R.jobs, kluczId, 'zl:', (l, r) => { const x = l || r; return { tytul: 'Zlecenie: ' + [x.ord, x.city, x.date ? lab(x.date) : 'do umówienia', x.date && (!l || !r || (l.start === r.start && l.date === r.date)) && x.start].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; }, bezUzytku);
   W.blocks = listy(B.blocks, L.blocks, R.blocks, kluczId, 'bl:', (l, r) => { const x = l || r; return { tytul: 'Blokada: ' + [x.note, x.from && lab(x.from), (!l || !r || (l.s === r.s && l.e === r.e)) && godzBl(x)].filter(Boolean).join(' · '), l: roznice(l, r), r: roznice(r, l) }; });
 
@@ -559,8 +678,10 @@ function polacz(B0, L0, R0, wyb = {}) {
   } else brak('etat');
   const firma = x => ({ base: x.base, baseAdr: x.baseAdr, basePt: x.basePt }), nf = x => [x.base, x.baseAdr].filter(Boolean).join(', ');
   if (L.base && R.base) Object.assign(W, firma('basePt' in R || R.base !== L.base ? trzy(firma(B), firma(L), firma(R), 'fi', (x, y) => ({ tytul: 'Adres firmy', l: nf(x), r: nf(y) })) : L)); else if (R.base) Object.assign(W, firma(R));
+  const domek = x => ({ dom: x.dom || '', domAdr: x.domAdr || '', domPt: x.domPt || null }), nd = x => [x.dom, x.domAdr].filter(Boolean).join(', ') || 'brak';
+  if ('dom' in L && 'dom' in R) Object.assign(W, trzy(domek(B), domek(L), domek(R), 'do', (x, y) => ({ tytul: 'Adres domu', l: nd(x), r: nd(y) }))); else if ('dom' in R) Object.assign(W, domek(R));
   if (R.cfg && R.cfg.token) W.cfg = L.cfg && L.cfg.token ? trzy(B.cfg, L.cfg, R.cfg) : R.cfg;
-  const znane = new Set([...META, ...PAMIEC, 'jobs', 'blocks', 'ords', 'cities', 'plan', 'kier', 'etat', 'base', 'baseAdr', 'basePt', 'cfg']);
+  const znane = new Set([...META, ...PAMIEC, 'jobs', 'blocks', 'ords', 'cities', 'plan', 'kier', 'etat', 'base', 'baseAdr', 'basePt', 'dom', 'domAdr', 'domPt', 'cfg']);
   Object.keys(R).filter(k => !znane.has(k)).forEach(k => { W[k] = k in L ? trzy(B[k], L[k], R[k]) : R[k]; });
   W.pairs = { ...(R0.pairs || {}), ...(L0.pairs || {}) };
   W.adr = { ...(R.adr || {}), ...(L.adr || {}) };
@@ -706,7 +827,7 @@ async function przebieg(op) {
       save(false);
       const wyslane = klon(S);
       try {
-        const res = await zLimitem(gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: wyslane }));
+        const res = await zLimitem(gcall({ action: 'save', baseVersion: S.cloudVer || '0', data: await zaszyfruj(wyslane) }));
         zsynchronizowane({ version: res.version, data: wyslane });
         S.cloudDirty = nrZmiany !== nr;
         save(false);
@@ -720,7 +841,8 @@ async function przebieg(op) {
         if (s.skrypt && String(s.version) === String(S.cloudVer || '0')) return wynik;
       } catch (e) { if (e.message !== 'nieznana akcja') throw e; SY.skrypt = 1; }
     }
-    const d = await zLimitem(gcall({ action: 'load' }));
+    let d;
+    try { d = await czytajDysk(op.reczne); } catch (e) { if (e.message === 'haslo') return 'haslo'; throw e; }
     if (d.data === undefined) throw new Error('Google nie podał danych');
     const w = await przyjmij(d, op);
     if (w === 'pytanie') return w;
@@ -741,7 +863,7 @@ async function wKolejce(f) {
   }
 }
 
-const bladPoLudzku = e => e.message === 'token' ? 'hasło (token) nie pasuje do skryptu Google' : e.name === 'TypeError' ? 'brak zasięgu' : e.name === 'SyntaxError' ? 'Google chwilowo nie odpowiada' : e.message;
+const bladPoLudzku = e => e.message === 'haslo' ? 'potrzebne hasło do szyfrowania' : e.message === 'token' ? 'hasło (token) nie pasuje do skryptu Google' : e.name === 'TypeError' ? 'brak zasięgu' : e.name === 'SyntaxError' ? 'Google chwilowo nie odpowiada' : e.message;
 
 function synchro(op = {}) {
   if (!polaczony()) return Promise.resolve('brak');
@@ -752,7 +874,7 @@ function synchro(op = {}) {
     try {
       w = await przebieg(op);
       SY.sprawdzono = Date.now(); SY.proby = 0;
-      SY.stan = w === 'pytanie' || w === 'pusta' ? w : ''; SY.opis = '';
+      SY.stan = ['pytanie', 'pusta', 'haslo'].includes(w) ? w : ''; SY.opis = '';
       if (!SY.stan) SY.pytano = false;
       if (w === 'pobrano') toast('☁️ Pobrano nowsze dane z Dysku');
       if (w === 'polaczono') toast('🔀 Połączono zmiany z telefonu i laptopa');
@@ -769,12 +891,13 @@ function zaplanuj(ms) { clearTimeout(SY.t); SY.t = setTimeout(() => synchro(), m
 poZmianie = () => { if (polaczony()) { zaplanuj(4000); pokazStan(); } };
 
 const pasekTekst = () => {
+  if (polaczony() && SY.stan === 'haslo') return '🔑 Dane na Dysku są zaszyfrowane. Kliknij i wpisz hasło';
   if (!polaczony() || !S.cloudDirty || !SY.stan) return '';
   return SY.stan === 'pytanie' ? '🔀 Zmiany w dwóch miejscach. Kliknij i wybierz, co ma zostać'
     : SY.stan === 'pusta' ? '☁️ Masz niewysłane zmiany: nie ma żadnych zleceń. Kliknij, żeby wysłać'
     : '☁️ Masz niewysłane zmiany: ' + SY.opis + '. Program spróbuje sam';
 };
-const pasek = () => { const t = pasekTekst(); return t ? `<button data-a=csave style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">${esc(t)}</button>` : ''; };
+const pasek = () => { const t = pasekTekst(); return t ? `<button data-a=${SY.stan === 'haslo' ? 'haslo' : 'csave'} style="width:100%;background:var(--y);color:#1c1100;margin-bottom:8px">${esc(t)}</button>` : ''; };
 // Góra każdego ekranu: z lewej numer wersji, z prawej kafelek. Żółty pasek zajmuje całą szerokość, wtedy numeru nie ma
 const goraEkranu = () => pasek() || `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><small id=nr_wersji style="font-size:11px;padding:4px 2px;opacity:.75">${APP_VERSION}</small><div style="min-width:0">${znak()}</div></div>`;
 // Mały kafelek na górze: zielony: wszystko działa, szary: jest zasięg, ale Dysk zawodzi albo trwa pierwsze sprawdzanie, czerwony: brak zasięgu. Napisy krótkie, zawsze jedna linijka. Gdy są niewysłane zmiany i kłopot, w tym miejscu stoi żółty pasek
@@ -862,7 +985,7 @@ AKCJE.cload = async () => {
   SY.nacisk = true;
   return wKolejce(async () => {
     try {
-      const d = await zLimitem(gcall({ action: 'load' }));
+      const d = await czytajDysk(true);
       if (!d.data) return toast('Folder „Petla” na Dysku jest jeszcze pusty. Najpierw kliknij „Wyślij na Dysk”');
       if (!Array.isArray(d.data.jobs)) throw new Error('plik na Dysku jest uszkodzony, nic nie zmieniam');
       const kiedy = d.version !== '0' ? new Date(+d.version).toLocaleString('pl-PL') : 'nieznana data';

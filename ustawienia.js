@@ -12,12 +12,12 @@ function fmtBlockItem(b,idx){
  const desc=esc(b.note||b.title||b.name||b.what||'Blokada');
  return`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #1e293b;cursor:pointer">
   <input type=checkbox class=blk_chk data-bid="${id}" style="width:20px;height:20px;margin:2px 0 0 0;flex:0 0 auto">
-  <span style="font-size:14px;line-height:1.4"><b>${d||'bez daty'}</b> ${tmTxt?`<span class=m>${tmTxt}</span>`:''}<br><small>${desc}</small></span>
+  <span style="font-size:14px;line-height:1.4"><b>${d||'bez daty'}</b> ${tmTxt?`<span class=m>${tmTxt}</span>`:''}<br><small>${desc}${b.s?' · 📍 '+(b.city?esc(b.city+(b.addr?', '+b.addr:'')):'w domu'):''}</small></span>
  </label>`;
 }
 // Miejscowości z pamięci programu, których nie ma w żadnym zleceniu
 function wolneMiasta(){
- const uz=new Set([S.base,wp(),...kierunki().map(k=>k.m),...S.jobs.map(j=>normCity(j.city))]);
+ const uz=new Set([S.base,S.dom,wp(),...kierunki().map(k=>k.m),...S.jobs.map(j=>normCity(j.city))]);
  return Object.keys(S.cities||{}).filter(c=>!uz.has(normCity(c))).sort((a,b)=>a.localeCompare(b,'pl'));
 }
 // Pełny tekst adresu do pola: miejscowość i ulica
@@ -46,10 +46,11 @@ function sekcjaNowyTelefon(){
 Zeskanuj ten kod aparatem nowego telefonu. Kliknij go, żeby powiększyć:<div data-a=qr role=button aria-label="Powiększ kod QR" style="cursor:pointer">${KOD_QR}</div><small style="overflow-wrap:anywhere">${ADRES_APKI}</small><br><br>
 <b>Na starym telefonie</b> (albo na laptopie)<br>
 1. Poczekaj na zielony kafelek „ON LINE · ✔ wysłane”.<br>
-2. „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br><br>
+2. „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br>
+3. Gdy masz ustawione hasło do szyfrowania, przygotuj je. Podejrzysz je w „Połączenie z Google i szyfrowanie”.<br><br>
 <b>Na nowym telefonie</b><br>
 1. Zeskanuj kod i otwórz stronę w Chrome. Po chwili na górze pojawi się „📲 Zainstaluj aplikację”. Kliknij i potwierdź. Gdy przycisku nie ma: trzy kropki w Chrome i „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.<br>
-2. Otwórz program z nowej ikony. Ustawienia, „Dane i synchronizacja”, „Wczytaj kopię (plik)”.<br>
+2. Otwórz program z nowej ikony. Ustawienia, „Dane i synchronizacja”, „Wczytaj kopię (plik)”. Program zapyta o hasło do szyfrowania, jeśli je masz.<br>
 3. Przejdź na Start. Gdy wyskoczy okno „Inne dane tutaj i na Dysku”, kliknij <b>„Pobierz z Dysku”</b>. Nie klikaj „Nadpisz Dysk”, bo z Dysku zginą adres firmy i etat.<br>
 4. Gdy kafelek jest zielony, włącz „Blokadę aplikacji”.<br><br>
 <b>Nowy laptop:</b> otwórz ten adres w Chrome i zrób kroki 2-4. Ikonę na pulpit daje Chrome: mały znak instalacji na końcu paska adresu.</div>`;
@@ -64,11 +65,16 @@ AKCJE.qr=async()=>{
 let UST=''; // otwarty ekran w Ustawieniach
 // Ustawienia: lista nazw, każda otwiera swój ekran. [klucz, nazwa, stan obok nazwy, treść]
 const SEKCJE=()=>{const blocks=getBlocksList(),miasta=wolneMiasta(),off=POWIAD.filter(x=>POWOFF[x[0]]).length;return[
-['baza','🏠 Adres firmy (start i powrót)',adresTekst(S.base,S.baseAdr),()=>`
+['baza','🏢 Adres firmy (powrót z trasy)',adresTekst(S.base,S.baseAdr),()=>`
 <label for=baza_adr>Miejscowość albo pełny adres z ulicą i numerem</label>
 <input id=baza_adr type=search autocomplete=off placeholder="np. Bydgoszcz, Grunwaldzka 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
 ${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, więc czasy liczą się od środka miejscowości. Wpisz ulicę, wybierz adres z listy i zapisz.</small>'}
 <div class=row><button class=p data-a=baza_sv>Zapisz adres firmy</button></div>`],
+['dom','🏠 Adres domu (start rano)',adresTekst(S.dom,S.domAdr)||'brak',()=>`
+<label for=dom_adr>Miejscowość albo pełny adres z ulicą i numerem</label>
+<input id=dom_adr type=search autocomplete=off placeholder="np. Bydgoszcz, Gdańska 10" value="${esc(adresTekst(S.dom,S.domAdr))}"><div id=dom_stat></div>
+<small>Rano trasa liczy się z domu. W czasie blokady bez adresu też jesteś w domu. Puste pole: rano ruszasz z adresu firmy.</small>
+<div class=row><button class=p data-a=dom_sv>Zapisz adres domu</button></div>`],
 ['plan','🎯 Zarobki i wygląd','dzień '+zlote(S.plan.d)+' zł',sekcjaWyglad],
 ['powiad','🔔 Powiadomienia',off?'wyłączone: '+off:'ON',sekcjaPowiadomienia],
 ['ords','🏢 Zleceniodawcy, cenniki, magazyn',S.ords.length,()=>`<small>„Płaci dojazd” ustawia, czy w nowym zleceniu dojazd jest od razu zaznaczony.</small><div class=row style="margin:0 0 8px"><input id=newo type=search placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
@@ -125,7 +131,11 @@ ${localStorage.getItem(K_KOPIA)?'<div class=row style="margin-bottom:10px"><butt
 <small>Pliki ręczne na tym urządzeniu (folder Pobrane):</small>
 <div class=row style="margin-top:6px"><button data-a=exp>⬇ Zapisz kopię (plik)</button><button data-a=imp>⬆ Wczytaj kopię (plik)</button></div>
 <input id=file type=file accept=.json hidden>`],
-['goog','🔒 Połączenie z Google',S.cfg.url?'✔ skonfigurowane':'brak',()=>`<small>Nie zmieniaj bez potrzeby. Aby edytować, kliknij Odblokuj.</small><label>Adres skryptu (…/exec)</label><input id=gurl disabled value="${esc(S.cfg.url)}"><label>Token</label><input id=gtok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false disabled value="${esc(S.cfg.token)}"><div class=row><button data-a=gunlock>🔓 Odblokuj edycję</button><button class=p data-a=gsave disabled>Zapisz</button><button data-a=gtest>Test</button></div>`],
+['goog','🔒 Połączenie z Google i szyfrowanie',(S.cfg.url?'✔ skonfigurowane':'brak')+(hasloKopii()?' · 🔑':''),()=>`<small style="display:block;margin-bottom:6px">Nie zmieniaj bez potrzeby. Aby edytować, kliknij Odblokuj.</small><label>Adres skryptu (…/exec)</label><input id=gurl disabled value="${esc(S.cfg.url)}"><label>Token</label>${poleUkryte('gtok',S.cfg.token||'',true)}<div class=row><button data-a=gunlock>🔓 Odblokuj edycję</button><button class=p data-a=gsave disabled>Zapisz</button><button data-a=gtest>Test</button></div>
+<hr style="border:0;border-top:1px solid #334155;margin:14px 0">
+<h3 style="margin:0 0 4px">🔑 Hasło do szyfrowania</h3><small style="color:${hasloKopii()?'var(--g)':'var(--y)'};font-weight:700;display:block;margin-bottom:6px">${hasloKopii()?'✔ Pliki na Dysku i kopie do pliku są szyfrowane.':'Brak hasła. Pliki na Dysku i kopie do pliku nie są szyfrowane.'}</small>
+<label for=shas>Hasło, to samo na telefonie i laptopie</label>${poleUkryte('shas',hasloKopii(),true)}
+<div class=row><button data-a=szunlock>🔓 Odblokuj edycję</button><button class=p data-a=szsave disabled>Zapisz</button></div>`],
 ['miasta','🏙️ Miejscowości bez zlecenia',miasta.length,()=>`<div style="margin-top:8px"><small>Tych nazw nie ma w żadnym zleceniu. Zaznacz urwane albo błędne i usuń, żeby nie pojawiały się w podpowiedziach. Zleceń to nie rusza.</small>
  ${miasta.length?miasta.map(c=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1e293b;cursor:pointer"><input type=checkbox class=cit_chk data-cit="${esc(c)}" style="width:20px;height:20px;margin:0;flex:0 0 auto"><b style="font-size:14px;color:var(--t)">${esc(c)}</b></label>`).join('')+'<div class=row style="margin-top:10px"><button class=d data-a=cit_del>🗑 Usuń zaznaczone</button></div>':'<br><small>Brak.</small>'}
 </div>`],
@@ -149,15 +159,15 @@ function sekcjaWyglad(){
 <label for=plan_t>Plan na tydzień (zł), puste = liczy się sam z miesięcznego</label><input id=plan_t type=search inputmode=numeric autocomplete=off placeholder="${zlote(okresy(t)[1].plan)}" value="${S.plan.t?zlote(S.plan.t):''}">
 <label for=plan_m>Plan na miesiąc (zł)</label><input id=plan_m type=search inputmode=numeric autocomplete=off value="${zlote(S.plan.m)}">
 <div class=row><button class=p data-a=plan_sv>Zapisz plany</button></div>
-<h3>Kolory zarobków</h3><small>Stuknij nazwę i wybierz kolor.</small>${kolory('kw','Wykonane',wyg('kw'))}${kolory('kp','Zaplanowane',wyg('kp'))}
+<h3>Kolory zarobków</h3><small>Kolor paska na Starcie pokazuje, czy zarobione nadąża za planem. Mocny odcień to zarobione, jaśniejszy to prognoza, czyli umówione. Jaśniejszy robi się sam z koloru, który wybierzesz. Stuknij nazwę i wybierz kolor.</small>${PASKI.map(([p,n])=>`<p style="margin:14px 0 2px"><b>${n}</b><br><small>${p==='d'?'Zarobione dzisiaj, porównane z planem na dzień.':'Zarobione w tym '+(p==='t'?'tygodniu':'miesiącu')+', porównane z tym, ile powinno być do dziś.'}</small></p>${WYNIKI.map(([w,t])=>kolory('zk:'+p+w,t,kolZar(p,w))).join('')}`).join('')}
 <h3>Kolory zleceń</h3><small>Ten sam kolor ma kafelek grupy w Zleceniach, pasek przy zleceniu i kropka w Kalendarzu.</small>${STANY.map(([k,n])=>kolory(k,n,kolSt(k))).join('')}
 <div class=row><button data-a=kolr>Przywróć wszystkie kolory</button></div><small>Wygląd i kolory ustawiasz osobno na każdym urządzeniu. Plany idą na Dysk.</small>`;
 }
 let KOLO=''; // przy której nazwie otwarta jest paleta
 AKCJE.kolo=async({i})=>{KOLO=KOLO===i?'':i;render()};
 AKCJE.wygl=async({i})=>{WYG.bil=i;zapiszWyg()};
-AKCJE.kol=async({i})=>{const[k,c]=i.split('|');if(k==='kw'||k==='kp')WYG[k]=c;else WYG.zl={...(WYG.zl||{}),[k]:c};zapiszWyg()};
-AKCJE.kolr=async()=>{delete WYG.kw;delete WYG.kp;delete WYG.zl;zapiszWyg();toast('Kolory jak na początku')};
+AKCJE.kol=async({i})=>{const[k,c]=i.split('|');if(k.startsWith('zk:'))WYG.zk={...(WYG.zk||{}),[k.slice(3)]:c};else WYG.zl={...(WYG.zl||{}),[k]:c};zapiszWyg()};
+AKCJE.kolr=async()=>{delete WYG.kw;delete WYG.kp;delete WYG.zk;delete WYG.zl;zapiszWyg();toast('Kolory jak na początku')};
 
 let POLA={}; // adresy wybrane z podpowiedzi w polach Ustawień
 
@@ -176,11 +186,21 @@ AKCJE.baza_sv=async()=>{
  if(!x)return toast('Adres bez zmian');
  if(!x.city)return toast('Wpisz miejscowość');
  if(x.addr&&!x.pt&&!await askC('Google nie potwierdził tego adresu, więc czasy będą liczone od środka miejscowości '+x.city+'.\n\nNajlepiej wybierz adres z listy pod polem.','Zapisz mimo to','Popraw adres'))return;
- const stara=S.base,dawne=dom();
+ const stara=S.base,dawne=baza();
  S.base=x.city;S.baseAdr=x.addr;S.basePt=x.pt;
- const nowe=dom()!==dawne,czasy=nowe?czasyOdBazy(stara):null;
+ const nowe=baza()!==dawne,czasy=nowe?czasyOdBazy(stara):null;
  save();render();toast(nowe?'Zapisano. Liczę czasy dojazdu z nowego adresu':'Zapisano adres firmy');
  if(czasy)await czasy;
+};
+
+AKCJE.dom_sv=async()=>{
+ const x=await adresZPola('dom_adr');
+ if(!x)return toast('Adres bez zmian');
+ if(!x.city&&$('#dom_adr').value.trim())return toast('Wpisz miejscowość');
+ if(x.addr&&!x.pt&&!await askC('Google nie potwierdził tego adresu, więc czasy będą liczone od środka miejscowości '+x.city+'.\n\nNajlepiej wybierz adres z listy pod polem.','Zapisz mimo to','Popraw adres'))return;
+ S.dom=x.city||'';S.domAdr=x.city?x.addr||'':'';S.domPt=x.city?x.pt:null;
+ save();render();toast(S.dom?'✔ Zapisano adres domu':'✔ Bez adresu domu, rano ruszasz z firmy');
+ await dokladneCzasy(true);
 };
 
 // Kwota planu z pola: pełne złote, spacje i „zł” nie przeszkadzają. 0 = zły wpis
@@ -248,6 +268,7 @@ AKCJE.kl_odc_wyl=async()=>{const x=kl();delete x.odcisk;klZapisz(x);render();toa
 function poUstawieniach(){
   $('#et_place')&&attachGeoBox($('#et_place'),$('#et_geostat'),g=>{POLA.et_place=g},S.etat.workPt?adresTekst(wp(),S.etat.workAdr):'',()=>{POLA.et_place={}});
   $('#baza_adr')&&attachGeoBox($('#baza_adr'),$('#baza_stat'),g=>{POLA.baza_adr=g},S.basePt?adresTekst(S.base,S.baseAdr):'',()=>{POLA.baza_adr={}});
+  $('#dom_adr')&&attachGeoBox($('#dom_adr'),$('#dom_stat'),g=>{POLA.dom_adr=g},S.domPt?adresTekst(S.dom,S.domAdr):'',()=>{POLA.dom_adr={}});
   POLA={};
   document.querySelectorAll('[data-kier]').forEach(ozywKier);
   const km=$('#kl_min');if(km)km.onchange=()=>{klZapisz({...kl(),min:+km.value});toast('Zapisano: kłódka po '+km.value+' min')};

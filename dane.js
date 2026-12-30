@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.75',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.78',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 let S=JSON.parse(localStorage.getItem(K)||'null')||{jobs:[],blocks:[],ords:[],cities:{'Świecie':75}};
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
 
@@ -80,7 +80,7 @@ function normCity(t){
 const isSolid=n=>/^solid/i.test(String(n||'').trim());
 const fold=t=>String(t).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const bezKodu=t=>t.replace(/^[\s,]+/,'').replace(/^\d{2}-\d{3}(?!\d)[\s,]*/,''),kodZ=t=>(String(t).match(/(?:^|[\s,])(\d{2}-\d{3})(?!\d)/)||[])[1]||'';
-const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base,wp(),...Object.keys(S.cities),...S.jobs.map(j=>j.city)])].filter(Boolean).sort((a,b)=>b.length-a.length);for(const c of L){const fc=fold(c);if(f.length>fc.length&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]))return{city:c,addr:bezKodu(t.slice(c.length))}}
+const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base,S.dom,wp(),...Object.keys(S.cities),...S.jobs.map(j=>j.city)])].filter(Boolean).sort((a,b)=>b.length-a.length);for(const c of L){const fc=fold(c);if(f.length>fc.length&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]))return{city:c,addr:bezKodu(t.slice(c.length))}}
  // miejscowość jeszcze nieznana: korzystamy z tego, co Google odpowiedział na ten sam tekst
  if(OSTATNIE.tekst===t){const w=OSTATNIE.wyniki,r=w[0],fc=r&&r.city?fold(r.city):'';
   if(fc&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]||'')&&!w.some(x=>x.city===r.city&&kmMiedzy(x,r)>4)){const k=kluczMiasta(r,w);zapamietajMiejsce(k,r);return{city:k,addr:bezKodu(t.slice(r.city.length))}}}
@@ -125,7 +125,7 @@ function modal(html){
 const godzZl=j=>j.start?j.start+(+j.h?'–'+hm(tm(j.start)+ +j.h):''):'';
 const opisZl=j=>[j.ord,j.city,j.date?lab(j.date)+'.'+j.date.slice(0,4):'do umówienia',j.date?godzZl(j):''].filter(Boolean).join(' · ');
 const godzBl=b=>b.s?b.s+'–'+b.e:'cały dzień';
-const opisBl=b=>[b.note||'Blokada',lab(b.from)+(b.to&&b.to!==b.from?' – '+lab(b.to):'')+'.'+(b.to||b.from).slice(0,4),godzBl(b)].join(' · ');
+const opisBl=b=>[b.note||'Blokada',lab(b.from)+(b.to&&b.to!==b.from?' – '+lab(b.to):'')+'.'+(b.to||b.from).slice(0,4),godzBl(b),b.city&&'📍 '+b.city+(b.addr?', '+b.addr:'')].filter(Boolean).join(' · ');
 
 // „Do potwierdzenia”: zlecenie ma termin i zajmuje dzień, ale klient jeszcze go nie potwierdził (dp).
 // np = termin, który klientowi nie pasował, zd = „Zrobić do” od zleceniodawcy
@@ -138,7 +138,11 @@ const poTerminie=j=>!!(j.zd&&j.date&&j.date>j.zd);
 
 const AKCJE={}; // każdy plik dopisuje tu obsługę swoich przycisków
 
-const dl=(p,dane=S)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(dane,null,1)],{type:'application/json'}));a.download=p+'-'+iso(new Date())+'.json';a.click()};
+const dl=(p,dane=S)=>{
+ const t=JSON.stringify(dane,null,1),zapisz=x=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/json'}));a.download=p+'-'+iso(new Date())+'.json';a.click()};
+ // z hasłem kopia jest zaszyfrowana. Dane są już skopiowane do t, więc późniejsze zmiany jej nie ruszą
+ if(hasloKopii())return zaszyfruj(JSON.parse(t)).then(x=>zapisz(JSON.stringify(x))).catch(()=>toast('✖ Nie udało się zapisać kopii'));
+ zapisz(t)};
 
 AKCJE.exp=async({b,a,i,j})=>{dl('petla-kopia');};
 
@@ -157,11 +161,11 @@ document.addEventListener('change',e=>{
   const r=new FileReader();
   r.onload=async()=>{
    try{
-    const d=JSON.parse(r.result);
+    const d=await otworzKopie(JSON.parse(r.result));if(!d)return;
     if(!Array.isArray(d.jobs)||!Array.isArray(d.blocks))throw 0;
     if(await askC('Wczytanie ZASTĄPI obecne zlecenia i kalendarz.\nUstawienia Google i etatu zostaną zachowane.\nNajpierw pobiorę kopię obecnych danych.'+(S.cfg.url&&S.cfg.token?'\nPotem program wyśle wczytane dane na Dysk i trafią też na drugie urządzenie.':''),'Tak, wczytaj')){
      dl('petla-kopia-przed-importem');
-     const curCfg=S.cfg,curEtat=S.etat,curBaza={base:S.base,baseAdr:S.baseAdr,basePt:S.basePt};
+     const curCfg=S.cfg,curEtat=S.etat,curBaza={base:S.base,baseAdr:S.baseAdr,basePt:S.basePt,...(S.dom?{dom:S.dom,domAdr:S.domAdr,domPt:S.domPt}:{})};
      const chmura={cloudVer:S.cloudVer,cloudSyncedAt:S.cloudSyncedAt,wyslId:S.wyslId,wyslTrwa:S.wyslTrwa};
      S=d;Object.assign(S,chmura); // na Dysku dalej jest to samo co przed wczytaniem pliku
      S.ords=S.ords||[];

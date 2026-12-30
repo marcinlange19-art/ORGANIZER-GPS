@@ -34,6 +34,8 @@ textarea.rosnie{font:inherit;font-size:16px;field-sizing:content;resize:none;min
 /* ===== v3.75: małe kafelki, panel, dni i grupy ===== */
 .on-g{background:var(--g)!important;color:#04210f}.on-y{background:var(--y)!important;color:#1c1100}button:disabled{opacity:.5}button.on-g:disabled{opacity:.75}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+/* dwa guziki szukania */
+.szuk{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.szuk button{min-height:54px;font-size:16px;line-height:1.2;padding:8px 6px}
 button.duzy{display:block;width:100%;font-size:16px;padding:14px;margin-top:8px}
 .kafw{margin-top:8px}.kaf{display:flex;align-items:center;background:var(--c);border-left:6px solid var(--a);border-radius:10px;padding-right:6px}
 .kaf .tr{flex:1;min-width:0;background:none;text-align:left;font-weight:400;font-size:15px;line-height:1.4;padding:9px 4px 9px 10px;overflow-wrap:anywhere}.kaf small{font-size:13px}
@@ -103,3 +105,6 @@ main{padding-top:6px}.big{margin-bottom:8px}.big button{padding:13px 8px}.card{m
 @media screen and (min-width:1500px) and (min-height:1050px){:root{--z:1.15}}
 @media screen and (min-width:1900px) and (min-height:1250px){:root{--z:1.35}}
 @media screen and (min-width:2300px) and (min-height:1600px){:root{--z:1.7}}
+/* Powrót: dwa kafelki, do firmy i do domu */
+.powr2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.powr2 .powr{margin-top:6px}.powr2 .powr b,.powr2 .powr small{display:block;margin-left:0}
+@media(min-width:900px){.powr2 .powr b,.powr2 .powr small{display:inline;margin-right:8px}}

@@ -3,11 +3,16 @@
    Osobno na każdym urządzeniu, poza danymi, kopią i Dyskiem (jak powiadomienia). */
 const K_WYG='petla3-wyglad';
 // Statusy zleceń: klucz, nazwa, kolor na początku. Ten sam kolor ma kafelek grupy, pasek przy zleceniu i kropka w Kalendarzu
-const STANY=[['um','⏳ Do umówienia','#64748b'],['dp','☎ Do potwierdzenia','#ec4899'],['plan','📅 Zaplanowane','#38bdf8'],['appr','❓ Zrobione? Kliknij','#ef4444'],['fak','🧾 Wykonane, do faktury','#22c55e'],['done','✅ Zafakturowane','#15803d'],['cz','⏸ Czekamy','#f59e0b'],['bt','👤 Brak telefonu','#f97316'],['an','✖ Anulowane','#475569']];
+const STANY=[['um','⏳ Do umówienia','#64748b'],['dp','☎ Do potwierdzenia','#ec4899'],['plan','📅 Potwierdzone','#38bdf8'],['appr','❓ Zrobione? Kliknij','#ef4444'],['fak','🧾 Wykonane, do faktury','#22c55e'],['done','✅ Zafakturowane','#15803d'],['cz','⏸ Czekamy','#f59e0b'],['bt','👤 Brak telefonu','#f97316'],['an','✖ Anulowane','#475569']];
 const PALETA=[['#22c55e','zielony'],['#15803d','ciemny zielony'],['#38bdf8','błękitny'],['#1d4ed8','niebieski'],['#a855f7','fioletowy'],['#ec4899','różowy'],['#ef4444','czerwony'],['#f97316','pomarańczowy'],['#f59e0b','żółty'],['#64748b','szary'],['#475569','ciemny szary'],['#f1f5f9','biały']];
-const WYG0={bil:'l',kw:'#22c55e',kp:'#166534'};
+const WYG0={bil:'l'};
+// Kolor pasków zarobków zależy od wyniku. Każdy pasek ma swoje trzy kolory, progi jak przy kwotach dni w Kalendarzu
+const PASKI=[['d','Pasek dnia'],['t','Pasek tygodnia'],['m','Pasek miesiąca']],WYNIKI=[['s','Słabo, poniżej połowy','#ef4444'],['z','Trochę brakuje, od połowy','#f59e0b'],['p','Plan zrobiony','#22c55e']];
 let WYG={};try{WYG=JSON.parse(localStorage.getItem(K_WYG))||{}}catch(_){}
 const wyg=k=>WYG[k]||WYG0[k],kolSt=k=>(WYG.zl||{})[k]||STANY.find(x=>x[0]===k)[2];
+const kolZar=(p,w)=>(WYG.zk||{})[p+w]||WYNIKI.find(x=>x[0]===w)[2];
+// Jaśniejszy odcień tego samego koloru na prognozę. Bardzo jasny kolor (biały) ściemnia, żeby było widać różnicę
+const jasniej=c=>{const x=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),na=x[0]+x[1]+x[2]>690?[100,116,139]:[255,255,255];return'#'+x.map((v,i)=>Math.round(v*.45+na[i]*.55).toString(16).padStart(2,'0')).join('')};
 const zapiszWyg=()=>{try{localStorage.setItem(K_WYG,JSON.stringify(WYG))}catch(_){}render()};
 const stan=j=>j.status[0]==='A'?'an':j.status==='Wykonane'?(doFakt(j)?'fak':'done'):j.status==='Do umówienia'?(czekamy(j)?'cz':'um'):doPotw(j)?'dp':j.date<iso(new Date())?'appr':'plan';
 const kolZl=j=>kolSt(stan(j));
@@ -36,24 +41,29 @@ document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.clos
 /* ===== „SKĄD → DOKĄD” =====
    Przejazdy jednego dnia: przed każdym zleceniem i na końcu powrót. Po „Wykonane” liczy od miejsca, gdzie naprawdę skończyłeś.
    Czasy to sama jazda, bez 10 min zapasu. */
-const minJ=(a,b)=>Math.round(a===b?0:czas(a,b)??(a===dom()?cm(b):b===dom()?cm(a):cm(a)+cm(b)));
+const minJ=(a,b)=>Math.round(a===b?0:czas(a,b)??(a===dom()||a===baza()?cm(b):b===dom()||b===baza()?cm(a):cm(a)+cm(b)));
 const koniecZl=j=>j.status==='Wykonane'&&j.end?tm(j.end):j.start?tm(j.start)+(+j.h||1):0;
-const kolejDnia=s=>{const js=jobsOf(s),w=js.filter(j=>j.status==='Wykonane').sort((a,b)=>koniecZl(a)-koniecZl(b));return[...w,...js.filter(j=>j.status==='Zaplanowane').sort(byStart)]};
+// Wykonane w kolejności klikania. Bez zapisanego kliknięcia (starsze albo z „Edytuj” na innym urządzeniu) według godziny końca
+const wykPoKolei=s=>jobsOf(s).filter(j=>j.status==='Wykonane').sort((a,b)=>(a.kl||0)-(b.kl||0)||koniecZl(a)-koniecZl(b));
+const kolejDnia=s=>{const js=jobsOf(s),w=wykPoKolei(s);return[...w,...js.filter(j=>j.status==='Zaplanowane').sort(byStart)]};
 function trasaDnia(s,lista){
  const l=lista||kolejDnia(s),sh=getShift(s),wynik={id:{},powrot:null};
  let skad=startLoc(s),wolny=sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():null;
  l.forEach(j=>{
   const tu=mj(j);let z=skad;
-  if(wolny!==null&&j.start&&j.status!=='Wykonane'&&przezDom(s,wolny,tm(j.start)))z=dom(); // blokada po drodze: wracasz do domu i ruszasz z domu
+  const bl=j.start&&j.status!=='Wykonane'&&przezDom(s,wolny??0,tm(j.start));if(bl&&(wolny!==null||bl.city))z=mjB(bl); // blokada po drodze: ruszasz z domu albo z miejsca blokady
   wynik.id[j.id]={z,do:tu,min:minJ(z,tu),est:z!==tu&&!isRealPair(z,tu)};
   skad=tu;wolny=koniecZl(j)||wolny;
  });
+ const po=l.length&&S.blocks.filter(b=>b.city&&b.s&&b.e&&s>=b.from&&s<=b.to&&tm(b.e)>(wolny??0)).sort((a,b)=>tm(b.e)-tm(a.e))[0];if(po)skad=mjB(po); // dzień kończy się na blokadzie poza domem
  if(l.length){const k=endLoc(s);wynik.powrot={z:skad,do:k,min:minJ(skad,k),est:skad!==k&&!isRealPair(skad,k)}}
  return wynik;
 }
 // Te same miasta: pokazuje ulice, inaczej nie wiadomo, o co chodzi
 const nazwyTrasy=p=>miasto(p.z)!==miasto(p.do)?[miasto(p.z),miasto(p.do)]:[nazwaMiejsca(p.z),nazwaMiejsca(p.do)];
-const opisTrasy=p=>{if(p.z===p.do)return'na miejscu, bez jazdy';const[a,b]=nazwyTrasy(p);return`${esc(a)} → ${esc(b)} · ${fh(p.min/60)}${p.est?' (szacowany)':''}`};
+// Kilometry z Google, zaokrąglone. Bez dokładnego przejazdu z Google ich nie ma
+const kmT=(a,b)=>{const p=a!==b&&pe(a,b);return p&&+p.km>0?' · '+Math.max(Math.round(+p.km),1)+' km':''};
+const opisTrasy=p=>{if(p.z===p.do)return'na miejscu, bez jazdy';const[a,b]=nazwyTrasy(p);return`${esc(a)} → ${esc(b)} · ${fh(p.min/60)}${kmT(p.z,p.do)}${p.est?' (szacowany)':''}`};
 const liniaTrasy=p=>p?`<div class=trasa>🚗 ${opisTrasy(p)}</div>`:'';
 
 /* ===== KAFELEK ===== */
@@ -90,13 +100,13 @@ function wyjazd(j){
  if(j.status!=='Zaplanowane'||!j.start||j.date<iso(new Date())||jobProblem(j))return'';
  const all=jobsOf(j.date),next=all.filter(x=>x.status==='Zaplanowane').sort(byStart)[0];
  if(!next||next.id!==j.id)return'';
- const done=all.filter(x=>x.status==='Wykonane').sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''))[0];
+ const done=wykPoKolei(j.date).pop();
  const sh=getShift(j.date),skad=done?mj(done):startLoc(j.date),tu=mj(j);
  const wolny=done?doneEnd(j.date):sh==='morn'?etMornDep():sh==='sat_morn'?etSatDep():null; // od kiedy możesz jechać do domu
- const zDomu=wolny!==null&&przezDom(j.date,wolny,tm(j.start)),from=zDomu?dom():skad;
+ const bl=przezDom(j.date,wolny??0,tm(j.start)),zDomu=bl&&(wolny!==null||bl.city),from=zDomu?mjB(bl):skad;
  const mins=Math.round((done||zDomu?tv(from,tu):bt(tu,j.date))*60),buf=Math.round(TB*60),est=from!==tu&&!isRealPair(from,tu);
  const[a,b]=nazwyTrasy({z:from,do:tu});
- return`<div class=wyjazd>🚗 Musisz wyjechać o ${hm(Math.max(tm(j.start)-mins/60,0))}<br><span>${from===tu?'na miejscu, '+mins+' min zapasu':`${esc(a)} → ${esc(b)} · dojazd ${mins-buf} min + ${buf} min zapasu`}${est?' (czas szacowany)':''}</span></div>`;
+ return`<div class=wyjazd>🚗 Musisz wyjechać o ${hm(Math.max(tm(j.start)-mins/60,0))}<br><span>${from===tu?'na miejscu, '+mins+' min zapasu':`${esc(a)} → ${esc(b)}${kmT(from,tu)} · dojazd ${mins-buf} min + ${buf} min zapasu`}${est?' (czas szacowany)':''}</span></div>`;
 }
 
 /* ===== GUZIKI ZLECENIA =====
@@ -121,7 +131,7 @@ function card(j){
 ${j.np&&j.status==='Do umówienia'?`<br><small>nie pasowało: ${lab(j.np.d)}, ${j.np.s}</small>`:''}
 ${kolizja(j)||wyjazd(j)}
 ${j.formatted||j.addr?'<br><small>📍 '+esc(j.formatted||(j.addr+', '+j.city))+'</small>':''}
-${j.wf||j.wt?'<br><small>🕐 klient dostępny '+[j.wf&&'od '+j.wf,j.wt&&'do '+j.wt].filter(Boolean).join(' ')+'</small>':''}
+${j.rn?'<br><small>🕐 klient chce rano, start przed 12:00</small>':''}${j.wf||j.wt?'<br><small>🕐 klient dostępny '+[j.wf&&'od '+j.wf,j.wt&&'do '+j.wt].filter(Boolean).join(' ')+'</small>':''}${j.status==='Zaplanowane'&&j.start&&uwagaKl(tm(j.start),+j.h||1,j.wt)?'<br><b style="color:var(--y)">⚠️ '+uwagaKl(tm(j.start),+j.h||1,j.wt)+'</b>':''}
 ${j.dev?'<br><small>📦 '+esc(j.dev)+' × '+(j.qty||1)+(short(j)?' ⚠ brak w magazynie':'')+'</small>':''}
 ${j.note?'<br><small>💬 '+esc(j.note)+'</small>':''}
 ${j.person||j.phone?`<br><small>👤 1: ${esc(j.person||'')}${j.person&&j.phone?' · ':''}${esc(j.phone||'')}</small>`:''}
@@ -147,20 +157,22 @@ AKCJE.otw=async({i})=>{
 const ZAMYKA_PANEL=new Set(['edit','meet','drop','canc','niep','jdel','jednak','konf']);
 
 /* ===== ZAROBKI NA STARCIE =====
-   Trzy wyglądy do wyboru. Kwoty są tylko do patrzenia. Pierwszy kolor: wykonane, drugi: zaplanowane. */
+   Trzy wyglądy do wyboru. Kwoty są tylko do patrzenia. Mocny odcień: zarobione (wykonane), jaśniejszy: prognoza (umówione).
+   Kolor mówi, czy zarobione nadąża: dzień z planem dnia, tydzień i miesiąc z tym, ile powinno być do dziś według dni roboczych. */
 function okresy(t){
  const m0=t.slice(0,8)+'01',m1=iso(new Date(+t.slice(0,4),+t.slice(5,7),0,12)),w0=mon(t),w1=add(w0,6);
  const planT=S.plan.t||Math.max(Math.round(S.plan.m*Math.max(wdc(w0,w1),1)/Math.max(wdc(m0,m1),1)/10)*10,10);
- return[['Dziś',sumR(t,t),S.plan.d],['Tydzień',sumR(w0,w1),planT],['Miesiąc',sumR(m0,m1),S.plan.m]].map(([n,r,plan])=>{const w=Math.min(r.d/plan,1)*100,v=Math.min((r.d+r.p)/plan,1)*100;return{n,plan,v:r.d+r.p,w,z:v-w}});
+ const doDzis=(plan,a,b)=>plan*wdc(a,t)/Math.max(wdc(a,b),1);
+ return[['Dziś',sumR(t,t),S.plan.d,'d',S.plan.d],['Tydzień',sumR(w0,w1),planT,'t',doDzis(planT,w0,w1)],['Miesiąc',sumR(m0,m1),S.plan.m,'m',doDzis(S.plan.m,m0,m1)]].map(([n,r,plan,p,ma])=>{const kol=kolZar(p,r.d<ma/2?'s':r.d<ma?'z':'p');const w=Math.min(r.d/plan,1)*100,v=Math.min((r.d+r.p)/plan,1)*100;return{n,plan,v:r.d+r.p,w,z:v-w,kol,jas:jasniej(kol)}});
 }
 function bilans(t,jak=wyg('bil')){
- const O=okresy(t),kw=wyg('kw'),kp=wyg('kp'),pas=x=>`<span class=pas><i style="width:${x.w}%;background:${kw}"></i><i style="width:${x.z}%;background:${kp}"></i></span>`;
- return jak==='k'?`<div class=bil_k>${O.map(x=>`<div><div class=kolo style="background:conic-gradient(${kw} 0 ${x.w}%,${kp} ${x.w}% ${x.w+x.z}%,#334155 ${x.w+x.z}% 100%)"><div><b>${zlote(x.v)}</b><small>z ${zlote(x.plan)} zł</small></div></div><b>${x.n}</b></div>`).join('')}</div>`
+ const O=okresy(t),pas=x=>`<span class=pas><i style="width:${x.w}%;background:${x.kol}"></i><i style="width:${x.z}%;background:${x.jas}"></i></span>`;
+ return jak==='k'?`<div class=bil_k>${O.map(x=>`<div><div class=kolo style="background:conic-gradient(${x.kol} 0 ${x.w}%,${x.jas} ${x.w}% ${x.w+x.z}%,#334155 ${x.w+x.z}% 100%)"><div><b>${zlote(x.v)}</b><small>z ${zlote(x.plan)} zł</small></div></div><b>${x.n}</b></div>`).join('')}</div>`
  :jak==='p'?`<div class=bil_p>${O.map(x=>`<div><span>${x.n}</span>${pas(x)}<span><b>${zlote(x.v)}</b> <small>z ${zlote(x.plan)} zł</small></span></div>`).join('')}</div>`
  :`<div class=bil_l>${O.map(x=>`<div><small>${x.n}</small><br><b>${zlote(x.v)} zł</b>${pas(x)}<small>z ${zlote(x.plan)}</small></div>`).join('')}</div>`;
 }
-const legenda=()=>{const o=(c,n)=>`<span style="white-space:nowrap"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:5px"></i>${n}</span>`;return`<small style="display:flex;gap:16px;justify-content:center;margin:6px 0 10px">${o(wyg('kw'),'wykonane')}${o(wyg('kp'),'zaplanowane')}</small>`};
-const bubbles=t=>bilans(t)+legenda();
+const legenda=t=>{const m=okresy(t)[2];const o=(c,n)=>`<span style="white-space:nowrap"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:5px"></i>${n}</span>`;return`<small style="display:flex;gap:16px;justify-content:center;margin:6px 0 10px">${o(m.kol,'mocny: zarobione')}${o(m.jas,'jaśniejszy: prognoza')}</small>`};
+const bubbles=t=>bilans(t)+legenda(t);
 
 /* ===== PRZECIĄGANIE =====
    Uchwyt [data-u] w wierszu .prz, miejsca [data-dz]. po(id, dzien, przedKtorym) dostaje wynik. Przewija samo okno przy krawędzi. */
