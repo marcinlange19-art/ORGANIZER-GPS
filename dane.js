@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.81',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.82',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 const pusteDane=()=>({jobs:[],blocks:[],ords:[],cities:{'Świecie':75}});
 let S=pusteDane(); // prawdziwe dane wczytuje wczytajDane(), po odblokowaniu
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
@@ -105,12 +105,14 @@ async function ustawPin(pin){
 
 let nrZmiany=0; // rośnie przy każdej zmianie, po tym widać zmiany zrobione w trakcie wysyłania
 let poZmianie=()=>{}; // google.js wstawia tu wysyłanie na Dysk
+let poZapisie=()=>{}; // zlecenia.js wstawia tu plik dla Budżetu
 const save=(dirty=true)=>{
  if(!GOTOWE)return; // przed odblokowaniem w S nie ma jeszcze danych użytkownika
  if(dirty){S.cloudDirty=true;nrZmiany++;(S.jobs||[]).forEach(j=>{if(j.cz&&j.status!=='Do umówienia')delete j.cz})} // zlecenie z terminem już na nic nie czeka
  const t=JSON.stringify(S);
  try{pam.set(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(k=>pam.del(k));pam.set(K,t)} // brak miejsca: najważniejsze są dane
  if(dirty)poZmianie();
+ poZapisie();
 };
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -163,12 +165,15 @@ const HC={};function hol(y){if(HC[y])return HC[y];const a=y%19,b=y/100|0,c=y%100
 const hol1=s=>hol(+s.slice(0,4))[s];
 const pr=(ord,what)=>{const od=S.ords.find(x=>x.n===ord),it=od&&(od.prices||[]).find(p=>p.n===what);return it?{h:it.h,p:Math.round(it.p*(1-(od.disc||0)/100)*100)/100}:null};
 
-const dayRev=(s,ex)=>jobsOf(s,ex).reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);
+// Kwota za robotę: suma usług wyklikanych przy fakturach (j.us, zlecenia.js). Dopóki ich nie ma, kwota wpisana w zleceniu
+const sumaUs=j=>(j.us||[]).reduce((a,u)=>a+Math.round(u.c*u.n*100),0)/100,cenaJ=j=>(j.us||[]).length?sumaUs(j):+j.price||0;
+const rvj=j=>cenaJ(j)+(+j.trav||0);
+const dayRev=(s,ex)=>jobsOf(s,ex).reduce((a,j)=>a+rvj(j),0);
 const ml=s=>dt(s).toLocaleDateString('pl-PL',{month:'long',year:'numeric'}),mon=s=>add(s,-((dt(s).getDay()+6)%7));
-function wsum(m){let z=0,h=0,d=0;for(let i=0;i<7;i++){const s=add(m,i),js=jobsOf(s);if(js.length){d++;z+=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);h+=load(s).tot}}return`<small>Tydzień: <b>${Math.round(z)} zł</b> · ${fh(h)} · dni z pracą: ${d}${h?' · '+Math.round(z/h)+' zł/h':''}</small>`}
+function wsum(m){let z=0,h=0,d=0;for(let i=0;i<7;i++){const s=add(m,i),js=jobsOf(s);if(js.length){d++;z+=js.reduce((a,j)=>a+rvj(j),0);h+=load(s).tot}}return`<small>Tydzień: <b>${Math.round(z)} zł</b> · ${fh(h)} · dni z pracą: ${d}${h?' · '+Math.round(z/h)+' zł/h':''}</small>`}
 // Kolor kwoty dnia według planu dnia: poniżej połowy, od połowy, od planu, od półtora planu
 const pcol=x=>x<S.plan.d/2?['#be123c','#fff']:x<S.plan.d?['#f59e0b','#1c1100']:x<S.plan.d*1.5?['#059669','#fff']:['#065f46','#fff'];
-function rev(js,L){const m=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);if(!m)return'';const[b,f]=pcol(m);return`<span style="background:${b};color:${f};padding:3px 9px;border-radius:8px;font-weight:800">${Math.round(m)} zł · ${L.tot?Math.round(m/L.tot):0} zł/h</span> `}
+function rev(js,L){const m=js.reduce((a,j)=>a+rvj(j),0);if(!m)return'';const[b,f]=pcol(m);return`<span style="background:${b};color:${f};padding:3px 9px;border-radius:8px;font-weight:800">${Math.round(m)} zł · ${L.tot?Math.round(m/L.tot):0} zł/h</span> `}
 
 function normCity(t){
  if(!t)return'';

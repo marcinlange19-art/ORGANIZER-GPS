@@ -226,7 +226,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // Dane są już otwarte: wczytuje je i rysuje program
-function ruszaj(){wczytajDane();wczytajWspolne();sprzatnijPary();render();startSynchro()}
+function ruszaj(){wczytajDane();wczytajWspolne();sprzatnijPary();render();startSynchro();poZapisie()}
 // Start: najpierw kłódka albo ustawienie PIN-u, potem dane. Pierwsze otwarcie v3.80 szyfruje to, co leżało zwykłym tekstem
 async function otworzProgram(){
  let blad=null;

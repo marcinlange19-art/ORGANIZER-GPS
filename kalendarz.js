@@ -66,8 +66,6 @@ async function cofnijWyk(j){
  stk(pv,j);save();render();cofka(m,'Cofnięte „Wykonane”: '+j.city);
 }
 
-const rvj=j=>(+j.price||0)+(+j.trav||0);
-
 function sumR(a,b){let d=0,p=0;S.jobs.forEach(j=>{if(j.date>=a&&j.date<=b){if(j.status==='Wykonane')d+=rvj(j);else if(j.status==='Zaplanowane')p+=rvj(j)}});return{d,p}}
 
 const wdc=(a,b)=>{let n=0;for(let s=a;s<=b;s=add(s,1)){const w=dt(s).getDay();if(w>0&&w<6&&!hol1(s))n++}return n};
@@ -199,7 +197,7 @@ AKCJE.blkd=async({b,a,i,j})=>{blockForm({from:i,to:i});};
 AKCJE.druk=async({i})=>{
  let box=$('#wydruk');if(!box){box=document.createElement('div');box.id='wydruk';document.body.appendChild(box)}
  const js=jobsOf(i).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
- const sum=js.reduce((a,j)=>a+(+j.price||0)+(+j.trav||0),0);
- box.innerHTML=`<h2>Zlecenia: ${lab(i)}.${i.slice(0,4)}</h2><table><tr><th>Godzina</th><th>Kontrahent, adres</th><th>Co zrobić</th><th>Kontakt</th><th>Kwota</th></tr>${js.map(j=>`<tr><td><b>${j.start||''}</b>${j.status==='Wykonane'?' ✔':''}${doPotw(j)?'<br>do potwierdzenia':''}</td><td><b>${esc(j.ord)}</b><br>${esc(j.formatted||[j.city,j.addr].filter(Boolean).join(', '))}</td><td>${esc(j.what||'')}${j.dev?'<br>📦 '+esc(j.dev)+' × '+(j.qty||1):''}${j.note?'<br>'+esc(j.note):''}</td><td>${[[j.person,j.phone],[j.person2,j.phone2]].map(p=>esc(p.filter(Boolean).join(' '))).filter(Boolean).join('<br>')}</td><td>${(+j.price||0)+(+j.trav||0)||''}</td></tr>`).join('')}</table><p>Razem: ${Math.round(sum)} zł</p>`;
+ const sum=js.reduce((a,j)=>a+rvj(j),0);
+ box.innerHTML=`<h2>Zlecenia: ${lab(i)}.${i.slice(0,4)}</h2><table><tr><th>Godzina</th><th>Kontrahent, adres</th><th>Co zrobić</th><th>Kontakt</th><th>Kwota</th></tr>${js.map(j=>`<tr><td><b>${j.start||''}</b>${j.status==='Wykonane'?' ✔':''}${doPotw(j)?'<br>do potwierdzenia':''}</td><td><b>${esc(j.ord)}</b><br>${esc(j.formatted||[j.city,j.addr].filter(Boolean).join(', '))}</td><td>${esc(j.what||'')}${j.dev?'<br>📦 '+esc(j.dev)+' × '+(j.qty||1):''}${j.note?'<br>'+esc(j.note):''}</td><td>${[[j.person,j.phone],[j.person2,j.phone2]].map(p=>esc(p.filter(Boolean).join(' '))).filter(Boolean).join('<br>')}</td><td>${rvj(j)||''}</td></tr>`).join('')}</table><p>Razem: ${Math.round(sum)} zł</p>`;
  window.print();
 };

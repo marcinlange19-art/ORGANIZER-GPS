@@ -2,7 +2,7 @@
 const FILTR={ord:'',od:'',doo:'',min:'',max:''},ZAZN=new Set();let TRYB=false;
 const filtrOn=()=>Object.values(FILTR).some(Boolean);
 function pasujace(){const q=JQ.toLowerCase(),f=FILTR;return S.jobs.filter(j=>(!q||[j.ord,j.nr,j.city,j.what,j.note,j.person,j.phone,j.person2,j.phone2,j.addr,j.formatted].join(' ').toLowerCase().includes(q))
- &&(!f.ord||j.ord===f.ord)&&(!f.od||(j.date&&j.date>=f.od))&&(!f.doo||(j.date&&j.date<=f.doo))&&(f.min===''||(+j.price||0)>=+f.min)&&(f.max===''||(+j.price||0)<=+f.max))}
+ &&(!f.ord||j.ord===f.ord)&&(!f.od||(j.date&&j.date>=f.od))&&(!f.doo||(j.date&&j.date<=f.doo))&&(f.min===''||cenaJ(j)>=+f.min)&&(f.max===''||cenaJ(j)<=+f.max))}
 const ptaszek=j=>TRYB?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:15px"><input type=checkbox data-zaz="${j.id}" ${ZAZN.has(j.id)?'checked':''} style="width:24px;height:24px;margin:0"> zaznacz</label>`:'';
 function fmtDatePl(d){
  if(!d)return'';
@@ -31,7 +31,7 @@ function jobsList(){
  const k=ktoraGr(G),l=G[k],sh=k==='done'?l.slice(0,40):l,duzy=(a,t)=>`<button class="p duzy" data-a=${a}>${t}</button>`;
  return`<div class=grk>${KOLEJ_GR.map(x=>`<button data-a=grz data-i=${x} aria-pressed=${x===k} style="border-left-color:${kolSt(x)}"><span>${nazwaGr(x)}</span><b>${G[x].length}</b></button>`).join('')}</div>
 <h3>${nazwaGr(k)} (${l.length})</h3>${l.length?`${k==='um'?duzy('tydz','🗓 Zaplanuj tydzień'):''}${k==='dp'?'<small>Zadzwoń do klienta, stuknij zlecenie i kliknij „Potwierdzone” albo „Nie pasuje”.</small>':''}${k==='appr'?'<small>Data już minęła. Stuknij i kliknij „Wykonane”, „Przesuń” albo „Wypadło”.</small>':''}
-${k==='fak'?fakturyHtml(l)+'<button class=duzy data-a=fvdruk data-i=zl>🖨 Drukuj zestawienie</button><h4 style="color:var(--m);margin:14px 0 0">Pojedyncze zlecenia</h4>':''}${sh.map(j=>k==='bt'&&!TRYB?wierszBk(j):kaf(j)).join('')}`:'<small>pusto</small>'}${sh.length<l.length?'<small>Pokazuję 40 najnowszych. Resztę znajdziesz wyszukiwarką.</small>':''}`;
+${k==='fak'?fakturyHtml(l)+'<button class=duzy data-a=fvdruk data-i=zl>🖨 Drukuj zestawienie</button><h4 style="color:var(--m);margin:14px 0 0">Pojedyncze zlecenia</h4>':''}${k==='done'?plikHtml():''}${sh.map(j=>k==='bt'&&!TRYB?wierszBk(j):kaf(j)).join('')}`:'<small>pusto</small>'}${sh.length<l.length?'<small>Pokazuję 40 najnowszych. Resztę znajdziesz wyszukiwarką.</small>':''}`;
 }
 AKCJE.grz=async({i})=>{GRUPA=i;render()};
 
@@ -72,7 +72,7 @@ AKCJE.zedit=async()=>{
 <label>Urządzenie z magazynu</label><select id=a_dev><option value="">—</option>${opts(devs)}</select>
 <div class=row><button id=a_go>Wstaw do podglądu</button><button id=a_cen>Ceny z cennika</button></div></div>
 ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${esc(j.ord)} · ${esc(j.city)}</b> <small data-info></small><br><small>${esc(j.what||'')}</small>
-<div class=row2 style="grid-template-columns:2fr 1fr 1fr"><input type=date data-p=date value="${j.date||''}"><input type=time data-p=start value="${j.start||''}"><input type=number inputmode=decimal data-p=price placeholder="zł" value="${j.price||''}"></div><select data-p=status>${opcjeSt(doPotw(j)?DP:j.status)}</select></div>`).join('')}
+<div class=row2 style="grid-template-columns:2fr 1fr 1fr"><input type=date data-p=date value="${j.date||''}"><input type=time data-p=start value="${j.start||''}"><input type=number inputmode=decimal data-p=price placeholder="zł" value="${j.price||''}"></div>${zKafelkow(j)}<select data-p=status>${opcjeSt(doPotw(j)?DP:j.status)}</select></div>`).join('')}
 <div class=row><button id=x>Anuluj</button><button class=p id=zok>✔ Zatwierdź</button></div>`);
  const rows=[...o.querySelectorAll('[data-r]')],extra=list.map(()=>({})),el=(r,p)=>r.querySelector('[data-p='+p+']');
  const info=()=>rows.forEach((r,k)=>{const x=extra[k];r.querySelector('[data-info]').textContent=[x.ord&&'→ '+x.ord,x.dev&&'📦 '+x.dev].filter(Boolean).join(' · ')});
@@ -268,7 +268,7 @@ const RAMKI={home:''};
 // W trakcie pisania w ramce nic się nie odświeża (chyba że coś w niej kliknięto)
 function pokazRamki(w,zawsze){
  const a=$('#dopr'),bylo=RAMKI[w];
- if(!a||!zawsze&&a.contains&&a.contains(document.activeElement)&&document.activeElement.dataset.bf)return;
+ if(!a||!zawsze&&a.contains&&a.contains(document.activeElement)&&(document.activeElement.dataset.bf||document.activeElement.dataset.uf))return;
  if(ramki(w)!==bylo||zawsze)a.innerHTML=RAMKI[w];
 }
 AKCJE.umg=async({i})=>{UMR.g=UMR.g===+i?-1:+i;pokazRamki('home',true)};
@@ -290,11 +290,63 @@ const listaFv=()=>S.jobs.filter(j=>doFakt(j)&&(j.date<iso(new Date())||!jobsOf(j
 const nrF=(j,czerw)=>{const n=String(j.nr||'').trim();return n?'nr '+esc(n):czerw('brak nr zlecenia')};
 // Dojazd zaznaczony, a kwoty nie ma. Wpisane zero (pole tz) znaczy, że tak ma być
 const brakDoj=j=>!!j.travPaid&&!+j.trav&&!j.tz;
-const brakiF=l=>[l.some(j=>!+j.price||brakDoj(j))&&'brak kwoty',l.some(j=>!String(j.nr||'').trim())&&'brak nr zlecenia'].filter(Boolean).join(' · ');
+const brakiF=l=>[['brak kwoty',j=>!cenaJ(j)||brakDoj(j)],['brak nr zlecenia',j=>!String(j.nr||'').trim()]].map(([t,f])=>{const n=l.filter(f).length;return n&&(l.length>1?t+' w '+n+' z '+l.length:t)}).filter(Boolean).join(' · ');
+/* Usługi przy fakturach. j.us = [{k: usługa, c: cena, n: ilość, t: znacznik kolejności}], bez pozycji pola nie ma.
+   Wyklikane usługi zastępują kwotę wpisaną w zleceniu (cenaJ w dane.js), ona sama zostaje w j.price */
+const USL=[['LOK','LOK'],['CAN','CAN'],['TACHO','CAN/TACHO'],['SERWIS','SERWIS'],['DEM','DEM'],['PRZEK','PRZEKŁADKA']],nazU=k=>(USL.find(x=>x[0]===k)||[k,k])[1];
+let EU=null; // otwarte pole usługi: {id zlecenia, k usługa, t poprawianej pozycji albo 0 = nowa, c i n wpisane}
+let NRE=null; // otwarte pole numeru: {id, x wpisane}
+const pozU=(j,t)=>(j.us||[]).find(u=>u.t===t);
+const ostU=()=>S.jobs.reduce((a,x)=>(x.us||[]).reduce((b,u)=>Math.max(b,u.t||0),a),0);
+// Ostatnio wpisana cena tej usługi u tego zleceniodawcy
+const ostCena=(ord,k)=>S.jobs.filter(x=>x.ord===ord).flatMap(x=>x.us||[]).reduce((a,u)=>u.k===k&&(!a||u.t>a.t)?u:a,null)?.c??'';
+const zKafelkow=j=>j.us?`<small data-zk style="color:var(--g);font-weight:700">z kafelków: ${kwF(sumaUs(j))}</small>`:'';
+const uslHtml=j=>{
+ const us=j.us||[],e=EU&&EU.id===j.id?EU:null,mam=e&&e.t?pozU(j,e.t):null;
+ return`<div class=usl>${USL.map(([k,n])=>`<button data-a=us data-i="${j.id}" data-k=${k} class="${e&&!e.t&&e.k===k?'ot':''}">${n}</button>`).join('')}</div>
+${e?`<div class=usp><b>${mam?'Popraw: ':''}${nazU(e.k)}</b><button data-a=usz aria-label="Zamknij">✕</button><label>Cena<input id=us_c data-uf=c type=search inputmode=decimal enterkeyhint=next autocomplete=off value="${esc(String(e.c))}"></label><label>Ilość<input id=us_n data-uf=n type=search inputmode=numeric enterkeyhint=done autocomplete=off value="${esc(String(e.n))}"></label><button class=p data-a=usok data-i="${j.id}">OK</button>${mam?`<button data-a=usx data-i="${j.id}">Usuń pozycję</button>`:''}</div>`:''}
+${us.map(u=>`<button class="usw${mam===u?' ot':''}" data-a=use data-i="${j.id}" data-t=${u.t}><span>✏ ${nazU(u.k)}: ${kwF(u.c)} × ${u.n}</span><b>${kwF(u.c*u.n)}</b></button>`).join('')}${us.length?`<div class=uss><span>Montaże razem</span><b>${kwF(sumaUs(j))}</b></div>`:''}`};
+const fvRys=()=>{if(V==='jobs'){const e=$('#jl');if(e)e.innerHTML=jobsList()}else pokazRamki('home',true);odswiezOkno()};
+// Pole w oknie leży nad tym samym polem na ekranie, dlatego ostatnie. Cała treść zaznaczona: pisanie od razu ją zastępuje
+const wPole=id=>{const l=[...document.querySelectorAll(id)],e=l[l.length-1];if(e&&e.select){e.focus({preventScroll:true});e.select();e.scrollIntoView({block:'center'})}};
+const cenaPole=c=>String(c).replace('.',',');
+AKCJE.us=async({b,j})=>{NRE=null;EU={id:j.id,k:b.dataset.k,t:0,c:cenaPole(ostCena(j.ord,b.dataset.k)),n:1};fvRys();wPole('#us_c')};
+AKCJE.use=async({b,j})=>{const u=pozU(j,+b.dataset.t);if(!u)return;NRE=null;EU={id:j.id,k:u.k,t:u.t,c:cenaPole(u.c),n:u.n};fvRys();wPole('#us_c')};
+AKCJE.usz=async()=>{EU=null;fvRys()};
+AKCJE.usok=async({j})=>{
+ if(!EU||!j)return;
+ const c=Math.round(+String(EU.c).replace(/\s|zł/g,'').replace(',','.')*100)/100,n=+String(EU.n).trim();
+ if(!(c>0)){wPole('#us_c');return toast('Wpisz cenę')}
+ if(!(n>0)||n%1){wPole('#us_n');return toast('Wpisz ilość')}
+ const m=zapamietaj(),u=EU.t&&pozU(j,EU.t),t=Math.max(Date.now(),ostU()+1),k=EU.k;
+ if(u)Object.assign(u,{c,n,t});else j.us=[...j.us||[],{k,c,n,t}];
+ EU=null;save();render();cofka(m,(u?'Poprawione: ':'Dodane: ')+nazU(k)+' '+kwF(c)+' × '+n);
+};
+AKCJE.usx=async({j})=>{
+ const u=EU&&j&&pozU(j,EU.t);if(!u)return;
+ const m=zapamietaj();j.us=j.us.filter(x=>x!==u);if(!j.us.length)delete j.us;
+ EU=null;save();render();cofka(m,'Usunięte: '+nazU(u.k)+' '+kwF(u.c)+' × '+u.n);
+};
+// Brak numeru: czerwona ramka otwiera pole. Wpisany numer poprawia się w „Edytuj”
+const nrHtml=j=>String(j.nr||'').trim()?`<span style="display:inline-block;border:2px solid var(--a);border-radius:8px;padding:2px 8px;margin-bottom:4px;font-weight:800;overflow-wrap:anywhere">${nrF(j,x=>x)}</span><br>`:NRE&&NRE.id===j.id?`<div class=nrp><input id=nr_f data-uf=nr type=search autocapitalize=none autocorrect=off spellcheck=false enterkeyhint=done autocomplete=off placeholder="Nr zlecenia" aria-label="Nr zlecenia" value="${esc(NRE.x)}"><button class=p data-a=nrok data-i="${j.id}">OK</button><button data-a=nrz aria-label="Zamknij">✕</button></div>`:`<button class=nrb data-a=nrw data-i="${j.id}">brak nr zlecenia</button><br>`;
+AKCJE.nrw=async({i})=>{EU=null;NRE={id:i,x:''};fvRys();wPole('#nr_f')};
+AKCJE.nrz=async()=>{NRE=null;fvRys()};
+AKCJE.nrok=async({j})=>{
+ if(!NRE||!j)return;
+ const x=NRE.x.trim();if(!x){wPole('#nr_f');return toast('Wpisz numer')}
+ const m=zapamietaj();j.nr=x;NRE=null;save();render();cofka(m,'Nr zlecenia: '+x);
+};
+// Wpisane trzymamy osobno, żeby odświeżenie ekranu go nie skasowało
+document.addEventListener('input',e=>{const k=e.target.dataset?.uf;if(k==='nr'){if(NRE)NRE.x=e.target.value}else if(k&&EU)EU[k]=e.target.value});
+document.addEventListener('keydown',e=>{
+ const k=e.target.dataset?.uf;if(!k||e.key!=='Enter')return;
+ e.preventDefault();
+ if(k==='c')wPole('#us_n');else e.target.closest('.usp,.nrp').querySelector('[data-a=usok],[data-a=nrok]').click();
+});
 const fakturyHtml=L=>grupyF(L).map(([k,l])=>{
  const otw=!!FVR.otw[k],[d]=k.split('|');
  return`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><button data-a=fvg data-i="${esc(k)}" aria-expanded=${otw} style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;font-size:16px"><span>${otw?'▾':'▸'} <b>${esc(l[0].ord)}</b><br><small style="font-weight:400">${lab(d)} · zleceń: ${l.length}</small>${brakiF(l)?`<br><small style="color:#ff7b7b;font-weight:800">${brakiF(l)}</small>`:''}</span><b style="color:var(--g);white-space:nowrap">${kwF(sumaF(l))}</b></button>
-${otw?l.map(j=>`<div style="border-top:1px solid #334155;padding:8px 0;overflow:hidden">${edRam(j)}<span style="display:inline-block;border:2px solid var(--a);border-radius:8px;padding:2px 8px;margin-bottom:4px;font-weight:800;overflow-wrap:anywhere">${nrF(j,x=>'<span style="color:#ff7b7b">'+x+'</span>')}</span><br><b>${j.what?esc(j.what):'<span style="color:#ff7b7b">brak opisu</span>'}</b><br>${+j.price?kwF(+j.price):'<b style="color:#ff7b7b">brak kwoty</b>'}${+j.trav?'<br>Dojazd: '+kwF(+j.trav):brakDoj(j)?'<br>Dojazd: <b style="color:#ff7b7b">brak kwoty</b>':''}<br><small>${esc(j.city)}${j.addr?', '+esc(j.addr):''}</small></div>`).join('')+`<div style="border-top:1px solid #334155;padding:8px 0"><b>Razem: ${kwF(sumaF(l))}</b></div>`:''}
+${otw?l.map(j=>`<div style="border-top:1px solid #334155;padding:8px 0;overflow:hidden">${edRam(j)}${nrHtml(j)}<b>${j.what?esc(j.what):'<span style="color:#ff7b7b">brak opisu</span>'}</b>${uslHtml(j)}<div>${j.us?'':+j.price?'Wpisane w zleceniu: '+kwF(+j.price):'<b style="color:#ff7b7b">brak kwoty</b>'}</div>${+j.trav?'Dojazd: '+kwF(+j.trav)+'<br>':brakDoj(j)?'Dojazd: <b style="color:#ff7b7b">brak kwoty</b><br>':''}<small>${esc(j.city)}${j.addr?', '+esc(j.addr):''}</small></div>`).join('')+`<div style="border-top:1px solid #334155;padding:8px 0"><b>Razem: ${kwF(sumaF(l))}</b></div>`:''}
 <button data-a=fvok data-i="${esc(k)}" style="width:100%;margin-top:6px;background:var(--g);color:#04210f">✔ Faktura wystawiona</button></div>`}).join('');
 function ramkaFv(){
  const L=listaFv();
@@ -320,11 +372,11 @@ function odswiezOkno(){
  o.querySelector('#fv_t').innerHTML=trescOkna();
 }
 AKCJE.fvokno=async()=>oknoFaktur(false);
-AKCJE.fvg=async({i})=>{FVR.otw[i]=!FVR.otw[i];if(V==='jobs'){const e=$('#jl');if(e)e.innerHTML=jobsList()}else pokazRamki('home',true);odswiezOkno()};
+AKCJE.fvg=async({i})=>{FVR.otw[i]=!FVR.otw[i];EU=null;NRE=null;fvRys()};
 AKCJE.fvok=async({i,b})=>{
  // odhacza dokładnie to, co widać w tym miejscu
  const L=(b&&b.closest&&b.closest('.ov')?listaOkna():V==='jobs'?S.jobs.filter(doFakt):listaFv()).filter(j=>j.date+'|'+j.ord===i);if(!L.length)return;
- const m=zapamietaj();L.forEach(j=>j.fv=iso(new Date()));save();render();
+ const m=zapamietaj();EU=null;NRE=null;L.forEach(j=>j.fv=iso(new Date()));save();render();
  cofka(m,'✔ '+L[0].ord+': faktura wystawiona'+(S.jobs.some(doFakt)?'':'. Wszystko zafakturowane'));
 };
 AKCJE.fvj=async({j})=>{const m=zapamietaj();j.fv=iso(new Date());save();render();cofka(m,'🧾 Faktura wystawiona: '+j.city)};
@@ -333,9 +385,60 @@ AKCJE.fvcof=async({j})=>{const m=zapamietaj();j.fv='nie';save();render();cofka(m
 AKCJE.fvdruk=async({i})=>{
  const L=i==='start'?listaFv():i==='zl'?S.jobs.filter(doFakt):listaOkna();if(!L.length)return;
  let box=$('#wydruk');if(!box){box=document.createElement('div');box.id='wydruk';document.body.appendChild(box)}
- box.innerHTML=`<h2>Zestawienie do faktur, ${lab(iso(new Date()))}.${iso(new Date()).slice(0,4)}</h2>${grupyF(L).map(([k,l])=>`<div style="break-inside:avoid"><h3>${esc(l[0].ord)}, ${lab(l[0].date)}.${l[0].date.slice(0,4)}</h3><table><tr><th style="width:16%">Nr zlecenia</th><th style="width:32%">Co zrobione</th><th style="width:14%">Kwota netto</th><th style="width:14%">Dojazd</th><th>Miejsce</th></tr>${l.map(j=>{const m=esc(j.formatted||[j.city,j.addr].filter(Boolean).join(', '));return`<tr><td><b>${nrF(j,x=>x)}</b></td><td>${esc(j.what||'brak opisu')}${j.note?'<br><small>'+esc(j.note)+'</small>':''}</td><td>${+j.price?kwF(+j.price):'brak kwoty'}</td><td>${+j.trav?kwF(+j.trav):brakDoj(j)?'<b>brak kwoty</b>':j.travPaid?'0 zł':'–'}</td><td>${m}</td></tr>`}).join('')}</table><p><b>Razem netto: ${kwF(sumaF(l))}</b></p></div>`).join('')}<p>Wszystko razem: ${kwF(sumaF(L))}</p>`;
+ box.innerHTML=`<h2>Zestawienie do faktur, ${lab(iso(new Date()))}.${iso(new Date()).slice(0,4)}</h2>${grupyF(L).map(([k,l])=>`<div style="break-inside:avoid"><h3>${esc(l[0].ord)}, ${lab(l[0].date)}.${l[0].date.slice(0,4)}</h3><table><tr><th style="width:16%">Nr zlecenia</th><th style="width:32%">Co zrobione</th><th style="width:14%">Kwota netto</th><th style="width:14%">Dojazd</th><th>Miejsce</th></tr>${l.map(j=>{const m=esc(j.formatted||[j.city,j.addr].filter(Boolean).join(', '));return`<tr><td><b>${nrF(j,x=>x)}</b></td><td>${j.us?j.us.map(u=>nazU(u.k)+': '+kwF(u.c)+' × '+u.n).join('<br>')+(j.what?'<br><small>'+esc(j.what)+'</small>':''):esc(j.what||'brak opisu')}${j.note?'<br><small>'+esc(j.note)+'</small>':''}</td><td>${cenaJ(j)?kwF(cenaJ(j)):'brak kwoty'}</td><td>${+j.trav?kwF(+j.trav):brakDoj(j)?'<b>brak kwoty</b>':j.travPaid?'0 zł':'–'}</td><td>${m}</td></tr>`}).join('')}</table><p><b>Razem netto: ${kwF(sumaF(l))}</b></p></div>`).join('')}<p>Wszystko razem: ${kwF(sumaF(L))}</p>`;
  window.print();
 };
+/* Plik dla Budżetu na laptopie: jeden, zaszyfrowany hasłem do szyfrowania, zawsze od nowa w całości.
+   Folder wybiera się raz, potem plik zapisuje się sam po każdej zmianie. Nazwę i pola zna Budżet (z_organizer.js): bez niego ich nie zmieniać.
+   poz: st fv = zafakturowane, bez = czeka na fakturę, um = umówione; z = które zlecenie; co, n, c = usługa, ilość, cena */
+const plikNazwa=()=>'Organizer_do_budzetu'+(TESTUJE?'_TEST':'')+'.organizer';
+const plikDane=()=>{
+ const poz=[];
+ S.jobs.filter(j=>j.date&&(j.status==='Wykonane'||j.status==='Zaplanowane')).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||'')||a.ord.localeCompare(b.ord)).forEach(j=>{
+  const st=j.status==='Zaplanowane'?'um':doFakt(j)?'bez':'fv',w=(co,n,c)=>poz.push({st,z:j.id,data:j.date,firma:j.ord,nr:String(j.nr||'').trim(),gdzie:j.city||'',co,n,c});
+  if((j.us||[]).length)j.us.forEach(u=>w(nazU(u.k),u.n,u.c));else w('bez podziału',1,+j.price||0);
+  if(+j.trav)w('DOJAZD',1,+j.trav);
+ });
+ return{v:1,test:TESTUJE?1:0,plan:S.plan.m,poz}};
+const plikUmie=()=>LAPTOP&&'showDirectoryPicker'in window;
+const K_FOL='petla3-folder'; // sama nazwa folderu, do napisu na ekranie
+const PLB={ost:'',stan:'',kiedy:'',trwa:null,jeszcze:false,pytal:false,mowil:''}; // ost: co leży w pliku, stan: '' | ok | zgoda | haslo | folder | blad
+const PLB_T={zgoda:'Chrome nie dostał zgody na folder. Kliknij „Zapisz do folderu” i zezwól',haslo:'Najpierw ustaw hasło do szyfrowania w Ustawieniach',folder:'Nie ma już tego folderu. Kliknij „Zmień folder”',blad:'Nie udało się zapisać pliku. Kliknij „Zapisz do folderu”'};
+const plikStan=()=>PLB.stan==='ok'?`<small style="color:var(--g);font-weight:700">✔ Dla Budżetu zapisuje się samo, ostatnio o ${PLB.kiedy.slice(11)}</small>`:`${PLB.stan?`<small style="color:#ff7b7b;font-weight:800">${PLB_T[PLB.stan]}</small>`:''}<button class=duzy data-a=plik>📁 Zapisz do folderu</button>`;
+const plikHtml=()=>{if(!plikUmie())return'';const n=localStorage.getItem(K_FOL);return`<div id=plb>${plikStan()}</div>${n?`<div style="display:flex;align-items:center;gap:8px"><small style="overflow-wrap:anywhere">Folder: ${esc(n)}</small><button data-a=plikf style="margin:4px 0;padding:6px 10px;font-size:13px">Zmień folder</button></div>`:''}`};
+const plikNowyStan=(s,klik)=>{
+ PLB.stan=s;const e=$('#plb');if(e)e.innerHTML=plikStan();
+ if(s==='ok')PLB.mowil='';else if(klik||s!=='zgoda'&&PLB.mowil!==s){PLB.mowil=s;toast('✖ '+(klik?'':'Plik dla Budżetu: ')+PLB_T[s])} // sam z siebie mówi raz, nie po każdej zmianie
+};
+const nowyFolder=async()=>{const f=await window.showDirectoryPicker({mode:'readwrite',startIn:'documents'});await skrytka.zapisz([['folder',f]]);localStorage.setItem(K_FOL,f.name);return f};
+// klik: użytkownik nacisnął, więc wolno pytać Chrome o zgodę. nowy: ma wybrać folder
+async function plikZapisz(klik,nowy){
+ if(!plikUmie()||!GOTOWE)return;
+ if(!hasloKopii()){if(klik||localStorage.getItem(K_FOL))plikNowyStan('haslo',klik);return}
+ let f=nowy?null:(await skrytka.czytaj(['folder'])).folder;
+ if(!f){if(!klik)return;f=await nowyFolder()}
+ else if(await f.queryPermission({mode:'readwrite'})!=='granted'&&!(klik&&await f.requestPermission({mode:'readwrite'})==='granted'))return plikNowyStan('zgoda',klik===true);
+ const n=plikNazwa(),d=plikDane(),ost=n+hasloKopii()+JSON.stringify(d);
+ if(!klik&&ost===PLB.ost&&PLB.stan==='ok')return;
+ const t=new Date(),kiedy=iso(t)+' '+pad(t.getHours())+':'+pad(t.getMinutes()),x=await zaszyfruj({...d,kiedy});
+ if(!zaszyfrowane(x))return plikNowyStan('haslo',klik); // zwykłym tekstem nigdy
+ const w=await(await f.getFileHandle(n,{create:true})).createWritable();await w.write(JSON.stringify(x));await w.close();
+ PLB.ost=ost;PLB.kiedy=kiedy;plikNowyStan('ok');
+ if(klik===true){if(V==='jobs')render();toast('✔ Zapisane w folderze „'+f.name+'”. Dalej zapisuje się samo')}
+}
+// Jeden zapis naraz. Zmiana w trakcie zapisu idzie zaraz po nim
+const doBudzetu=(klik,nowy)=>{
+ if(PLB.trwa&&!klik){PLB.jeszcze=true;return PLB.trwa}
+ const p=(PLB.trwa||Promise.resolve()).then(()=>plikZapisz(klik,nowy)).catch(e=>{if(e.name!=='AbortError')plikNowyStan({NotAllowedError:'zgoda',SecurityError:'zgoda',NotFoundError:'folder'}[e.name]||'blad',klik)});
+ const c=p.then(()=>{if(PLB.trwa!==c)return;PLB.trwa=null;if(PLB.jeszcze){PLB.jeszcze=false;return doBudzetu()}});
+ return PLB.trwa=c;
+};
+let plbCzas=null;
+poZapisie=()=>{if(plikUmie()&&localStorage.getItem(K_FOL)){clearTimeout(plbCzas);plbCzas=setTimeout(doBudzetu,1500)}};
+AKCJE.plik=()=>doBudzetu(true);
+AKCJE.plikf=()=>doBudzetu(true,true);
+// Chrome po otwarciu programu czasem chce zgody na folder, a zapytać wolno mu dopiero po kliknięciu. Program pyta wtedy sam, raz na otwarcie
+document.addEventListener('click',e=>{if(PLB.stan==='zgoda'&&!PLB.pytal&&!ZAMK&&!e.target.closest('[data-a=plik],[data-a=plikf]')){PLB.pytal=true;doBudzetu('pierwsze')}});
 // „Czekamy”: odkłada zlecenie bez terminu do wybranego dnia
 AKCJE.czkon=async({j})=>{const m=zapamietaj();delete j.cz;save();render();cofka(m,'▶ Już nie czekamy: '+j.city)};
 AKCJE.czek=async({j})=>{

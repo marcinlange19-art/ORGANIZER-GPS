@@ -27,7 +27,7 @@ function przelacz(t, id, dane, wsp) {
   TST.t = t ? 1 : 0; TST.id = id; zapiszTst();
   wczytajDane(); wczytajWspolne();
   SY.stan = SY.opis = ''; SY.pytano = false;
-  render();
+  render(); poZapisie();
 }
 
 // Włącza albo wyłącza z tego urządzenia. zostaw: numery zleceń z testu, które mają zostać jako prawdziwe

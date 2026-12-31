@@ -112,7 +112,7 @@ kto:sekF('kto','Kto i gdzie',otw('kto'),`${ordIn(j)}
 <input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
 <div id=geostat></div>${dal('co','co i za ile')}`),
 co:sekF('co','Co i za ile',otw('co'),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what)}</textarea>
-<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">
+<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">${zKafelkow(j)}
 ${poleTrav(j,isTravPaid)}
 <label>Czas pracy w godzinach (np. 1,5) albo w minutach (np. 90)</label>${szybkie('h',CZASY)}<input id=h type=search inputmode=decimal value="${fhi(j.h||1)}">
 ${rzad('mag','Cennik i magazyn',`<label for=usl>Usługa z cennika</label><select id=usl></select><div id=usl_info></div>
@@ -350,7 +350,7 @@ function findForm(j){j=j||{};let w2pref={all:null,morn:'morn',aft:'aft'}[poraZ(j
 <div id=geostat></div>
 <label>Czas pracy w godzinach (np. 1,5) albo w minutach (np. 90)</label>${szybkie('h',CZASY)}<input id=h type=search inputmode=decimal value="${fhi(j.h||1)}">
 ${sekF('co','Co i za ile',!(j.id&&(j.what||+j.price)),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what||'')}</textarea>
-<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">
+<label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">${zKafelkow(j)}
 ${poleTrav(j,isTravPaid)}`)}
 ${sekF('kiedy','Kiedy pasuje klientowi',!!j.date||!!(j.wf||j.wt||j.rn),`<label>Klient podał konkretny dzień? (nieobowiązkowe, godzina też)</label>${szybkie('want',DNISZ())}
 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">

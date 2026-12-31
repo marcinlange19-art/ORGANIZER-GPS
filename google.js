@@ -405,7 +405,7 @@ const K_SZYFR = 'petla3-szyfr', KLUCZE = new Map(); // policzone klucze, tylko w
 const szyfrZapis = () => { try { return JSON.parse(pam.get(K_SZYFR) || 'null') || {}; } catch (_) { return {}; } };
 const hasloKopii = () => szyfrZapis().h || '';
 const czyszczoneHaslo = t => String(t).normalize('NFC').trim();
-const zapiszHaslo = (h, sol) => pam.set(K_SZYFR, JSON.stringify({ h, sol }));
+const zapiszHaslo = (h, sol) => { pam.set(K_SZYFR, JSON.stringify({ h, sol })); poZapisie(); };
 const nowaSol = () => b64(crypto.getRandomValues(new Uint8Array(16)));
 const b64duze = b => { let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(t); };
 const zaszyfrowane = d => !!(d && d.szyfr);
@@ -583,10 +583,10 @@ function ordDoPorownania(o, jobs) {
   return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
 }
 
-const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', rn: 'Rano', tz: 'Dojazd za 0 zł', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
+const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', us: 'Usługi', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', rn: 'Rano', tz: 'Dojazd za 0 zł', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
 function roznice(x, y) {
   if (!x) return 'usunięte';
-  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : ['sob', 'dp', 'rn', 'tz'].includes(k) ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'fv' ? (w === 'nie' ? 'do wystawienia' : 'wystawiona ' + lab(w)) : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
+  const pokaz = (k, w) => k === 'fix' ? (w === false ? 'nie' : 'tak') : ['sob', 'dp', 'rn', 'tz'].includes(k) ? (w ? 'tak' : 'nie') : w === undefined || w === null || w === '' ? 'puste' : ['date', 'from', 'to', 'zd'].includes(k) ? lab(w) : k === 'np' ? lab(w.d) + ' ' + w.s : k === 'fv' ? (w === 'nie' ? 'do wystawienia' : 'wystawiona ' + lab(w)) : k === 'us' ? w.map(u => nazU(u.k) + ' ' + kwF(u.c) + ' × ' + u.n).join(', ') : k === 'cz' ? lab(w.d) + (w.p ? ' · ' + w.p : '') : k === 'h' ? fh(+w) : k === 'price' || k === 'trav' || k === 'p' ? w + ' zł' : String(w);
   const l = Object.keys(ETYK).filter(k => (k in x || (y && k in y)) && (!y || !rowne(x[k], y[k])) && !(!y && (x[k] === undefined || x[k] === null || x[k] === '')));
   return l.map(k => ETYK[k] + ': ' + pokaz(k, x[k])).join('\n') || 'inny punkt adresu na mapie';
 }
