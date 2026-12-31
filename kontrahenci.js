@@ -101,6 +101,7 @@ function ordEditForm(oldName){
    const count=S.jobs.filter(j=>j.ord===oldName).length;
    if(count>0&&!await askC(`Zmieniasz nazwę z „${oldName}” na „${newName}”.\n\nZaktualizować nazwę w ${count} zleceniach w historii?`,'Tak, zaktualizuj','Anuluj'))return;
    od.dawne=[...new Set([...(od.dawne||[]),oldName])]; // przy łączeniu z Dyskiem wiadomo, że to ta sama firma
+   if(FIRMA===od.n)FIRMA=newName;
    od.n=newName;
    S.jobs.forEach(j=>{if(j.ord===oldName)j.ord=newName});
   }

@@ -74,10 +74,13 @@ ${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, 
 <input id=dom_adr type=search autocomplete=off placeholder="np. Bydgoszcz, Gdańska 10" value="${esc(adresTekst(S.dom,S.domAdr))}"><div id=dom_stat></div>
 <small>Rano trasa liczy się z domu. W czasie blokady bez adresu też jesteś w domu. Puste pole: rano ruszasz z adresu firmy.</small>
 <div class=row><button class=p data-a=dom_sv>Zapisz adres domu</button></div>`],
-['plan','🎯 Zarobki i wygląd','dzień '+zlote(S.plan.d)+' zł',sekcjaWyglad],
 ['powiad','🔔 Powiadomienia',off?'wyłączone: '+off:'ON',sekcjaPowiadomienia],
+['zarob','📊 Wygląd zarobków',WZORY.find(x=>x[0]===wyg('bil'))[1],sekcjaZarob],
+['plan','🎯 Plany','dzień '+zlote(S.plan.d)+' zł, miesiąc '+zlote(S.plan.m)+' zł',sekcjaPlany],
+['kolz','🎨 Kolory zarobków','',sekcjaKolZar],
+['kols','🎨 Kolory zleceń','',sekcjaKolZl],
 ['ords','🏢 Zleceniodawcy, cenniki, magazyn','firmy: '+S.ords.length,()=>`<small>„Płaci dojazd” ustawia, czy w nowym zleceniu dojazd jest od razu zaznaczony.</small><div class=row style="margin:0 0 8px"><input id=newo type=search placeholder="Nazwa nowego zleceniodawcy" style="flex:1;margin:0"><button class=p data-a=oadd>＋ Dodaj</button></div>
-${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</small>':''}${o.disc?` <small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o)}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button class="${placiDojazd(o.n)?'on-g':''}" aria-pressed=${placiDojazd(o.n)} data-a=odoj data-i="${esc(o.n)}">🚗 ${placiDojazd(o.n)?'Płaci dojazd':'Nie płaci dojazdu'}</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}`],
+${S.ords.map(o=>`<div class=pod><button class=tyt data-a=firma data-i="${esc(o.n)}" aria-expanded=${FIRMA===o.n}>${FIRMA===o.n?'▾':'▸'} ${esc(o.n)}${o.arch?'<small>(ukryty)</small>':''}</button>${FIRMA!==o.n?'':`<div class=ust_t>${o.disc?`<small style="color:var(--a)">(rabat ${o.disc}\%)</small>`:''}${stockSum(o).replace(/^<br>/,o.disc?'<br>':'')}<div class=row><button data-a=oedit data-i="${esc(o.n)}">✏ Edytuj</button><button data-a=price data-i="${esc(o.n)}">💲 Cennik</button><button data-a=stock data-i="${esc(o.n)}">📦 Magazyn</button><button class="${placiDojazd(o.n)?'on-g':''}" aria-pressed=${placiDojazd(o.n)} data-a=odoj data-i="${esc(o.n)}">🚗 ${placiDojazd(o.n)?'Płaci dojazd':'Nie płaci dojazdu'}</button><button data-a=oarch data-i="${esc(o.n)}">${o.arch?'Pokaż':'Ukryj'}</button><button class=d data-a=odel data-i="${esc(o.n)}">Usuń</button></div></div>`}</div>`).join('')||'<small>Pojawią się przy pierwszym zleceniu.</small>'}`],
 ['kier','🧭 Stałe kierunki',kierunki().length,()=>`<div style="margin-top:8px"><small>Luźna sugestia: w wybrany dzień program chętniej podpowiada zlecenia w tę stronę. Niczego nie blokuje. Pusta lista wyłącza tę zasadę.</small>
 <div id=kier_l style="margin-top:10px">${kierunki().map(wierszKier).join('')}</div>
 <div class=row><button data-a=kier_plus>＋ Dodaj kierunek</button><button class=p data-a=kier_sv>Zapisz kierunki</button></div></div>`],
@@ -93,7 +96,7 @@ ${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</sm
   <input type=checkbox id=et_act ${S.etat&&S.etat.active?'checked':''} style="width:20px;height:20px;margin:0">
   <b>Włącz tryb pracy na etacie</b>
  </label>
- <label>Tryb planowania zmian</label>
+ <div id=et_pola style="${S.etat&&S.etat.active?'':'display:none'}"><label>Tryb planowania zmian</label>
  <select id=et_mode>
   <option value="cycle" ${(S.etat&&S.etat.mode)!=='manual'?'selected':''}>🔁 Cykl 1-tygodniowy (standard: naprzemiennie I i II zmiana)</option>
   <option value="manual" ${(S.etat&&S.etat.mode)==='manual'?'selected':''}>✍️ Grafik z ręki / nieregularny (sam klikasz zmiany w kalendarzu)</option>
@@ -115,8 +118,8 @@ ${S.ords.map(o=>`<div class=card><b>${esc(o.n)}</b>${o.arch?'<small>(ukryty)</sm
    <option value="morn" ${(S.etat&&S.etat.cycleType)==='morn'?'selected':''}>☀️ I zmiana (rano 6:00–14:00 · montaż po wyjeździe)</option>
    <option value="aft" ${(S.etat&&S.etat.cycleType)==='aft'?'selected':''}>🌙 II zmiana (popołudnie 14:00–22:00 · montaż rano)</option>
   </select>
- </div>
- <div class=row style="margin-top:10px">
+ </div></div>
+ <div class=row id=et_zap style="margin-top:10px${S.etat&&S.etat.active?'':';display:none'}">
   <button class=p data-a=etsv>Zapisz ustawienia etatu</button>
   ${Object.keys(S.etat.days||{}).length?`<button data-a=etclr>Wyczyść zamiany dni (${Object.keys(S.etat.days).length})</button>`:''}
  </div>
@@ -142,35 +145,47 @@ ${pam.get(K_KOPIA)?'<div class=row style="margin-bottom:10px"><button data-a=kpr
 ['test','🧪 Tryb testowy',TESTUJE?'WŁĄCZONY':maTest()?'wyłączony, test schowany':'wyłączony',sekcjaTest],
 ['help','📖 Instrukcja obsługi','',sekcjaInstrukcja]]};
 // Kafle: [klucz, części, nazwa i dopisek, gdy części jest kilka]. Kolejność użytkownika jest w WYG.ust, osobno na każdym urządzeniu
-const KAFLE=[['adr',['baza','dom','miasta'],'📍 Adresy','firma, dom, miejscowości'],['ords',['ords']],['planow',['kier','blocks','etat'],'🗓 Planowanie','kierunki, blokady czasu, etat'],['plan',['plan']],['powiad',['powiad']],['bezp',['dane','goog','klodka','nowytel'],'🔐 Dane i bezpieczeństwo','Dysk i kopie, Google, PIN, nowy telefon'],['test',['test']],['help',['help']]];
-const kafleKol=()=>{const k=(WYG.ust||[]).map(i=>KAFLE.find(x=>x[0]===i)).filter(Boolean);return[...k,...KAFLE.filter(x=>!k.includes(x))]};
+const KAFLE=[['adr',['baza','dom','miasta'],'📍 Adresy','firma, dom, miejscowości'],['ords',['ords']],['planow',['kier','blocks','etat'],'🗓 Planowanie','kierunki, blokady czasu, etat'],['plan',['powiad','zarob','plan','kolz','kols'],'🏠 Start i kolory','powiadomienia, zarobki, plany, kolory'],['bezp',['dane','goog','klodka','nowytel','test'],'🔐 Dane i bezpieczeństwo','Dysk i kopie, Google, PIN, nowy telefon, test'],['help',['help']]];
+// Kolejność użytkownika: najpierw zapamiętane klucze, które dalej istnieją, potem reszta. kl(x) = klucz pozycji
+const wKolejnosci=(zap,l,kl=x=>x[0])=>{const k=(zap||[]).map(i=>l.find(x=>kl(x)===i)).filter(Boolean);return[...k,...l.filter(x=>!k.includes(x))]};
+const kafleKol=()=>wKolejnosci(WYG.ust,KAFLE);
 function ekranUstawienia(){
  const l=SEKCJE(),cz=i=>l.find(y=>y[0]===i),otw=(KAFLE.find(k=>k[1].includes(UST))||[KAF])[0];
  const czesc=([k,t,st,f])=>`<div class=pod><button class=tyt data-a=ust data-i=${k} aria-expanded=${UST===k}>${UST===k?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button>${UST===k?`<div class=ust_t>${f()}</div>`:''}</div>`;
  return`<h2 style="font-size:20px;margin:6px 0">Ustawienia</h2><div id=kafle><div data-dz=ust>${kafleKol().map(([k,c,n,d])=>{
-  const o=otw===k,jedna=c.length===1&&cz(c[0]),t=jedna?jedna[1]:n,st=jedna?jedna[2]:d+(k==='planow'?' '+cz('etat')[2]:'');
+  const o=otw===k,jedna=c.length===1&&cz(c[0]),t=jedna?jedna[1]:n,st=jedna?jedna[2]:d+(k==='planow'?' '+cz('etat')[2]:k==='plan'&&cz('powiad')[2]!=='ON'?' · powiadomienia '+cz('powiad')[2]:k==='bezp'&&TESTUJE?' WŁĄCZONY':'');
   return`<div class="kf prz${o?' otw':''}" data-prz=${k}><div class=gl><button class=tyt data-a=${jedna?'ust':'kafel'} data-i=${jedna?c[0]:k} aria-expanded=${o}>${o?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button><button type=button class=uch data-u=${k} data-n="${t}" aria-label="Przesuń ${t}">≡</button></div>${o?`<div class=ust_t>${jedna?jedna[3]():c.map(i=>czesc(cz(i))).join('')}</div>`:''}</div>`}).join('')}</div></div><small style="display:block;margin-top:10px">ORGANIZER GPS · wersja ${APP_VERSION}</small>`;
 }
 // Otwarty kafel ma być widoczny od góry, gdy zamknięcie poprzedniego go przesunęło
 const pokazKafel=()=>{const e=[...document.querySelectorAll('.kf.otw')].pop();if(e&&e.scrollIntoView&&e.getBoundingClientRect().top<120)e.scrollIntoView({block:'start'})};
-AKCJE.ust=async({i})=>{const o=UST===i;KAF=(KAFLE.find(k=>k[1].length>1&&k[1].includes(i))||[''])[0];UST=o?'':i;INS=-1;render();if(!o)pokazKafel()};
-AKCJE.kafel=async({i})=>{const o=KAF===i||UST&&KAFLE.find(k=>k[0]===i)[1].includes(UST);KAF=o?'':i;UST='';INS=-1;render();if(!o)pokazKafel()};
-let INS=-1; // otwarty kafelek instrukcji
-const sekcjaInstrukcja=()=>`<small>Stuknij to, o czym chcesz przeczytać. Otwarte jest zawsze jedno.</small>${INSTRUKCJA.map(([t,f],i)=>`<div class=ins><button data-a=ins data-i=${i} aria-expanded=${INS===i}>${INS===i?'▾':'▸'} ${t}</button>${INS===i?`<div>${f()}</div>`:''}</div>`).join('')}`;
-AKCJE.ins=async({i})=>{INS=INS===+i?-1:+i;render();const e=document.querySelector('.ins [aria-expanded=true]');if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'})};
-// Wygląd zarobków na Starcie, kolory i plany w jednym miejscu
-function sekcjaWyglad(){
- const t=iso(new Date()),kolory=(k,n,v)=>`<div class=ins><button data-a=kolo data-i=${k} aria-expanded=${KOLO===k}><i class=kr style="background:${v};width:22px;height:22px;vertical-align:-5px;margin-right:10px"></i>${n}</button>${KOLO!==k?'':`<div class=pal>${PALETA.map(([c,nz])=>`<button data-a=kol data-i="${k}|${c}" aria-pressed=${v===c} aria-label="${n}: ${nz}" style="background:${c};border-color:${v===c?'var(--a)':'transparent'}">${v===c?'✔':''}</button>`).join('')}</div>`}</div>`;
- return`<h3>Wygląd na Starcie</h3>${[['l','Linijka'],['p','Paski'],['k','Kółka']].map(([k,n])=>`<button class=wzor data-a=wygl data-i=${k} aria-pressed=${wyg('bil')===k}><b>${wyg('bil')===k?'✔ ':''}${n}</b>${bilans(t,k)}</button>`).join('')}
-<h3>Plany zarobków</h3><small>Od nich zależą paski na Starcie i kolory kwot przy dniach. Zleceń i kwot to nie zmienia.</small>
+AKCJE.ust=async({i})=>{const o=UST===i;KAF=(KAFLE.find(k=>k[1].length>1&&k[1].includes(i))||[''])[0];UST=o?'':i;DZI=INS=FIRMA='';render();if(!o)pokazKafel()};
+AKCJE.kafel=async({i})=>{const o=KAF===i||UST&&KAFLE.find(k=>k[0]===i)[1].includes(UST);KAF=o?'':i;UST='';DZI=INS=FIRMA='';render();if(!o)pokazKafel()};
+let FIRMA=''; // rozwinięty zleceniodawca
+AKCJE.firma=async({i})=>{FIRMA=FIRMA===i?'':i;render()};
+/* Instrukcja: dział, w nim tematy. Kolejność przestawia się przez ≡, osobno na każdym urządzeniu: WYG.ins = działy, WYG.inst = {dział: tematy} */
+let DZI='',INS=''; // otwarty dział i otwarty temat
+const dzialyKol=()=>wKolejnosci(WYG.ins,INSTRUKCJA),tematyKol=d=>wKolejnosci((WYG.inst||{})[d[0]],d[3].filter(Array.isArray));
+// Nagłówek między tematami ma sens tylko w kolejności z programu
+const tematyZNagl=d=>(WYG.inst||{})[d[0]]?tematyKol(d):d[3];
+const glIns=(a,k,o,n,d='')=>`<div class=gl><button class=tyt data-a=${a} data-i=${k} aria-expanded=${o}>${o?'▾':'▸'} ${n}${d?`<small>${d}</small>`:''}</button><button type=button class=uch data-u=${k} data-n="${n}" aria-label="Przesuń ${n}">≡</button></div>`;
+const sekcjaInstrukcja=()=>`<small>Stuknij dział, potem temat. Otwarte jest zawsze jedno.</small><div id=ins_d><div data-dz=ins>${dzialyKol().map(d=>{const o=DZI===d[0];return`<div class="pod prz" data-prz=${d[0]}>${glIns('dzi',d[0],o,d[1],d[2])}${o?`<div class=ust_t id=ins_t><div data-dz=tem>${tematyZNagl(d).map(t=>typeof t==='string'?`<small class=nagl>${t}</small>`:`<div class="ins prz" data-prz=${t[0]}>${glIns('ins',t[0],INS===t[0],t[1])}${INS===t[0]?`<div>${t[2]()}</div>`:''}</div>`).join('')}</div></div>`:''}</div>`}).join('')}</div></div>`;
+// Otwarty dział albo temat ma być widoczny od góry
+const pokazIns=s=>{const e=document.querySelector(s+' .gl>[aria-expanded=true]');if(e&&e.scrollIntoView&&e.getBoundingClientRect().top<120)e.scrollIntoView({block:'start'})};
+AKCJE.dzi=async({i})=>{DZI=DZI===i?'':i;INS='';render();pokazIns('.pod')};
+AKCJE.ins=async({i})=>{INS=INS===i?'':i;render();pokazIns('.ins')};
+/* „Start i kolory”: wygląd zarobków, plany, kolory. Każda część osobno */
+const WZORY=[['l','Linijka'],['p','Paski'],['k','Kółka']];
+const sekcjaZarob=()=>WZORY.map(([k,n])=>`<button class=wzor data-a=wygl data-i=${k} aria-pressed=${wyg('bil')===k}><b>${wyg('bil')===k?'✔ ':''}${n}</b>${bilans(iso(new Date()),k)}</button>`).join('')+'<small>Wygląd ustawiasz osobno na każdym urządzeniu.</small>';
+const kolory=(k,n,v)=>`<div class=ins><button data-a=kolo data-i=${k} aria-expanded=${KOLO===k}><i class=kr style="background:${v};width:22px;height:22px;vertical-align:-5px;margin-right:10px"></i>${n}</button>${KOLO!==k?'':`<div class=pal>${PALETA.map(([c,nz])=>`<button data-a=kol data-i="${k}|${c}" aria-pressed=${v===c} aria-label="${n}: ${nz}" style="background:${c};border-color:${v===c?'var(--a)':'transparent'}">${v===c?'✔':''}</button>`).join('')}</div>`}</div>`;
+const sekcjaPlany=()=>{const t=iso(new Date());return`<small>Od nich zależą paski na Starcie i kolory kwot przy dniach. Zleceń i kwot to nie zmienia.</small>
 <label for=plan_d style="display:block;margin-top:10px">Plan na dzień (zł)</label><input id=plan_d type=search inputmode=numeric autocomplete=off value="${zlote(S.plan.d)}">
 <label for=plan_t>Plan na tydzień (zł), puste = liczy się sam z miesięcznego</label><input id=plan_t type=search inputmode=numeric autocomplete=off placeholder="${zlote(okresy(t)[1].plan)}" value="${S.plan.t?zlote(S.plan.t):''}">
 <label for=plan_m>Plan na miesiąc (zł)</label><input id=plan_m type=search inputmode=numeric autocomplete=off value="${zlote(S.plan.m)}">
-<div class=row><button class=p data-a=plan_sv>Zapisz plany</button></div>
-<h3>Kolory zarobków</h3><small>Kolor paska na Starcie pokazuje, czy zarobione nadąża za planem. Mocny odcień to zarobione, jaśniejszy to prognoza, czyli umówione. Jaśniejszy robi się sam z koloru, który wybierzesz. Stuknij nazwę i wybierz kolor.</small>${PASKI.map(([p,n])=>`<p style="margin:14px 0 2px"><b>${n}</b><br><small>${p==='d'?'Zarobione dzisiaj, porównane z planem na dzień.':'Zarobione w tym '+(p==='t'?'tygodniu':'miesiącu')+', porównane z tym, ile powinno być do dziś.'}</small></p>${WYNIKI.map(([w,t])=>kolory('zk:'+p+w,t,kolZar(p,w))).join('')}`).join('')}
-<h3>Kolory zleceń</h3><small>Ten sam kolor ma kafelek grupy w Zleceniach, pasek przy zleceniu i kropka w Kalendarzu.</small>${STANY.map(([k,n])=>kolory(k,n,kolSt(k))).join('')}
-<div class=row><button data-a=kolr>Przywróć wszystkie kolory</button></div><small>Wygląd i kolory ustawiasz osobno na każdym urządzeniu. Plany idą na Dysk.</small>`;
-}
+<div class=row><button class=p data-a=plan_sv>Zapisz plany</button></div><small>Plany idą na Dysk.</small>`};
+const sekcjaKolZar=()=>`<small>Kolor paska na Starcie pokazuje, czy zarobione nadąża za planem. Mocny odcień to zarobione, jaśniejszy to prognoza, czyli umówione. Jaśniejszy robi się sam z koloru, który wybierzesz. Stuknij nazwę i wybierz kolor.</small>${PASKI.map(([p,n])=>`<p style="margin:14px 0 2px"><b>${n}</b><br><small>${p==='d'?'Zarobione dzisiaj, porównane z planem na dzień.':'Zarobione w tym '+(p==='t'?'tygodniu':'miesiącu')+', porównane z tym, ile powinno być do dziś.'}</small></p>${WYNIKI.map(([w,t])=>kolory('zk:'+p+w,t,kolZar(p,w))).join('')}`).join('')}
+<div class=row><button data-a=kolr>Przywróć wszystkie kolory</button></div><small>Kolory zarobków i zleceń. Ustawiasz je osobno na każdym urządzeniu.</small>`;
+const sekcjaKolZl=()=>`<small>Ten sam kolor ma kafelek grupy w Zleceniach, pasek przy zleceniu i kropka w Kalendarzu.</small>${STANY.map(([k,n])=>kolory(k,n,kolSt(k))).join('')}
+<div class=row><button data-a=kolr>Przywróć wszystkie kolory</button></div><small>Kolory zarobków i zleceń. Ustawiasz je osobno na każdym urządzeniu.</small>`;
 let KOLO=''; // przy której nazwie otwarta jest paleta
 AKCJE.kolo=async({i})=>{KOLO=KOLO===i?'':i;render()};
 AKCJE.wygl=async({i})=>{WYG.bil=i;zapiszWyg()};
@@ -263,6 +278,9 @@ AKCJE.kl_odc_wyl=async()=>{const x=kl();delete x.odcisk;klZapisz(x);render();toa
 
 function poUstawieniach(){
   const kf=$('#kafle');if(kf)przeciaganie(kf,(id,_,przed)=>{WYG.ust=wstawId(kafleKol().map(k=>k[0]),id,przed);zapiszWyg()},window);
+  // instrukcja: osobno działy, osobno tematy otwartego działu
+  const id=$('#ins_d');if(id)przeciaganie(id,(x,_,przed)=>{WYG.ins=wstawId(dzialyKol().map(d=>d[0]),x,przed);zapiszWyg()},window);
+  const it=$('#ins_t');if(it){const d=INSTRUKCJA.find(d=>d[0]===DZI);przeciaganie(it,(x,_,przed)=>{WYG.inst={...(WYG.inst||{}),[d[0]]:wstawId(tematyKol(d).map(t=>t[0]),x,przed)};zapiszWyg()},window)}
   $('#et_place')&&attachGeoBox($('#et_place'),$('#et_geostat'),g=>{POLA.et_place=g},S.etat.workPt?adresTekst(wp(),S.etat.workAdr):'',()=>{POLA.et_place={}});
   $('#baza_adr')&&attachGeoBox($('#baza_adr'),$('#baza_stat'),g=>{POLA.baza_adr=g},S.basePt?adresTekst(S.base,S.baseAdr):'',()=>{POLA.baza_adr={}});
   $('#dom_adr')&&attachGeoBox($('#dom_adr'),$('#dom_stat'),g=>{POLA.dom_adr=g},S.domPt?adresTekst(S.dom,S.domAdr):'',()=>{POLA.dom_adr={}});
@@ -270,6 +288,8 @@ function poUstawieniach(){
   document.querySelectorAll('[data-kier]').forEach(ozywKier);
   const km=$('#kl_min');if(km)km.onchange=()=>{klZapisz({...kl(),min:+km.value});toast('Zapisano: kłódka po '+km.value+' min')};
   const ob=$('#kl_odc_box');if(ob)odciskMozliwy().then(ok=>{if(ok||kl()?.odcisk)ob.innerHTML=kl()?.odcisk?'<button data-a=kl_odc_wyl>👆 Wyłącz odcisk</button>':'<button class=p data-a=kl_odc_wl>👆 Włącz odcisk palca</button>'});
+  // wyłączony etat: sam włącznik. „Zapisz” zostaje, gdy trzeba zapisać wyłączenie
+  const ea=$('#et_act');if(ea)ea.onchange=()=>{$('#et_pola').style.display=ea.checked?'':'none';$('#et_zap').style.display=ea.checked||S.etat&&S.etat.active?'':'none'};
   const mSel=$('#et_mode');if(mSel)mSel.onchange=()=>{const cw=$('#et_cycle_wrap');if(cw)cw.style.display=mSel.value==='manual'?'none':''};
   const updCnt=()=>{const c=$('#blk_cnt');if(c)c.textContent=document.querySelectorAll('.blk_chk:checked').length};
   document.querySelectorAll('.blk_chk').forEach(x=>x.addEventListener('change',updCnt));

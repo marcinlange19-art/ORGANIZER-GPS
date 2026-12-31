@@ -175,14 +175,14 @@ const legenda=t=>{const m=okresy(t)[2];const o=(c,n)=>`<span style="white-space:
 const bubbles=t=>bilans(t)+legenda(t);
 
 /* ===== PRZECIĄGANIE =====
-   Uchwyt [data-u] w wierszu .prz, miejsca [data-dz]. po(id, dzien, przedKtorym) dostaje wynik. Przewija samo okno przy krawędzi. */
+   Uchwyt [data-u] w wierszu .prz, miejsca [data-dz]. Listy mogą być jedna w drugiej, liczą się tylko własne wiersze. po(id, dzien, przedKtorym) dostaje wynik. Przewija samo okno przy krawędzi. */
 function przeciaganie(o,po,okno=o){
  let C=null;
  const rusz=()=>{
   C.duch.style.left=Math.max(8,Math.min(C.x-250,innerWidth-310))+'px';C.duch.style.top=C.y-28+'px';
-  const D=[...o.querySelectorAll('[data-dz]')],r=x=>x.getBoundingClientRect();if(!D.length)return;
+  const D=[...o.querySelectorAll('[data-dz]')].filter(x=>{const w=x.parentElement.closest('[data-dz]');return!w||!o.contains(w)}),r=x=>x.getBoundingClientRect();if(!D.length)return;
   const s=D.find(x=>C.y>=r(x).top-6&&C.y<=r(x).bottom+6)||(C.y<r(D[0]).top?D[0]:D[D.length-1]);
-  const K=[...s.querySelectorAll('.prz')],przed=K.find(k=>C.y<r(k).top+r(k).height/2);
+  const K=[...s.querySelectorAll('.prz')].filter(k=>k.closest('[data-dz]')===s),przed=K.find(k=>C.y<r(k).top+r(k).height/2);
   if(przed)przed.before(C.linia);else if(K.length)K[K.length-1].after(C.linia);else s.append(C.linia);
  };
  const koniec=(e,ok)=>{
@@ -193,7 +193,7 @@ function przeciaganie(o,po,okno=o){
   if(ok&&s)po(id,s.dataset.dz,przed);
  };
  o.addEventListener('pointerdown',e=>{
-  const u=e.target.closest('[data-u]');if(!u||C)return;e.preventDefault();
+  const u=e.target.closest('[data-u]');if(!u||C||e.defaultPrevented)return;e.preventDefault(); // zagnieżdżone listy: przeciąga ta najbliższa uchwytu
   try{u.setPointerCapture(e.pointerId)}catch(_){}
   const k=u.closest('.prz'),duch=document.createElement('div'),linia=document.createElement('div');
   duch.className='duch';duch.textContent=u.dataset.n||'';duch.style.width=Math.min(k.getBoundingClientRect().width,300)+'px';document.body.append(duch);
