@@ -109,6 +109,9 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
   const dates=[],zwolnione=[]; // dni, z których coś wypadło
   const bez=rows.map((r,k)=>el(r,'status').value==='Wykonane'&&!el(r,'date').value?(extra[k].ord||list[k].ord)+' · '+list[k].city:'').filter(Boolean);
   if(bez.length)return toast('Wykonane zlecenie musi mieć datę. Wpisz ją przy: '+bez.slice(0,3).join(', ')+(bez.length>3?' i '+(bez.length-3)+' innych':''));
+  // „Zostaw”: w podglądzie wracają poprzednie kwoty tych zleceń, reszta wpisanego zostaje
+  const poFv=rows.map((r,k)=>k).filter(k=>kwotaPoFv(list[k],{...list[k],status:el(rows[k],'status').value,price:+el(rows[k],'price').value||0}));
+  if(poFv.length&&!await askC(poFv.length>1?'Faktury za te zlecenia są już wystawione:\n'+poFv.map(k=>list[k].ord+' · '+list[k].city+' · '+lab(list[k].date)).join('\n')+'\n\nZmienić kwoty mimo to?':'Faktura za to zlecenie jest już wystawiona: '+list[poFv[0]].ord+' · '+list[poFv[0]].city+' · '+lab(list[poFv[0]].date)+'.\nZmienić kwotę mimo to?','Tak, zmień','Zostaw')){poFv.forEach(k=>el(rows[k],'price').value=list[k].price||'');return}
   rows.forEach((r,k)=>{
    const j=list[k],prev={...j};
    let date=el(r,'date').value,start=el(r,'start').value,status=el(r,'status').value;
@@ -313,6 +316,15 @@ const nrF=(j,czerw)=>{const n=String(j.nr||'').trim();return n?'nr '+esc(n):czer
 // Dojazd zaznaczony, a kwoty nie ma. Wpisane zero (pole tz) znaczy, że tak ma być
 const brakDoj=j=>!!j.travPaid&&!+j.trav&&!j.tz;
 const brakiF=l=>[['brak kwoty',j=>!cenaJ(j)||brakDoj(j)],['brak nr zlecenia',j=>!String(j.nr||'').trim()]].map(([t,f])=>{const n=l.filter(f).length;return n&&(l.length>1?t+' w '+n+' z '+l.length:t)}).filter(Boolean).join(' · ');
+// Ten sam numer w kilku zleceniach tej samej firmy, które czekają na fakturę, także z różnych dni. Tylko uwaga na ekranie, niczego nie blokuje.
+// Firma, która daje jeden numer na wiele miejsc, ma pole wn („Edytuj” przy zleceniodawcy) i uwagi nie dostaje
+const nrKl=j=>String(j.nr||'').replace(/\s/g,'').toLowerCase();
+const powtNr=l=>{
+ if((S.ords.find(o=>o.n===l[0].ord)||{}).wn)return'';
+ return[...new Set(l.map(nrKl).filter(Boolean))].map(n=>S.jobs.filter(j=>doFakt(j)&&j.ord===l[0].ord&&nrKl(j)===n).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''))).filter(x=>x.length>1)
+  .map(x=>`<br><small style="color:var(--y);font-weight:800;overflow-wrap:anywhere">Sprawdź: nr ${esc(String(x[0].nr).trim())} jest w ${x.length} zleceniach: ${x.map(j=>lab(j.date)+' '+esc(j.city)).join(', ')}</small>`).join('')};
+// Zmiana kwoty (z dojazdem) w zleceniu, które ma już wystawioną fakturę
+const kwotaPoFv=(p,n)=>p.status==='Wykonane'&&n.status==='Wykonane'&&!!p.fv&&p.fv!=='nie'&&Math.round(rvj(p)*100)!==Math.round(rvj(n)*100);
 /* Usługi przy fakturach. j.us = [{k: usługa, c: cena, n: ilość, t: znacznik kolejności}], bez pozycji pola nie ma.
    Wyklikane usługi zastępują kwotę wpisaną w zleceniu (cenaJ w dane.js), ona sama zostaje w j.price */
 const USL=[['LOK','LOK'],['CAN','CAN'],['TACHO','CAN/TACHO'],['SERWIS','SERWIS'],['DEM','DEM'],['PRZEK','PRZEKŁADKA']],nazU=k=>(USL.find(x=>x[0]===k)||[k,k])[1];
@@ -367,7 +379,7 @@ document.addEventListener('keydown',e=>{
 });
 const fakturyHtml=L=>grupyF(L).map(([k,l])=>{
  const otw=!!FVR.otw[k],[d]=k.split('|');
- return`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><button data-a=fvg data-i="${esc(k)}" aria-expanded=${otw} style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;font-size:16px"><span>${otw?'▾':'▸'} <b>${esc(l[0].ord)}</b><br><small style="font-weight:400">${lab(d)} · zleceń: ${l.length}</small>${brakiF(l)?`<br><small style="color:#ff7b7b;font-weight:800">${brakiF(l)}</small>`:''}</span><b style="color:var(--g);white-space:nowrap">${kwF(sumaF(l))}</b></button>
+ return`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><button data-a=fvg data-i="${esc(k)}" aria-expanded=${otw} style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;font-size:16px"><span>${otw?'▾':'▸'} <b>${esc(l[0].ord)}</b><br><small style="font-weight:400">${lab(d)} · zleceń: ${l.length}</small>${brakiF(l)?`<br><small style="color:#ff7b7b;font-weight:800">${brakiF(l)}</small>`:''}${powtNr(l)}</span><b style="color:var(--g);white-space:nowrap">${kwF(sumaF(l))}</b></button>
 ${otw?l.map(j=>`<div style="border-top:1px solid #334155;padding:8px 0;overflow:hidden">${edRam(j)}${nrHtml(j)}<b>${j.what?esc(j.what):'<span style="color:#ff7b7b">brak opisu</span>'}</b>${uslHtml(j)}<div>${j.us?'':+j.price?'Wpisane w zleceniu: '+kwF(+j.price):'<b style="color:#ff7b7b">brak kwoty</b>'}</div>${+j.trav?'Dojazd: '+kwF(+j.trav)+'<br>':brakDoj(j)?'Dojazd: <b style="color:#ff7b7b">brak kwoty</b><br>':''}<small>${esc(j.city)}${j.addr?', '+esc(j.addr):''}</small></div>`).join('')+`<div style="border-top:1px solid #334155;padding:8px 0"><b>Razem: ${kwF(sumaF(l))}</b></div>`:''}
 <button data-a=fvok data-i="${esc(k)}" style="width:100%;margin-top:6px;background:var(--g);color:#04210f">✔ Faktura wystawiona</button></div>`}).join('');
 function ramkaFv(){
