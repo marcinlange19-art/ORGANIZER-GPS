@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.83',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.84',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 const pusteDane=()=>({jobs:[],blocks:[],ords:[],cities:{'Świecie':75}});
 let S=pusteDane(); // prawdziwe dane wczytuje wczytajDane(), po odblokowaniu
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;

@@ -1,8 +1,15 @@
 // Zakładka Zlecenia i kafelek zlecenia
-const FILTR={ord:'',od:'',doo:'',min:'',max:''},ZAZN=new Set();let TRYB=false;
-const filtrOn=()=>Object.values(FILTR).some(Boolean);
-function pasujace(){const q=JQ.toLowerCase(),f=FILTR;return S.jobs.filter(j=>(!q||[j.ord,j.nr,j.city,j.what,j.note,j.person,j.phone,j.person2,j.phone2,j.addr,j.formatted].join(' ').toLowerCase().includes(q))
- &&(!f.ord||j.ord===f.ord)&&(!f.od||(j.date&&j.date>=f.od))&&(!f.doo||(j.date&&j.date<=f.doo))&&(f.min===''||cenaJ(j)>=+f.min)&&(f.max===''||cenaJ(j)<=+f.max))}
+const FILTR={ord:[],od:'',doo:'',min:'',max:''},ZAZN=new Set();let TRYB=false,WYBF=false,LISTAZ=false; // WYBF: rozwinięte kafelki firm, LISTAZ: rozwinięta lista „Zafakturowane”
+const filtrDK=()=>!!(FILTR.od||FILTR.doo||FILTR.min||FILTR.max),filtrOn=()=>FILTR.ord.length>0||filtrDK();
+const filtruj=(l,bezFirm)=>{const f=FILTR;return l.filter(j=>(bezFirm||!f.ord.length||f.ord.includes(j.ord))&&(!f.od||(j.date&&j.date>=f.od))&&(!f.doo||(j.date&&j.date<=f.doo))&&(f.min===''||cenaJ(j)>=+f.min)&&(f.max===''||cenaJ(j)<=+f.max))};
+// Szukanie: bez wielkości i polskich liter, słowa w dowolnej kolejności, cyfry bez względu na spacje i kreski między nimi
+const bezOg=t=>String(t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,''),zwarte=t=>t.replace(/(\d)[\s-]+(?=\d)/g,'$1');
+function znajdz(l,q){
+ const s=bezOg(q).trim(),cyfry=/^\+?[\d\s-]+$/.test(s),sl=(cyfry?[zwarte(s)]:s.split(/\s+/)).filter(Boolean);
+ return l.filter(j=>{const p=[j.ord,j.nr,j.city,j.what,j.note,j.person,j.phone,j.person2,j.phone2,j.addr,j.formatted].map(bezOg),t=p.join('\n')+'\n'+p.map(zwarte).join('\n');return sl.every(x=>t.includes(x)||t.includes(zwarte(x)))});
+}
+// Szukanie przegląda wszystkie zlecenia i nie patrzy na filtry
+const pasujace=()=>JQ.trim()?znajdz(S.jobs,JQ):filtruj(S.jobs);
 const ptaszek=j=>TRYB?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:15px"><input type=checkbox data-zaz="${j.id}" ${ZAZN.has(j.id)?'checked':''} style="width:24px;height:24px;margin:0"> zaznacz</label>`:'';
 function fmtDatePl(d){
  if(!d)return'';
@@ -25,32 +32,47 @@ const KOLEJ_GR=['um','dp','plan','appr','fak','done','bt','an'],nazwaGr=k=>STANY
 // Bez wyboru otwiera się pierwsza niepusta z tych, które na coś czekają
 const ktoraGr=G=>GRUPA||['dp','um','appr','fak','plan'].find(k=>G[k].length)||'um';
 function jobsList(){
- const q=JQ||filtrOn(),G=grupyZl(q?pasujace():S.jobs),L=q?pasujace():[];
+ const q=JQ.trim(),L=pasujace(),G=grupyZl(L);
  if(q&&!L.length)return`<div class=card><b>Nic nie pasuje do wyszukiwania</b><br><small>${S.jobs.length?'Twoje zlecenia są całe ('+S.jobs.length+'), tylko ukryte.':'Nie masz jeszcze żadnych zleceń.'}</small><div class=row><button class=p data-a=jall>Pokaż wszystkie</button></div></div>`;
- if(q)return`<h3>🔍 Znalezione (${L.length})</h3><div class=row><button data-a=jall>Pokaż wszystkie</button></div>`+KOLEJ_GR.filter(k=>k!=='bt'&&G[k].length).map(k=>`<h4 style="color:var(--m);margin:12px 0 0">${nazwaGr(k)} (${G[k].length})</h4>${G[k].map(j=>kaf(j)).join('')}`).join('');
+ if(q)return`<h3>🔍 Znalezione we wszystkich zleceniach (${L.length})</h3><div class=row><button data-a=jall>Pokaż wszystkie</button></div>`+KOLEJ_GR.filter(k=>k!=='bt'&&G[k].length).map(k=>`<h4 style="color:var(--m);margin:12px 0 0">${nazwaGr(k)} (${G[k].length})</h4>${G[k].map(j=>kaf(j)).join('')}`).join('');
  const k=ktoraGr(G),l=G[k],sh=k==='done'?l.slice(0,40):l,duzy=(a,t)=>`<button class="p duzy" data-a=${a}>${t}</button>`;
  return`<div class=grk>${KOLEJ_GR.map(x=>`<button data-a=grz data-i=${x} aria-pressed=${x===k} style="border-left-color:${kolSt(x)}"><span>${nazwaGr(x)}</span><b>${G[x].length}</b></button>`).join('')}</div>
-<h3>${nazwaGr(k)} (${l.length})</h3>${l.length?`${k==='um'?duzy('tydz','🗓 Zaplanuj tydzień'):''}${k==='dp'?'<small>Zadzwoń do klienta, stuknij zlecenie i kliknij „Potwierdzone” albo „Nie pasuje”.</small>':''}${k==='appr'?'<small>Data już minęła. Stuknij i kliknij „Wykonane”, „Przesuń” albo „Wypadło”.</small>':''}
-${k==='fak'?fakturyHtml(l)+'<button class=duzy data-a=fvdruk data-i=zl>🖨 Drukuj zestawienie</button><h4 style="color:var(--m);margin:14px 0 0">Pojedyncze zlecenia</h4>':''}${k==='done'?plikHtml():''}${sh.map(j=>k==='bt'&&!TRYB?wierszBk(j):kaf(j)).join('')}`:'<small>pusto</small>'}${sh.length<l.length?'<small>Pokazuję 40 najnowszych. Resztę znajdziesz wyszukiwarką.</small>':''}`;
+<h3>${nazwaGr(k)} (${l.length})</h3>${k==='done'?plikHtml():''}${l.length?`${k==='um'?duzy('tydz','🗓 Zaplanuj tydzień'):''}${k==='dp'?'<small>Zadzwoń do klienta, stuknij zlecenie i kliknij „Potwierdzone” albo „Nie pasuje”.</small>':''}${k==='appr'?'<small>Data już minęła. Stuknij i kliknij „Wykonane”, „Przesuń” albo „Wypadło”.</small>':''}
+${k==='fak'?fakturyHtml(l)+'<button class=duzy data-a=fvdruk data-i=zl>🖨 Drukuj zestawienie</button><h4 style="color:var(--m);margin:14px 0 0">Pojedyncze zlecenia</h4>':''}${k==='done'?`<button class=duzy style="background:var(--c);text-align:left" data-a=listaz aria-expanded=${LISTAZ}>${LISTAZ?'▾':'▸'} Lista zleceń (${l.length})</button>`:''}${k==='done'&&!LISTAZ?'':sh.map(j=>k==='bt'&&!TRYB?wierszBk(j):kaf(j)).join('')}`:`<small>${filtrOn()?'W tej grupie nic nie pasuje do filtra':'pusto'}</small>`}${sh.length<l.length&&LISTAZ?'<small>Pokazuję 40 najnowszych. Resztę znajdziesz wyszukiwarką.</small>':''}`;
 }
 AKCJE.grz=async({i})=>{GRUPA=i;render()};
+AKCJE.listaz=async()=>{LISTAZ=!LISTAZ;render()};
+// Przed zmianą filtra: zostajemy w grupie, która jest otwarta
+const trzymajGr=()=>{GRUPA=ktoraGr(grupyZl(filtruj(S.jobs)))};
+const zmianaF=()=>{ZAZN.clear();render()};
+AKCJE.fwsz=async()=>{trzymajGr();FILTR.ord=[];WYBF=false;zmianaF()};
+AKCJE.fwyb=async()=>{WYBF=!WYBF;render()};
+AKCJE.ffir=async({i})=>{trzymajGr();FILTR.ord=FILTR.ord.includes(i)?FILTR.ord.filter(x=>x!==i):[...FILTR.ord,i];zmianaF()};
+AKCJE.fdk=async()=>{trzymajGr();['od','doo','min','max'].forEach(k=>FILTR[k]='');zmianaF()};
+// Kafelki firm: te, które mają zlecenia w otwartej grupie, i te już zaznaczone
+function firmyHtml(){
+ FILTR.ord=FILTR.ord.filter(n=>S.jobs.some(j=>j.ord===n));
+ const n=FILTR.ord.length,l=WYBF?grupyZl(filtruj(S.jobs,true))[ktoraGr(grupyZl(filtruj(S.jobs)))]:[],F=[...new Set([...l.map(j=>j.ord),...FILTR.ord])].sort((a,b)=>a.localeCompare(b,'pl'));
+ return`<div class=wyb style="margin:0 0 10px"><button data-a=fwsz class="${n?'':'p'}" style="flex:1 1 0;min-height:48px">Wszyscy</button><button data-a=fwyb class="${n?'p':''}" aria-expanded=${WYBF} style="flex:1 1 0;min-height:48px">Wybierz firmy${n?' ('+n+')':''} ${WYBF?'▾':'▸'}</button></div>`
+ +(WYBF?F.length?`<div class=wyb style="margin:0 0 10px">${F.map(x=>{const t=FILTR.ord.includes(x);return`<button data-a=ffir data-i="${esc(x)}" class="${t?'p':''}" aria-pressed=${t} style="flex:0 1 auto;min-height:44px;padding:9px 14px;overflow-wrap:anywhere">${esc(x)} <b>${l.filter(j=>j.ord===x).length}</b></button>`}).join('')}</div>`:'<small style="display:block;margin:0 0 10px">W tej grupie nie ma żadnej firmy</small>':'');
+}
+const opisDK=()=>[FILTR.od&&'od '+lab(FILTR.od),FILTR.doo&&'do '+lab(FILTR.doo),FILTR.min&&'od '+FILTR.min+' zł',FILTR.max&&'do '+FILTR.max+' zł'].filter(Boolean).join(', ');
 
 function ekranZlecenia(t,w,old){
- const ords=[...new Set(S.jobs.map(j=>j.ord))].sort();
- return`<input id=jq type=search placeholder="🔍 Szukaj (zleceniodawca, miasto, ulica, co, telefon, kontakt…)" value="${esc(JQ)}">
-<details data-k=filtr ${SO.filtr?'open':''}><summary>⚙ Filtry${filtrOn()?' (włączone)':''}</summary>
-<label>Kontrahent (tylko ze zleceniami)</label><select data-f=ord><option value="">wszyscy</option>${ords.map(n=>`<option${n===FILTR.ord?' selected':''}>${esc(n)}</option>`).join('')}</select>
-<label>Termin od</label><input type=date data-f=od value="${FILTR.od}"><label>Termin do</label><input type=date data-f=doo value="${FILTR.doo}">
-<label>Kwota od (zł)</label><input type=number inputmode=decimal data-f=min value="${FILTR.min}"><label>Kwota do (zł)</label><input type=number inputmode=decimal data-f=max value="${FILTR.max}">
-<button data-a=fclr>Wyczyść filtry</button></details>
+ const dz=(k,n)=>`<div><label for=f_${k}>${n}</label><input type=date id=f_${k} data-f=${k} value="${FILTR[k]}"></div>`,kw=(k,n)=>`<div><label for=f_${k}>${n}</label><input type=number inputmode=decimal id=f_${k} data-f=${k} value="${FILTR[k]}"></div>`;
+ return`${firmyHtml()}<input id=jq type=search autocomplete=off placeholder="🔍 Szukaj (zleceniodawca, miasto, ulica, co, telefon, kontakt…)" value="${esc(JQ)}">
+<details data-k=filtr ${SO.filtr?'open':''}><summary>⚙ Daty i kwoty${filtrDK()?': '+opisDK():''}</summary>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px">${dz('od','Termin od')}${dz('doo','Termin do')}${kw('min','Kwota od (zł)')}${kw('max','Kwota do (zł)')}</div>
+<button data-a=fdk>Wyczyść daty i kwoty</button></details>
 <div class=row><button data-a=ztryb>${TRYB?'✖ Koniec zaznaczania':'☑ Zmień kilka'}</button>${TRYB?`<button data-a=zall>Wszystkie pasujące</button><button class=p data-a=zedit>✏ Zmień (<span class=zn>${ZAZN.size}</span>)</button><button class=d data-a=zdel>🗑 Usuń (<span class=zn>${ZAZN.size}</span>)</button>`:''}</div>
 <div id=jl>${jobsList()}</div>`;
 }
 const wybrane=()=>{const pass=new Set(pasujace().map(j=>j.id));return S.jobs.filter(j=>ZAZN.has(j.id)&&pass.has(j.id))};
-AKCJE.fclr=async()=>{Object.keys(FILTR).forEach(k=>FILTR[k]='');ZAZN.clear();render()};
+AKCJE.fclr=async()=>{Object.keys(FILTR).forEach(k=>FILTR[k]=k==='ord'?[]:'');ZAZN.clear();render()};
 AKCJE.jall=async()=>{clearTimeout(jqTimer);JQ='';await AKCJE.fclr()};
 AKCJE.ztryb=async()=>{TRYB=!TRYB;ZAZN.clear();render()};
-AKCJE.zall=async()=>{pasujace().forEach(j=>ZAZN.add(j.id));render()};
+// Przy szukaniu wszystkie znalezione, bez szukania tylko zlecenia z otwartej grupy
+AKCJE.zall=async()=>{const G=grupyZl(pasujace());(JQ.trim()?pasujace():G[ktoraGr(G)]).forEach(j=>ZAZN.add(j.id));render()};
 AKCJE.zdel=async()=>{
  const list=wybrane();if(!list.length)return toast('Najpierw zaznacz zlecenia');
  const done=list.filter(j=>j.status==='Wykonane').length;
@@ -113,7 +135,7 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
 document.addEventListener('change',e=>{
  const id=e.target.dataset?.zaz,f=e.target.dataset?.f;
  if(id){e.target.checked?ZAZN.add(id):ZAZN.delete(id);document.querySelectorAll('.zn').forEach(x=>x.textContent=ZAZN.size)}
- if(f){FILTR[f]=e.target.value;ZAZN.clear();SO.filtr=true;render()}
+ if(f){trzymajGr();FILTR[f]=e.target.value;ZAZN.clear();SO.filtr=true;render()}
 });
 
 AKCJE.drop=AKCJE.canc=async({b,a,i,j})=>{const set={drop:'Do umówienia',canc:'Anulowane przez zleceniodawcę'};
@@ -375,7 +397,7 @@ AKCJE.fvokno=async()=>oknoFaktur(false);
 AKCJE.fvg=async({i})=>{FVR.otw[i]=!FVR.otw[i];EU=null;NRE=null;fvRys()};
 AKCJE.fvok=async({i,b})=>{
  // odhacza dokładnie to, co widać w tym miejscu
- const L=(b&&b.closest&&b.closest('.ov')?listaOkna():V==='jobs'?S.jobs.filter(doFakt):listaFv()).filter(j=>j.date+'|'+j.ord===i);if(!L.length)return;
+ const L=(b&&b.closest&&b.closest('.ov')?listaOkna():V==='jobs'?pasujace().filter(doFakt):listaFv()).filter(j=>j.date+'|'+j.ord===i);if(!L.length)return;
  const m=zapamietaj();EU=null;NRE=null;L.forEach(j=>j.fv=iso(new Date()));save();render();
  cofka(m,'✔ '+L[0].ord+': faktura wystawiona'+(S.jobs.some(doFakt)?'':'. Wszystko zafakturowane'));
 };
@@ -383,7 +405,7 @@ AKCJE.fvj=async({j})=>{const m=zapamietaj();j.fv=iso(new Date());save();render()
 AKCJE.fvcof=async({j})=>{const m=zapamietaj();j.fv='nie';save();render();cofka(m,'Wróciło do „do faktury”: '+j.city)};
 // Wydruk: każda faktura osobno, z sumą
 AKCJE.fvdruk=async({i})=>{
- const L=i==='start'?listaFv():i==='zl'?S.jobs.filter(doFakt):listaOkna();if(!L.length)return;
+ const L=i==='start'?listaFv():i==='zl'?pasujace().filter(doFakt):listaOkna();if(!L.length)return;
  let box=$('#wydruk');if(!box){box=document.createElement('div');box.id='wydruk';document.body.appendChild(box)}
  box.innerHTML=`<h2>Zestawienie do faktur, ${lab(iso(new Date()))}.${iso(new Date()).slice(0,4)}</h2>${grupyF(L).map(([k,l])=>`<div style="break-inside:avoid"><h3>${esc(l[0].ord)}, ${lab(l[0].date)}.${l[0].date.slice(0,4)}</h3><table><tr><th style="width:16%">Nr zlecenia</th><th style="width:32%">Co zrobione</th><th style="width:14%">Kwota netto</th><th style="width:14%">Dojazd</th><th>Miejsce</th></tr>${l.map(j=>{const m=esc(j.formatted||[j.city,j.addr].filter(Boolean).join(', '));return`<tr><td><b>${nrF(j,x=>x)}</b></td><td>${j.us?j.us.map(u=>nazU(u.k)+': '+kwF(u.c)+' × '+u.n).join('<br>')+(j.what?'<br><small>'+esc(j.what)+'</small>':''):esc(j.what||'brak opisu')}${j.note?'<br><small>'+esc(j.note)+'</small>':''}</td><td>${cenaJ(j)?kwF(cenaJ(j)):'brak kwoty'}</td><td>${+j.trav?kwF(+j.trav):brakDoj(j)?'<b>brak kwoty</b>':j.travPaid?'0 zł':'–'}</td><td>${m}</td></tr>`}).join('')}</table><p><b>Razem netto: ${kwF(sumaF(l))}</b></p></div>`).join('')}<p>Wszystko razem: ${kwF(sumaF(L))}</p>`;
  window.print();
