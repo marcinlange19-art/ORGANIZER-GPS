@@ -229,7 +229,7 @@ const opisPrz=p=>p.co.map(j=>j.city+' '+j.start).join(', ');
 
 function cands(city,h,ex,from,price,w2,travPaid,ord,sob,bezKier){ // sob: tylko soboty, bezKier: stałe kierunki się nie liczą
  const out=[],today=iso(new Date()),mm=miasto(city);from=from&&from>today?from:today;
- const userPickSat=dt(from).getDay()===6,solidMode=isSolid(ord);
+ const userPickSat=dt(from).getDay()===6,progi=progiWyj(ord);
  for(let i=0;i<35;i++){
   const s=add(from,i),w=dt(s).getDay();
   if(w===0||hol1(s))continue;
@@ -253,28 +253,22 @@ function cands(city,h,ex,from,price,w2,travPaid,ord,sob,bezKier){ // sob: tylko 
   if(sameCity){
    sc-=60;
    const dd=Math.round(tour(dc.concat(city),s)-tour(dc,s)),km=dd<2?' – zero pustych km':' – dokładasz '+dd+' min jazdy';
-   why.push(solidMode?'★ SOLID w tym samym mieście'+km:'już masz zlecenia w '+mm+km);
+   why.push(progi?'★ '+ord+' w tym samym mieście'+km:'już masz zlecenia w '+mm+km);
   }
   else if(dc.length){
    if(miss(dc.concat(city),true).length){sc+=5;why.push('trasa w tym kierunku')}
    else{const dd=tour(dc.concat(city),s)-tour(dc,s),r=solo>0?dd/solo:1;dod=Math.round(dd);poDr=r<=.6;const tx=(dd<1?'bez dodatkowej jazdy':'dokładasz '+Math.round(dd)+' min jazdy');
-    if(r<=.35){sc-=35;isLoop=true;why.push((solidMode?'★ SOLID bardzo po drodze: ':'bardzo po drodze: ')+tx)}
-    else if(r<=.6){sc-=22;isLoop=true;why.push((solidMode?'★ SOLID w pętli: ':'dobra pętla: ')+tx)}
+    if(r<=.35){sc-=35;isLoop=true;why.push((progi?'★ '+ord+' bardzo po drodze: ':'bardzo po drodze: ')+tx)}
+    else if(r<=.6){sc-=22;isLoop=true;why.push((progi?'★ '+ord+' w pętli: ':'dobra pętla: ')+tx)}
     else if(r<=.85){sc-=5;why.push('lekki objazd: '+tx)}
     else{sc+=15;why.push('inny kierunek: '+tx)}}}
   else{
+   const daleko=(pe(startLoc(s),city)?.km||(baseMins*1.1))>50,prog=progi?(daleko?progi.d:progi.b):0;
    if(travPaid){sc+=5;why.push('wolny dzień – osobny wyjazd (klient pokrywa dojazd)')}
-   else if(solidMode){
-    const soloKm=(pe(startLoc(s),city)?.km||(baseMins*1.1));
-    if(soloKm<=50){
-     if(price>0&&price<400){sc+=20;why.push('⚡ Osobny wyjazd bez płatnego dojazdu (SOLID < 400 zł)')}
-     else if(price>=400){sc-=10;why.push('✔ Dobry zarobek na osobny wyjazd dla SOLID (>= 400 zł)')}
-     else{sc+=15;why.push('wolny dzień – osobny wyjazd SOLID')}
-    }else{
-     if(price>0&&price<500){sc+=35;why.push('⚡ Osobny wyjazd bez płatnego dojazdu (> 50 km, SOLID < 500 zł)')}
-     else if(price>=500){sc-=10;why.push('✔ Dobry zarobek na osobny wyjazd dla SOLID (>= 500 zł)')}
-     else{sc+=25;why.push('wolny dzień – daleki wyjazd SOLID')}
-    }
+   else if(prog){
+    if(price>0&&price<prog){sc+=daleko?35:20;why.push('⚡ Osobny wyjazd bez płatnego dojazdu ('+(daleko?'> 50 km, ':'')+ord+' < '+prog+' zł)')}
+    else if(price>=prog){sc-=10;why.push('✔ Dobry zarobek na osobny wyjazd dla '+ord+' (>= '+prog+' zł)')}
+    else{sc+=daleko?25:15;why.push('wolny dzień – '+(daleko?'daleki':'osobny')+' wyjazd '+ord)}
    }
    else{sc+=25+(cm(city)>60?15:0);why.push('wolny dzień – osobny wyjazd na Twój koszt ('+Math.round(solo/2)+' min w 1 stronę)')}
   }

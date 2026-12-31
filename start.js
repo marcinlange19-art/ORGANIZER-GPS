@@ -109,7 +109,7 @@ function jobForm(j,ktora){j=j||{};
 kto:sekF('kto','Kto i gdzie',otw('kto'),`${ordIn(j)}
 <label for=nr>Nr zlecenia (nieobowiązkowe)</label><input id=nr type=search autocomplete=off value="${esc(j.nr)}">
 <label>Gdzie (miejscowość lub pełny adres)</label>
-<input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
+<input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Przykładowa 12" value="${esc(initWhere)}">
 <div id=geostat></div>${dal('co','co i za ile')}`),
 co:sekF('co','Co i za ile',otw('co'),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what)}</textarea>
 <label>Kwota netto za całe zlecenie (zł)</label><input id=price type=number inputmode=decimal step=.01 placeholder="np. 450" value="${j.price||''}">${zKafelkow(j)}
@@ -346,7 +346,7 @@ function findForm(j){j=j||{};let w2pref={all:null,morn:'morn',aft:'aft'}[poraZ(j
  const wlasne=w2pref==='own'?[j.wf&&(j.wt?j.wf:'od '+j.wf),j.wt&&(j.wf?j.wt:'do '+j.wt)].filter(Boolean).join('–'):'';
  const o=modal(`<h3>📞 ${j.id&&j.date?'Przesuń':'Znajdź termin'}</h3>${j.id&&j.date?`<p style="margin:0 0 8px"><b>Teraz: ${lab(j.date)}${j.start?', '+j.start:''}</b></p>`:''}${ordIn(j)}
 <label>Gdzie (miejscowość lub pełny adres)</label>
-<input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Wojska Polskiego 12" value="${esc(initWhere)}">
+<input id=where type=search autocomplete=off placeholder="np. Świecie lub Świecie, Przykładowa 12" value="${esc(initWhere)}">
 <div id=geostat></div>
 <label>Czas pracy w godzinach (np. 1,5) albo w minutach (np. 90)</label>${szybkie('h',CZASY)}<input id=h type=search inputmode=decimal value="${fhi(j.h||1)}">
 ${sekF('co','Co i za ile',!(j.id&&(j.what||+j.price)),`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for=what>Co do zrobienia</label>${mikr('what')}</div><textarea id=what class=rosnie rows=1>${esc(j.what||'')}</textarea>

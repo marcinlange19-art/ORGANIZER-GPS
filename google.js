@@ -532,6 +532,13 @@ const bezPol = (o, pola) => { const w = { ...o }; pola.forEach(p => delete w[p])
 const tresc = d => { const w = bezPol(d, [...META, ...PAMIEC]); w.cities = Object.keys(d.cities || {}).sort(); return w; };
 const taSama = (a, b) => rowne(tresc(a), tresc(b));
 
+// Godziny na kafelek, tylko w tym urządzeniu: o = kiedy z Dysku przyszło coś nowego, w = kiedy stąd wysłano zmiany
+const kGodz = () => 'petla3-godziny' + (TESTUJE ? '-test' : '');
+const godzDysku = () => { try { return JSON.parse(localStorage.getItem(kGodz()) || '{}') || {}; } catch (_) { return {}; } };
+const zapiszGodz = k => { try { localStorage.setItem(kGodz(), JSON.stringify({ ...godzDysku(), [k]: Date.now() })); } catch (_) {} };
+// Dziś: godzina. Wcześniej: sam dzień i miesiąc
+const godzKrotko = t => { if (!t) return '–'; const d = new Date(t); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' }); };
+
 let WSP = null; // { ver, data }: co było na Dysku po ostatniej synchronizacji
 function zapiszWspolne(ver, data) {
   WSP = { ver: String(ver), data: bezPol(klon(data), ['pairs', 'adr', 'geo']) };
@@ -580,7 +587,7 @@ function ordDoPorownania(o, jobs) {
   if (!o) return undefined;
   const razem = {};
   Object.entries(o.stock || {}).forEach(([k, n]) => { razem[k] = (+n || 0) + zdjete(jobs, o.n, k); });
-  return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, disc: +o.disc || undefined, prices: o.prices || [], razem };
+  return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, disc: +o.disc || undefined, ow: +o.ow || undefined, owd: +o.owd || undefined, prices: o.prices || [], razem };
 }
 
 const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', us: 'Usługi', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', rn: 'Rano', tz: 'Dojazd za 0 zł', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
@@ -637,6 +644,10 @@ function polacz(B0, L0, R0, wyb = {}) {
     const doj = trzy(bb2.doj, pl.doj, pr2.doj); if (doj === undefined) delete o.doj; else o.doj = doj;
     const disc = trzy(bb2.disc, pl.disc, pr2.disc, 'up:' + n, (x, y) => ({ tytul: 'Upust: ' + n, l: (x || 0) + ' %', r: (y || 0) + ' %' }));
     if (disc) o.disc = disc; else if (o.disc) o.disc = 0;
+    [['ow', 'do 50 km'], ['owd', 'dalej niż 50 km']].forEach(([k, op]) => {
+      const zl = x => x ? 'od ' + x + ' zł' : 'puste', w = trzy(bb2[k], pl[k], pr2[k], k + ':' + n, (x, y) => ({ tytul: 'Osobny wyjazd ' + op + ': ' + n, l: zl(x), r: zl(y) }));
+      if (w) o[k] = w; else delete o[k];
+    });
     if (l.prices || r.prices) o.prices = listy(bb2.prices, pl.prices, pr2.prices, p => p.n, 'ce:' + n + ':', (x, y) => ({ tytul: 'Cennik ' + n + ': ' + (x || y).n, l: roznice(x, y), r: roznice(y, x) }));
     const dawne = [...new Set([...(l.dawne || []), ...(r.dawne || [])])]; if (dawne.length) o.dawne = dawne;
     if (l.stock || r.stock) {
@@ -763,7 +774,7 @@ function wezZDysku(d, swojeCfg) {
   PAMIEC.forEach(k => { S[k] = { ...(stare[k] || {}), ...(S[k] || {}) }; });
   sprzatnijPary();
   save(false);
-  if (inne) render();
+  if (inne) { zapiszGodz('o'); render(); }
   return inne ? 'pobrano' : 'aktualne';
 }
 
@@ -801,6 +812,7 @@ async function przyjmij(d, op) {
       continue; // liczymy jeszcze raz, już z wyborem
     }
     kopiaPrzed();
+    if (moje) zapiszGodz('w'); else if (!taSama(S, w.dane)) zapiszGodz('o');
     const dni = moje ? [] : dniMieszane(w.dane, S, R);
     S = w.dane;
     zsynchronizowane(d);
@@ -832,6 +844,7 @@ async function przebieg(op) {
       try {
         const res = await zLimitem(gcall({ action: test ? 'tsave' : 'save', id: test ? TST.id : undefined, baseVersion: S.cloudVer || '0', data: await zaszyfruj(wyslane) }));
         zsynchronizowane({ version: res.version, data: wyslane });
+        zapiszGodz('w');
         S.cloudDirty = nrZmiany !== nr;
         save(false);
         if (await nowyTryb(res.tryb, op.reczne)) { wynik = 'aktualne'; continue; }
@@ -913,12 +926,12 @@ const goraEkranu = () => pasek() || `<div style="display:flex;justify-content:sp
 // Mały kafelek na górze: zielony: wszystko działa, szary: jest zasięg, ale Dysk zawodzi albo trwa pierwsze sprawdzanie, czerwony: brak zasięgu. Napisy krótkie, zawsze jedna linijka. Gdy są niewysłane zmiany i kłopot, w tym miejscu stoi żółty pasek
 function znak() {
   if (!polaczony()) return '';
-  const g = S.cloudSyncedAt ? ' o ' + new Date(S.cloudSyncedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
+  const g = godzDysku();
   const blad = SY.stan === 'blad', o = SY.opis;
   const [tlo, t] = navigator.onLine === false || blad && o === 'brak zasięgu' ? ['#b91c1c', 'OFF LINE · brak zasięgu']
     : blad ? ['#475569', 'ON LINE · ' + (/^Google (chwilowo )?nie odpowiada$/.test(o) ? 'Google nie odpowiada' : o.startsWith('hasło') ? 'złe hasło do Dysku' : 'kłopot z Dyskiem')]
     : !SY.sprawdzono ? ['#475569', '⏳ sprawdzam Dysk…']
-    : ['#15803d', 'ON LINE · ' + (S.cloudDirty ? '⏳ wysyłam zmiany…' : '✔ wysłane' + g)];
+    : ['#15803d', 'ON LINE · ' + (S.cloudDirty ? '⏳ wysyłam zmiany…' : 'odebrane ' + godzKrotko(g.o) + ' · wysłane ' + godzKrotko(g.w))];
   return `<div style="text-align:right;margin:0 0 6px"><span style="display:inline-block;background:${tlo};color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap">${esc(t)}</span></div>`;
 }
 let BEZ_ZASIEGU = false; // czy w urządzeniu jest komplet plików do otwarcia bez zasięgu
@@ -950,7 +963,7 @@ function pokazStan() {
 function startSynchro() {
   const widac = () => document.visibilityState !== 'hidden', dawno = ms => Date.now() - SY.sprawdzono > ms;
   setTimeout(() => synchro(), 300);
-  setInterval(() => { if (widac() && dawno(300000) && !SY.stan) synchro(); }, 60000);
+  setInterval(() => { if (widac() && dawno(SY.skrypt === 1 ? 300000 : 45000) && !SY.stan) synchro(); }, 10000); // zmiana z drugiego urządzenia widoczna najpóźniej po minucie
   document.addEventListener('visibilitychange', () => { if (widac() ? dawno(15000) : S.cloudDirty && !SY.stan) synchro(); });
   window.addEventListener('focus', () => { if (dawno(60000)) synchro(); });
   window.addEventListener('online', () => { synchro(); dokladneCzasy(true); });

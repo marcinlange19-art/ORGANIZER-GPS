@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.82',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.83',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 const pusteDane=()=>({jobs:[],blocks:[],ords:[],cities:{'Świecie':75}});
 let S=pusteDane(); // prawdziwe dane wczytuje wczytajDane(), po odblokowaniu
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
@@ -188,7 +188,8 @@ function normCity(t){
  }).join(' ');
 }
 
-const isSolid=n=>/^solid/i.test(String(n||'').trim());
+// Osobny wyjazd (pusty dzień, niepłatny dojazd): od jakiej kwoty się opłaca u tej firmy. ow = do 50 km, owd = dalej. Wpisywane w Ustawieniach, puste = firma bez swoich kwot
+const progiWyj=n=>{const o=S.ords.find(x=>x.n===n)||{};return o.ow>0||o.owd>0?{b:+o.ow||0,d:+o.owd||0}:null};
 const fold=t=>String(t).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const bezKodu=t=>t.replace(/^[\s,]+/,'').replace(/^\d{2}-\d{3}(?!\d)[\s,]*/,''),kodZ=t=>(String(t).match(/(?:^|[\s,])(\d{2}-\d{3})(?!\d)/)||[])[1]||'';
 const splitCity=t=>{t=String(t||'').trim();const f=fold(t),L=[...new Set([S.base,S.dom,wp(),...Object.keys(S.cities),...S.jobs.map(j=>j.city)])].filter(Boolean).sort((a,b)=>b.length-a.length);for(const c of L){const fc=fold(c);if(f.length>fc.length&&f.startsWith(fc)&&/[\s,]/.test(f[fc.length]))return{city:c,addr:bezKodu(t.slice(c.length))}}

@@ -17,9 +17,9 @@ const ordIn=j=>{
  <input id=ord type=search placeholder="Nazwa nowego kontrahenta" value="${esc(j.ord)}" style="display:none">`;
 };
 
-// Czy firma zwykle płaci za dojazd. Na początku wszyscy oprócz SOLID, zmienia się to w Ustawieniach przy zleceniodawcy.
+// Czy firma zwykle płaci za dojazd. Na początku wszyscy, zmienia się to w Ustawieniach przy zleceniodawcy.
 // Decyduje tylko o tym, co jest zaznaczone na początku
-const placiDojazd=n=>{const o=S.ords.find(x=>x.n===n);return o&&'doj' in o?!!o.doj:!isSolid(n)};
+const placiDojazd=n=>{const o=S.ords.find(x=>x.n===n);return o&&'doj' in o?!!o.doj:true};
 AKCJE.odoj=async({i})=>{const o=S.ords.find(x=>x.n===i);if(!o)return;o.doj=!placiDojazd(i);save();render();toast(i+': dojazd '+(o.doj?'włączony':'wyłączony')+' w nowych zleceniach')};
 
 function bindOrd(o,cb){
@@ -83,6 +83,10 @@ function ordEditForm(oldName){
 <input id=new_ord_name type=search value="${esc(od.n)}">
 <label>Domyślny upust / rabat (%)</label>
 <input id=new_ord_disc type=number min=0 max=99 value="${od.disc||0}">
+<label for=new_ow>Osobny wyjazd do 50 km opłaca się od (zł)</label>
+<input id=new_ow type=number inputmode=decimal min=0 value="${od.ow||''}">
+<label for=new_owd>Osobny wyjazd dalej niż 50 km opłaca się od (zł)</label>
+<input id=new_owd type=number inputmode=decimal min=0 value="${od.owd||''}">
 <small style="color:var(--m);display:block;margin-top:4px">Zmiana nazwy bezpiecznie zaktualizuje wszystkie dotychczasowe zlecenia w Twojej historii oraz zachowa powiązany cennik i magazyn.</small>
 <div class=row style="margin-top:12px"><button id=x>Anuluj</button><button class=p id=ok>Zapisz zmiany</button></div>`);
 
@@ -92,7 +96,6 @@ function ordEditForm(oldName){
   if(!newName)return toast('Wpisz nazwę kontrahenta');
   if(newName.toLowerCase()!==oldName.toLowerCase()&&S.ords.some(x=>x.n.toLowerCase()===newName.toLowerCase()))return toast('Kontrahent o takiej nazwie już istnieje');
   
-  if(isSolid(oldName)&&!isSolid(newName)&&!await askC(`Nowa nazwa nie zaczyna się od „SOLID”.\n\nSpecjalne reguły SOLID przestaną działać dla tego kontrahenta. Zmienić mimo to?`,'Tak, zmień','Anuluj'))return;
   if(newName!==oldName){
    const count=S.jobs.filter(j=>j.ord===oldName).length;
    if(count>0&&!await askC(`Zmieniasz nazwę z „${oldName}” na „${newName}”.\n\nZaktualizować nazwę w ${count} zleceniach w historii?`,'Tak, zaktualizuj','Anuluj'))return;
@@ -101,6 +104,7 @@ function ordEditForm(oldName){
    S.jobs.forEach(j=>{if(j.ord===oldName)j.ord=newName});
   }
   od.disc=newDisc;
+  ['ow','owd'].forEach(k=>{const w=Math.max(+v(o,'new_'+k)||0,0);if(w)od[k]=w;else delete od[k]});
   save();o.close();render();toast('✔ Zaktualizowano dane kontrahenta');
  };
 }

@@ -44,7 +44,7 @@ function sekcjaNowyTelefon(){
  return`<div style="margin-top:8px;font-size:14px;line-height:1.6">
 Zeskanuj ten kod aparatem nowego telefonu. Kliknij go, żeby powiększyć:<div data-a=qr role=button aria-label="Powiększ kod QR" style="cursor:pointer">${KOD_QR}</div><small style="overflow-wrap:anywhere">${ADRES_APKI}</small><br><br>
 <b>Na starym telefonie</b> (albo na laptopie)<br>
-1. Poczekaj na zielony kafelek „ON LINE · ✔ wysłane”.<br>
+1. Poczekaj, aż kafelek na górze będzie zielony i zniknie z niego „wysyłam zmiany”.<br>
 2. Ustawienia, „Dane i bezpieczeństwo”, „Dane i synchronizacja”, „Zapisz kopię (plik)”. Przenieś plik na nowy telefon. Jest w nim hasło do Google, nie dawaj go nikomu.<br>
 3. Gdy masz ustawione hasło do szyfrowania, przygotuj je. Podejrzysz je w „Połączenie z Google i szyfrowanie”.<br><br>
 <b>Na nowym telefonie</b><br>
@@ -66,7 +66,7 @@ let UST='',KAF=''; // UST: otwarta część Ustawień, KAF: otwarty kafel, któr
 const SEKCJE=()=>{const blocks=getBlocksList(),miasta=wolneMiasta(),off=POWIAD.filter(x=>POWOFF[x[0]]).length;return[
 ['baza','🏢 Adres firmy (powrót z trasy)',adresTekst(S.base,S.baseAdr),()=>`
 <label for=baza_adr>Miejscowość albo pełny adres z ulicą i numerem</label>
-<input id=baza_adr type=search autocomplete=off placeholder="np. Bydgoszcz, Grunwaldzka 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
+<input id=baza_adr type=search autocomplete=off placeholder="np. Bydgoszcz, Przykładowa 117" value="${esc(adresTekst(S.base,S.baseAdr))}"><div id=baza_stat></div>
 ${S.basePt?'':'<small style="color:var(--y)">Nie ma jeszcze dokładnego adresu, więc czasy liczą się od środka miejscowości. Wpisz ulicę, wybierz adres z listy i zapisz.</small>'}
 <div class=row><button class=p data-a=baza_sv>Zapisz adres firmy</button></div>`],
 ['dom','🏠 Adres domu (start rano)',adresTekst(S.dom,S.domAdr)||'brak',()=>`
