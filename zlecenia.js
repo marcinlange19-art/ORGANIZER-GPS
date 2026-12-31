@@ -109,6 +109,9 @@ ${list.map((j,k)=>`<div class=card data-r=${k} style="background:#0b1220"><b>${e
   const dates=[],zwolnione=[]; // dni, z których coś wypadło
   const bez=rows.map((r,k)=>el(r,'status').value==='Wykonane'&&!el(r,'date').value?(extra[k].ord||list[k].ord)+' · '+list[k].city:'').filter(Boolean);
   if(bez.length)return toast('Wykonane zlecenie musi mieć datę. Wpisz ją przy: '+bez.slice(0,3).join(', ')+(bez.length>3?' i '+(bez.length-3)+' innych':''));
+  // „Zostaw”: w podglądzie wracają poprzednie kwoty tych zleceń, reszta wpisanego zostaje
+  const poFv=rows.map((r,k)=>k).filter(k=>kwotaPoFv(list[k],{...list[k],status:el(rows[k],'status').value,price:+el(rows[k],'price').value||0}));
+  if(poFv.length&&!await askC(poFv.length>1?'Faktury za te zlecenia są już wystawione:\n'+poFv.map(k=>list[k].ord+' · '+list[k].city+' · '+lab(list[k].date)).join('\n')+'\n\nZmienić kwoty mimo to?':'Faktura za to zlecenie jest już wystawiona: '+list[poFv[0]].ord+' · '+list[poFv[0]].city+' · '+lab(list[poFv[0]].date)+'.\nZmienić kwotę mimo to?','Tak, zmień','Zostaw')){poFv.forEach(k=>el(rows[k],'price').value=list[k].price||'');return}
   rows.forEach((r,k)=>{
    const j=list[k],prev={...j};
    let date=el(r,'date').value,start=el(r,'start').value,status=el(r,'status').value;
