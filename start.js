@@ -310,6 +310,10 @@ ${(j.id?['kiedy','co','kon','kto']:['kto','co','kiedy','kon']).map(k=>CZ[k]).joi
   if(n.status!=='Zaplanowane')delete n.dp;
   if(n.status==='Wykonane'){if(v(o,'end'))n.end=v(o,'end');else delete n.end}else delete n.end;
 
+  // „Zostaw”: w oknie wraca poprzednia kwota, reszta wpisanego zostaje
+  if(j.id&&kwotaPoFv(j,n)&&!await askC('Faktura za to zlecenie jest już wystawiona.\nZmienić kwotę mimo to?','Tak, zmień','Zostaw')){
+   o.querySelector('#price').value=j.price||'';o.querySelector('#trav_paid').checked=!!(+j.trav||j.travPaid);o.querySelector('#trav').value=+j.trav||j.tz?+j.trav||0:'';pokazTrav();unlock();return}
+
   await znajdzPunkt(n);
   if(n.date){await ensureDayPairs(n.date, mj(n))}
 

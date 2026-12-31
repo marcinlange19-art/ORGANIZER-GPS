@@ -87,6 +87,7 @@ function ordEditForm(oldName){
 <input id=new_ow type=number inputmode=decimal min=0 value="${od.ow||''}">
 <label for=new_owd>Osobny wyjazd dalej niż 50 km opłaca się od (zł)</label>
 <input id=new_owd type=number inputmode=decimal min=0 value="${od.owd||''}">
+<div style="margin-top:10px">${wlacznik('new_wn',od.wn,'Ten sam numer w kilku zleceniach','program nie ostrzega, że numer się powtarza')}</div>
 <small style="color:var(--m);display:block;margin-top:4px">Zmiana nazwy bezpiecznie zaktualizuje wszystkie dotychczasowe zlecenia w Twojej historii oraz zachowa powiązany cennik i magazyn.</small>
 <div class=row style="margin-top:12px"><button id=x>Anuluj</button><button class=p id=ok>Zapisz zmiany</button></div>`);
 
@@ -105,6 +106,7 @@ function ordEditForm(oldName){
   }
   od.disc=newDisc;
   ['ow','owd'].forEach(k=>{const w=Math.max(+v(o,'new_'+k)||0,0);if(w)od[k]=w;else delete od[k]});
+  if(o.querySelector('#new_wn').checked)od.wn=true;else delete od.wn;
   save();o.close();render();toast('✔ Zaktualizowano dane kontrahenta');
  };
 }

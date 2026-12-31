@@ -587,7 +587,7 @@ function ordDoPorownania(o, jobs) {
   if (!o) return undefined;
   const razem = {};
   Object.entries(o.stock || {}).forEach(([k, n]) => { razem[k] = (+n || 0) + zdjete(jobs, o.n, k); });
-  return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, disc: +o.disc || undefined, ow: +o.ow || undefined, owd: +o.owd || undefined, prices: o.prices || [], razem };
+  return { doj: 'doj' in o ? !!o.doj : undefined, arch: o.arch ? true : undefined, wn: o.wn ? true : undefined, disc: +o.disc || undefined, ow: +o.ow || undefined, owd: +o.owd || undefined, prices: o.prices || [], razem };
 }
 
 const ETYK = { ord: 'Zleceniodawca', city: 'Miejscowość', addr: 'Adres', what: 'Co', date: 'Dzień', start: 'Godzina', end: 'Koniec', h: 'Czas pracy', status: 'Status', price: 'Kwota', us: 'Usługi', trav: 'Dojazd płatny', dev: 'Urządzenie', usl: 'Usługa', qty: 'Sztuk', note: 'Notatka', person: 'Kontakt', phone: 'Telefon', person2: 'Kontakt 2', phone2: 'Telefon 2', wf: 'Klient od', wt: 'Klient do', rn: 'Rano', tz: 'Dojazd za 0 zł', sob: 'Tylko soboty', zd: 'Zrobić do', dp: 'Czeka na potwierdzenie', np: 'Nie pasowało', cz: 'Czekamy do', nr: 'Nr zlecenia', fv: 'Faktura', fix: 'Godzina umówiona', from: 'Od dnia', to: 'Do dnia', s: 'Od', e: 'Do', p: 'Cena' };
@@ -641,6 +641,7 @@ function polacz(B0, L0, R0, wyb = {}) {
     }
     const o = { ...l }, bb2 = pb || { prices: [], razem: {} };
     o.arch = trzy(bb2.arch, pl.arch, pr2.arch); if (!o.arch) delete o.arch;
+    if (trzy(bb2.wn, pl.wn, pr2.wn)) o.wn = true; else delete o.wn;
     const doj = trzy(bb2.doj, pl.doj, pr2.doj); if (doj === undefined) delete o.doj; else o.doj = doj;
     const disc = trzy(bb2.disc, pl.disc, pr2.disc, 'up:' + n, (x, y) => ({ tytul: 'Upust: ' + n, l: (x || 0) + ' %', r: (y || 0) + ' %' }));
     if (disc) o.disc = disc; else if (o.disc) o.disc = 0;
