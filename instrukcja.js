@@ -156,6 +156,7 @@ const INSTRUKCJA=[
 • <b>Laptop:</b> Tylko PIN. Każde urządzenie ma swój.<br>
 • <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
 • <b>Laptop, praca w kilku oknach:</b> Na górze, obok zakładek, jest przycisk „🔒 Blokada ON”. Kliknij, zmieni się na „🔓 Blokada OFF” i program nie zamknie się sam, choćbyś długo siedział w innym oknie. Gdy odchodzisz, kliknij jeszcze raz: znów jest ON i kłódka wróci po ustawionym czasie. Po zamknięciu i otwarciu programu zawsze jest ON. Przycisk jest tylko na laptopie.<br>
+• <b>Laptop, jedno okno naraz:</b> Gdy Organizer jest już otwarty, drugie okno pokaże tylko „Organizer GPS jest już otwarty w drugim oknie”. Zamknij tamto albo wróć do niego. Gdy zamkniesz pierwsze, drugie samo poprosi o PIN. Telefon może być otwarty równocześnie. Okno bez paska adresu zawsze otwiera się na cały ekran.<br>
 • <b>Niedokończone zlecenie</b> zostaje pod kłódką. Po odblokowaniu piszesz dalej.<br>
 • <b>Zapomniany PIN:</b> Na kłódce kliknij „Nie pamiętam PIN-u” i wpisz hasło do szyfrowania. Potem ustawisz nowy PIN. Gdy hasła do szyfrowania nie masz ustawionego, program poprosi o hasło (token) ze skryptu Google.<br>
 • <b>Po 5 pomyłkach</b> trzeba poczekać 30 sekund.<br>

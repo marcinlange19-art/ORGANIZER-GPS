@@ -250,17 +250,38 @@ async function otworzProgram(){
  PO_KLODCE=blad?async()=>ruszaj():zaloz;
  zablokuj(kl()?'pin':'nowy');
 }
+// Laptop: program działa w jednym oknie naraz (skrót na pulpicie i guzik w Budżecie otwierają go w tym samym Chrome).
+// Pierwsze okno trzyma blokadę Chrome. Znika sama razem z oknem, także po zawieszeniu laptopa, i nie potrzebuje internetu.
+// Drugie okno pokazuje tylko napis i nie wczytuje danych. Gdy pierwsze się zamknie, otwiera się tu normalnie
+const OKNO_BL='organizer-gps-okno',trzymaj=()=>new Promise(()=>{});
+async function jednoOkno(){
+ const l=LAPTOP&&navigator.locks;if(!l)return;
+ // chwila zapasu: przy odświeżeniu strony poprzednia jeszcze oddaje blokadę
+ const wez=o=>new Promise((ok,nie)=>l.request(OKNO_BL,o,()=>{ok(true);return trzymaj()}).catch(nie));
+ const kon=new AbortController(),t=setTimeout(()=>kon.abort(),700);
+ try{await wez({signal:kon.signal});clearTimeout(t);return}catch(_){clearTimeout(t);if(!kon.signal.aborted)return} // blokady nie ma w tej przeglądarce: program działa jak dawniej
+ ZAMK=true;document.body.classList.add('zamk');
+ const o=document.createElement('div');o.id='klodka';
+ o.innerHTML='<div class=bx style="text-align:center"><div style="font-size:44px">🗔</div><h3 style="margin:6px 0 12px">Organizer GPS jest już otwarty w drugim oknie</h3><p style="margin:0">Zamknij tamto albo wróć do niego.</p></div>';
+ document.body.appendChild(o);
+ await wez({});
+ o.remove();ZAMK=false;OSTATNI_RUCH=Date.now();document.body.classList.remove('zamk');
+}
 pilnujPlikow();
-otworzProgram();
+jednoOkno().then(otworzProgram);
 
-// Laptop, program zainstalowany jako aplikacja: Chrome nie zawsze pamięta duże okno, więc przy otwarciu rozciągamy je sami.
-// Raz na otwarcie: zmniejszone w trakcie pracy zostaje małe. Zwykłej karty i telefonu to nie dotyczy
+// Laptop, okno bez paska adresu: Chrome nie zawsze pamięta duże okno, więc przy każdym otwarciu rozciągamy je sami.
+// Sprawdzamy trzy razy, bo Chrome potrafi zmniejszyć okno chwilę po otwarciu. Potem zmniejszone w trakcie pracy zostaje małe, także po odświeżeniu strony.
+// Zwykłej karty i telefonu to nie dotyczy
+const K_OKNO='petla3-okno';
 function rozciagnijOkno(){
  try{
-  if(!matchMedia('(display-mode: standalone)').matches||!matchMedia('(pointer: fine)').matches||screen.availWidth<900||sessionStorage.getItem('petla3-okno'))return;
-  sessionStorage.setItem('petla3-okno','1');
+  if(!matchMedia('(display-mode: standalone)').matches||!matchMedia('(pointer: fine)').matches||screen.availWidth<900)return;
   if(outerWidth>=screen.availWidth-20&&outerHeight>=screen.availHeight-20)return;
   moveTo(screen.availLeft||0,screen.availTop||0);resizeTo(screen.availWidth,screen.availHeight);
  }catch(_){}
 }
-rozciagnijOkno();
+try{
+ window.addEventListener('pagehide',()=>{try{sessionStorage.setItem(K_OKNO,Date.now())}catch(_){}});
+ if(Date.now()-(+sessionStorage.getItem(K_OKNO)||0)>10000){rozciagnijOkno();setTimeout(rozciagnijOkno,500);setTimeout(rozciagnijOkno,1500)}
+}catch(_){}
