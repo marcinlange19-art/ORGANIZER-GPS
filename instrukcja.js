@@ -211,7 +211,7 @@ const INSTRUKCJA=[
 • <b>Gdzie:</b> Ustawienia, kafel „Samochód” na samym dole. Stuknij go, potem „Otwórz i ustaw”. Wpisz auto, spalanie na 100 km i paliwo.<br>
 • <b>Za godzinę jazdy:</b> „Na plus” podzielone przez czas samej jazdy, bez montażu i bez 10 min zapasu. Kwota netto.<br>
 • <b>Co liczyć:</b> „Wykonane”, „Zaplanowane” i „Do umówienia” mają osobne ON/OFF. Anulowane nie liczą się nigdy. „Do umówienia” nie mają jeszcze dnia, więc każde liczy się jako osobny wyjazd tam i z powrotem, gdy okres obejmuje dzisiaj.<br>
-• <b>Okres:</b> Ten miesiąc, poprzedni, ostatni rok albo własne daty. Kilometry są trzymane rok.<br>
+• <b>Okres:</b> Ten miesiąc, Poprzedni, Ostatni rok albo Własny. Po „Własny” pokazują się pola „Od” i „Do”. Kilometry są trzymane rok.<br>
 • <b>Kilometry</b> to cała trasa dnia razem z powrotem. Brakujące program sam po trochu dociąga z Google.<br>
 • <b>Cena paliwa:</b> Puste pole to średnia w Polsce z każdego tygodnia (dane Komisji Europejskiej). Twoja cena jest ważniejsza i liczy się nią cały okres.<br>
 • <b>VAT:</b> Od paliwa odjęta jest połowa VAT, według stawki z danego dnia (8% albo 23%). Duże kwoty są netto. Brutto pod spodem to cena na stacji, a przy dojazdach kwota z 23% VAT, który płacisz od swojej faktury, więc nie wchodzi do „Na plus”.<br>

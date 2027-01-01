@@ -90,7 +90,8 @@ function pokazAuto(){
  const e=$('#kafel_auta');if(e&&V==='set'&&!PISZE)e.innerHTML=kafelAuta();
  if(!autoOtw())return;
  const{o,k,od,dok}=AUTO_W,r=wynikAuta(od,dok),g=grAuta(),q=s=>o.querySelector(s);
- q('#au_okr').innerHTML=[['m','Ten miesiąc'],['p','Poprzedni'],['r','Ostatni rok']].map(([x,t])=>`<button class="${k===x?'p':''}" aria-pressed=${k===x} data-a=auto_o data-i=${x}>${t}</button>`).join('');
+ q('#au_okr').innerHTML=[['m','Ten miesiąc'],['p','Poprzedni'],['r','Ostatni rok'],['w','Własny']].map(([x,t])=>`<button class="${k===x?'p':''}" aria-pressed=${k===x} data-a=auto_o data-i=${x}>${t}</button>`).join('');
+ q('#au_dn').style.display=k==='w'?'':'none';q('#au_zak').textContent=k==='w'?'':dataPl(od)+' – '+dataPl(dok);
  q('#au_gr').innerHTML=GR_AUTA.map(([x,t])=>`<div class=au_g><span><b>${t}</b><small>${x==='u'&&dok<iso(new Date())?'nie mają dnia, w tym okresie się nie liczą':zlote(r.ile[x])+' km'+(x==='u'?', każde osobno tam i z powrotem':'')}</small></span><button data-a=auto_g data-i=${x} aria-pressed=${!!g[x]} aria-label="${t}: ${g[x]?'ON, wyłącz':'OFF, włącz'}"${g[x]?' class=on-g':''}>${g[x]?'ON':'OFF'}</button></div>`).join('');
  q('#au_wyn').innerHTML=wynikAutaHtml(r)+bezKm(r);
  const a=S.auto||{},w=AutoLicz.wiersz(CENY.t,iso(new Date()));
@@ -98,7 +99,7 @@ function pokazAuto(){
 }
 AKCJE.auto=async()=>{
  const a=S.auto||{},[od,dok]=okrAuta('m'),o=modal(`<button id=x style="float:right" aria-label=Zamknij>✕</button><h3>🚗 Samochód<span id=au_n>${a.n?': '+esc(a.n):''}</span></h3>
-<div id=au_okr class=wyb></div><div class=au_d><div><label for=au_od>Od</label><input id=au_od type=date value=${od}></div><div><label for=au_do>Do</label><input id=au_do type=date value=${dok}></div></div>
+<div id=au_okr class=wyb></div><small id=au_zak style="display:block"></small><div class=au_d id=au_dn><div><label for=au_od>Od</label><input id=au_od type=date value=${od}></div><div><label for=au_do>Do</label><input id=au_do type=date value=${dok}></div></div>
 <div id=au_gr></div><div id=au_wyn class=au_wyn></div>
 <h3 style="margin:16px 0 4px">Ustawienia samochodu</h3><label for=au_naz>Samochód</label><input id=au_naz type=search autocomplete=off maxlength=40 placeholder="np. VW Caddy" value="${esc(a.n||'')}">
 <label for=au_sp>Spalanie na 100 km (litry)</label><input id=au_sp type=search inputmode=decimal autocomplete=off placeholder="np. 6,5" value="${a.sp?String(a.sp).replace('.',','):''}">
@@ -107,11 +108,12 @@ AKCJE.auto=async()=>{
 <div class=row><button class=p data-a=auto_sv style="flex:1">Zapisz samochód</button></div><small>Samochód jest wspólny z Budżetem. Wynik jest tylko do patrzenia, nie zmienia zarobków ani faktur.</small>`);
  AUTO_W={o,k:'m',od,dok};
  const daty=()=>{const x=o.querySelector('#au_od').value,y=o.querySelector('#au_do').value,min=add(iso(new Date()),-365);if(!x||!y)return;if(x>y)return toast('„Od” jest później niż „Do”');
-  const od=x<min?min:x;if(od!==x){o.querySelector('#au_od').value=od;toast('Kilometry są trzymane najwyżej rok')}Object.assign(AUTO_W,{k:'',od,dok:y});pokazAuto()};
+  const od=x<min?min:x;if(od!==x){o.querySelector('#au_od').value=od;toast('Kilometry są trzymane najwyżej rok')}Object.assign(AUTO_W,{k:'w',od,dok:y});pokazAuto()};
  ['#au_od','#au_do'].forEach(s=>o.querySelector(s).addEventListener('change',daty));o.querySelector('#au_pal').addEventListener('change',pokazAuto);
  pokazAuto();cenyPaliw();
 };
-AKCJE.auto_o=async({i})=>{const[od,dok]=okrAuta(i);Object.assign(AUTO_W,{k:i,od,dok});AUTO_W.o.querySelector('#au_od').value=od;AUTO_W.o.querySelector('#au_do').value=dok;pokazAuto()};
+AKCJE.auto_o=async({i})=>{if(i==='w'){AUTO_W.k='w';return pokazAuto()} // zostają ostatnie daty, pola „Od” i „Do” się pokazują
+ const[od,dok]=okrAuta(i);Object.assign(AUTO_W,{k:i,od,dok});AUTO_W.o.querySelector('#au_od').value=od;AUTO_W.o.querySelector('#au_do').value=dok;pokazAuto()};
 AKCJE.auto_g=async({i})=>{const g=grAuta();g[i]=g[i]?0:1;WYG.auto=g;zapiszWyg();pokazAuto()};
 AKCJE.auto_sv=async()=>{
  const q=s=>AUTO_W.o.querySelector(s).value.trim(),lb=x=>x===''?0:/^\d{1,2}([.,]\d{1,2})?$/.test(x)?+x.replace(',','.'):NaN,sp=lb(q('#au_sp')),cena=lb(q('#au_c'));
