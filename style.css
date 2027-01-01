@@ -23,6 +23,12 @@ input,select,textarea{width:100%;background:#0b1220;color:var(--t);border:1px so
 /* kropki zamiast znaków. Zwykłe pole, bo przy polu „password” przeglądarka proponuje zapisanie hasła */
 .ukryte{-webkit-text-security:disc;text-security:disc}
 #klodka{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+#kl_odc{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:480px;min-height:64px;margin:0 auto;border-radius:18px;font-size:19px;display:flex;align-items:center;justify-content:center;gap:10px}
+#klodka svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#klodka.klt{font:17px/1.4 Roboto,system-ui,sans-serif}#klodka.klt button{font-family:inherit}.kl_c svg{width:24px!important;height:24px!important}#klodka.klt .bx{background:none;padding:0;max-width:340px;height:100%;display:flex;flex-direction:column;align-items:center}#klodka.klt:has(#kl_odc) .bx{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.klt #kl_a{display:contents}.klt .bx>div:first-child{margin-top:auto;order:1;line-height:1.2}.klt h3{order:2;font-size:26px;line-height:1.3;margin:2px 0 0!important}.kl_w{order:3;color:var(--m);font-size:15px;margin:6px 0}.kl_k{order:4;display:flex;gap:14px;margin:6px 0}.kl_k i{width:16px;height:16px;border-radius:50%;border:2px solid var(--m)}.kl_k .p{background:var(--a);border-color:var(--a)}
+.klt #kl_info{order:5;margin:6px 0 0!important;font-size:15px;font-weight:400!important}.klt #kl_zap{order:6;margin-bottom:auto;min-height:44px;padding:0 12px;font-size:15px!important;font-weight:500}.klt label,.klt #kl_pin{display:none}
+.kl_c{order:7;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:8px}.kl_c button{min-height:clamp(46px,9vh,68px);padding:0;font-size:24px;font-weight:500;border-radius:18px;display:grid;place-items:center}
 body.zamk>*:not(#klodka),body.zaslona>*{visibility:hidden!important}
 /* żółty pasek o niewysłanych zmianach zostaje na ekranie także po przewinięciu */
 .dx{scroll-margin-top:130px}

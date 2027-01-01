@@ -189,7 +189,7 @@ const INSTRUKCJA=[
 • <b>Kopie sprzed włączenia</b> zostają czytelne. Kopie dzienne znikną, gdy uzbiera się 14 nowych, albo usuń je z folderu „Petla” i z kosza na Dysku. Google może jeszcze przez jakiś czas trzymać dawną wersję pliku w jego historii.<br>
 • <b>Dane w samym telefonie i laptopie</b> też są zaszyfrowane, zawsze, także bez tego hasła.`],
 ['klodka',`🔐 PIN i odcisk (kłódka)`,()=>`• <b>Zawsze włączona:</b> Przy pierwszym otwarciu program prosi o ustawienie PIN-u z 6 cyfr. Blokady nie da się wyłączyć na stałe.<br>
-• <b>Telefon:</b> Wchodzisz odciskiem albo PIN-em. Odcisk włączysz w Ustawieniach, „Dane i bezpieczeństwo”, „PIN i odcisk”, „Włącz odcisk palca”.<br>
+• <b>Telefon:</b> Wchodzisz odciskiem albo PIN-em. Gdy odcisk się nie uda, stuknij „Odblokuj odciskiem” na dole. Odcisk włączysz w Ustawieniach, „Dane i bezpieczeństwo”, „PIN i odcisk”, „Włącz odcisk palca”.<br>
 • <b>Laptop:</b> Tylko PIN. Każde urządzenie ma swój.<br>
 • <b>Kiedy się zamyka:</b> Przy każdym uruchomieniu i po 5 minutach bez dotykania albo poza aplikacją. W polu „Zamykaj po” wybierzesz 1, 5 albo 15 minut. „Zamknij teraz” zamyka od razu. Telefon może sam wyłączyć program w tle, wtedy kłódka pojawi się wcześniej.<br>
 • <b>Laptop, praca w kilku oknach:</b> Na górze, obok zakładek, jest przycisk „🔒 Blokada ON”. Kliknij, zmieni się na „🔓 Blokada OFF” i program nie zamknie się sam, choćbyś długo siedział w innym oknie. Gdy odchodzisz, kliknij jeszcze raz: znów jest ON i kłódka wróci po ustawionym czasie. Po zamknięciu i otwarciu programu zawsze jest ON. Przycisk jest tylko na laptopie.<br>

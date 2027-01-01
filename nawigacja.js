@@ -61,20 +61,22 @@ const POLE_PIN='type=text autocomplete=off autocapitalize=none autocorrect=off s
 function zablokuj(tryb='pin'){
  const x={...kl()};if(naLaptopie())delete x.odcisk;if(ZAMK||tryb==='pin'&&!kl())return;
  ZAMK=true;BLOK_OFF=false;document.body.classList.add('zamk');
- const o=document.createElement('div');o.id='klodka';
+ const o=document.createElement('div');o.id='klodka';const tel=!LAPTOP; // telefon: własne cyfry na dole, pod kciukiem, a pod nimi odcisk, tak samo jak w Wydatkach
  o.innerHTML=`<div class=bx style="text-align:center"><div style="font-size:44px">🔒</div><h3 style="margin:6px 0 12px">ORGANIZER GPS</h3>
-<div id=kl_a>${x.odcisk?'<button class=p id=kl_odc style="width:100%;padding:16px;margin-bottom:12px">👆 Odblokuj odciskiem</button>':''}
+<div id=kl_a>${tel?'<div class=kl_w>Wpisz PIN</div><div class=kl_k>'+'<i></i>'.repeat(6)+'</div>':''}
 <label for=kl_pin>PIN (6 cyfr)</label><input id=kl_pin class=ukryte ${POLE_PIN}>
-<button id=kl_zap style="background:none;color:var(--m);font-size:14px">Nie pamiętam PIN-u</button></div>
+<button id=kl_zap style="background:none;color:var(--m);font-size:14px">Nie pamiętam PIN-u</button>${tel?'<div class=kl_c>'+[1,2,3,4,5,6,7,8,9,'',0,'x'].map(c=>c===''?'<span></span>':`<button data-kp=${c} ${c==='x'?'aria-label="Skasuj cyfrę"':''}>${c==='x'?'<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.500l5 5M17 9.500l-5 5"/></svg>':c}</button>`).join('')+'</div>':''}</div>
 <div id=kl_b style="display:none"><label for=kl_tok id=kl_tyt></label><input id=kl_tok type=text class=ukryte autocomplete=off autocapitalize=none autocorrect=off spellcheck=false>
 <div class=row style="justify-content:center"><button id=kl_wroc>Wróć</button><button class=p id=kl_ok>Dalej</button></div></div>
 <div id=kl_n style="display:none"><p style="margin:0 0 10px">Ustaw PIN do tego urządzenia, 6 cyfr. Program będzie o niego prosił przy otwieraniu, a dane w urządzeniu będą zaszyfrowane.</p>
 <label for=kl_n1>Nowy PIN</label><input id=kl_n1 class=ukryte ${POLE_PIN}><label for=kl_n2>Powtórz PIN</label><input id=kl_n2 class=ukryte ${POLE_PIN}>
 <button class=p id=kl_nok style="width:100%;margin-top:6px">Zapisz PIN</button></div>
-<p id=kl_info aria-live=polite style="min-height:22px;color:var(--y);font-weight:700;margin:10px 0 0"></p></div>`;
+<p id=kl_info aria-live=polite style="min-height:22px;color:var(--y);font-weight:700;margin:10px 0 0"></p></div>${x.odcisk?'<button class=p id=kl_odc><svg viewBox="0 0 24 24"><path d="M6 11a6 6 0 0 1 12 0v3M9 20c1-2 1-5 1-9a2 2 0 0 1 4 0c0 4 0 7-1 10M6 15v2M18 17l-.5 3"/></svg>Odblokuj odciskiem</button>':''}`;
  document.body.appendChild(o);
  const q=s=>o.querySelector(s),info=t=>{q('#kl_info').textContent=t},pin=q('#kl_pin');
- const pokaz=c=>{for(const k of'abn')q('#kl_'+k).style.display=k===c?'':'none';info('')};
+ const kropki=()=>{if(tel)o.querySelectorAll('.kl_k i').forEach((k,i)=>k.classList.toggle('p',i<pin.value.length))};
+ if(tel&&tryb==='pin')o.classList.add('klt');
+ const pokaz=c=>{if(tel)o.classList.toggle('klt',c==='a');for(const k of'abn')q('#kl_'+k).style.display=k===c?'':'none';if(q('#kl_odc'))q('#kl_odc').style.display=c==='a'?'':'none';info('')};
  let zajete=false;
  const wejdz=async p=>{
   const f=PO_KLODCE;
@@ -82,14 +84,15 @@ function zablokuj(tryb='pin'){
   odblokuj();
  };
  pin.addEventListener('input',async()=>{
-  pin.value=pin.value.replace(/\D/g,'').slice(0,6);if(pin.value.length<6||zajete)return;
+  pin.value=pin.value.replace(/\D/g,'').slice(0,6);kropki();if(pin.value.length<6||zajete)return;
   zajete=true;const p=pin.value,w=await sprawdzPin(p);if(!w)await wejdz(p);zajete=false;
-  if(w){pin.value='';info(w)}
+  if(w){pin.value='';kropki();info(w)}
  });
- const odcisk=async sam=>{
+ if(tel)o.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('[data-kp]');if(!k||zajete)return;const c=k.dataset.kp;info('');pin.value=c==='x'?pin.value.slice(0,-1):pin.value+c;pin.dispatchEvent(new Event('input'))});
+ const odcisk=async()=>{
   if(zajete)return;zajete=true;
   try{if(await odciskSprawdz(x.odcisk))await wejdz('');else info('Wpisz PIN.')}
-  catch(_){if(!sam)info('Odcisk nie zadziałał. Spróbuj jeszcze raz albo wpisz PIN.')}
+  catch(_){info('Odcisk nie zadziałał. Stuknij „Odblokuj odciskiem” albo wpisz PIN.')}
   zajete=false;
  };
  q('#kl_zap').onclick=()=>{
@@ -111,7 +114,7 @@ function zablokuj(tryb='pin'){
   if(!kl().odcisk&&!ZAMK&&await odciskMozliwy()&&await askC('PIN zapisany.\n\nWłączyć też odblokowanie odciskiem palca?','Tak, włącz','Tylko PIN'))AKCJE.kl_odc_wl();
  };
  if(tryb==='nowy'){pokaz('n');q('#kl_n1').focus()}
- else if(x.odcisk){q('#kl_odc').onclick=()=>odcisk(false);if(document.visibilityState==='visible')odcisk(true)}
+ else if(x.odcisk){q('#kl_odc').onclick=odcisk;if(document.visibilityState==='visible')odcisk()}
  else pin.focus();
 }
 // Danych nie da się otworzyć: niczego nie nadpisujemy
