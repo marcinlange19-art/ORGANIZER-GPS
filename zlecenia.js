@@ -459,6 +459,7 @@ async function plikZapisz(klik,nowy){
  let f=nowy?null:(await skrytka.czytaj(['folder'])).folder;
  if(!f){if(!klik)return;f=await nowyFolder()}
  else if(await f.queryPermission({mode:'readwrite'})!=='granted'&&!(klik&&await f.requestPermission({mode:'readwrite'})==='granted'))return plikNowyStan('zgoda',klik===true);
+ if(!TESTUJE)await f.removeEntry('Organizer_do_budzetu_TEST.organizer').catch(()=>{}); // po teście nie zostaje w folderze nic, także gdy skończył go telefon. Schowany test zapisze plik od nowa
  const n=plikNazwa(),d=plikDane(),ost=n+hasloKopii()+JSON.stringify(d);
  if(!klik&&ost===PLB.ost&&PLB.stan==='ok')return;
  const t=new Date(),kiedy=iso(t)+' '+pad(t.getHours())+':'+pad(t.getMinutes()),x=await zaszyfruj({...d,kiedy});
