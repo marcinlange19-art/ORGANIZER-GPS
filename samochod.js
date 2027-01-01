@@ -72,16 +72,16 @@ const okrAuta=k=>{const t=iso(new Date()),m=x=>{const d=new Date(+t.slice(0,4),+
 const wynikAuta=(od,dok,g=grAuta())=>AutoLicz.wynik({...AutoLicz.kmDane(S),doj:S.jobs.filter(j=>j.date&&+j.trav&&(j.status==='Wykonane'||j.status==='Zaplanowane')).map(j=>({d:j.date,w:j.status==='Wykonane'?1:0,c:+j.trav})),auto:S.auto,ceny:CENY.t,od,dok,g,dzis:iso(new Date())});
 const czlP=(n,a,b,c)=>n+' '+(n===1?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c),c2=x=>(+x).toFixed(2).replace('.',',')+' zł',dataPl=d=>+d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
 function wynikAutaHtml(r){
- const w=(n,v,d='')=>`<div class=au_w><span>${n}${d?`<small>${d}</small>`:''}</span><b>${v}</b></div>`;
- if(!r.gotowe)return w('Kilometry',zlote(r.km)+' km')+w('Zapłacili za dojazd',zlote(r.zap)+' zł')+`<p style="color:var(--y);font-weight:700;margin:10px 0 0">${S.auto&&+S.auto.sp>0?'Nie ma jeszcze średniej ceny paliwa. Wpisz swoją albo włącz internet.':'Wpisz spalanie, a policzę paliwo.'}</p>`;
- return w('Kilometry',zlote(r.km)+' km')+w('Paliwo',zlote(r.koszt)+' zł',`po odliczeniu połowy VAT, na stacji ${zlote(r.brutto)} zł`)+w('Zapłacili za dojazd',zlote(r.zap)+' zł','netto, kwoty wpisane w zleceniach')
-  +`<div class="au_w au_p" style="color:var(--${r.plus<0?'r':'g'})"><span>${r.plus<0?'Na minus':'Na plus'}</span><b>${zlote(Math.abs(r.plus))} zł</b></div>`+(r.min?w('Za godzinę jazdy',(r.godz<0?'−':'')+zlote(Math.abs(r.godz))+' zł','netto, jazda: '+fh(r.min/60)):'');
+ const w=(n,v,d='')=>`<div class=au_w><span>${n}${d?`<small>${d}</small>`:''}</span><b>${v}</b></div>`,nt=v=>zlote(v)+' zł <i>netto</i>',nb=(n,b)=>nt(n)+`<small>${zlote(b)} zł brutto</small>`,doj=w('Zapłacili za dojazd',nb(r.zap,r.zap*1.23),'kwoty wpisane w zleceniach'); // faktura do zleceniodawcy: 23% VAT
+ if(!r.gotowe)return w('Kilometry',zlote(r.km)+' km')+doj+`<p style="color:var(--y);font-weight:700;margin:10px 0 0">${S.auto&&+S.auto.sp>0?'Nie ma jeszcze średniej ceny paliwa. Wpisz swoją albo włącz internet.':'Wpisz spalanie, a policzę paliwo.'}</p>`;
+ return w('Kilometry',zlote(r.km)+' km')+w('Paliwo',nb(r.koszt,r.brutto),'netto: bez połowy VAT')+doj
+  +`<div class="au_w au_p" style="color:var(--${r.plus<0?'r':'g'})"><span>${r.plus<0?'Na minus':'Na plus'}</span><b>${nt(Math.abs(r.plus))}</b></div>`+(r.min?w('Za godzinę jazdy',(r.godz<0?'−':'')+nt(Math.abs(r.godz)),'jazda: '+fh(r.min/60)):'');
 }
 const bezKm=r=>r.bez?`<small style="display:block;color:var(--y);margin-top:8px">${czlP(r.bez,'przejazd','przejazdy','przejazdów')} bez dokładnych kilometrów. Program sam je po trochu dociąga z Google.</small>`:'';
 let AUTO_O=false; // kafel rozwinięty
 function kafelAuta(){
  const[od,dok]=okrAuta('m'),r=wynikAuta(od,dok),n=S.auto&&S.auto.n,gr=GR_AUTA.filter(([k])=>grAuta()[k]).map(x=>x[1].toLowerCase()).join(', ')||'nic nie włączone';
- return`<div class="kfa${AUTO_O?' otw':''}"><div class=gl><button class=tyt data-a=autok aria-expanded=${AUTO_O}>${AUTO_O?'▾':'▸'} 🚗 Samochód${n?': '+esc(n):''}<small>${r.gotowe?`ten miesiąc: ${zlote(r.km)} km, ${r.plus<0?'na minus':'na plus'} ${zlote(Math.abs(r.plus))} zł`:'paliwo i dojazdy: ile wychodzi na plus'}</small></button></div>${AUTO_O?`<div class=ust_t><small>Ten miesiąc: ${gr}</small>${wynikAutaHtml(r)}${bezKm(r)}<div class=row><button class=p data-a=auto style="flex:1">Otwórz i ustaw</button></div></div>`:''}</div>`;
+ return`<div class="kfa${AUTO_O?' otw':''}"><div class=gl><button class=tyt data-a=autok aria-expanded=${AUTO_O}>${AUTO_O?'▾':'▸'} 🚗 Samochód${n?': '+esc(n):''}<small>${r.gotowe?`ten miesiąc: ${zlote(r.km)} km, ${r.plus<0?'na minus':'na plus'} ${zlote(Math.abs(r.plus))} zł netto`:'paliwo i dojazdy: ile wychodzi na plus'}</small></button></div>${AUTO_O?`<div class=ust_t><small>Ten miesiąc: ${gr}</small>${wynikAutaHtml(r)}${bezKm(r)}<div class=row><button class=p data-a=auto style="flex:1">Otwórz i ustaw</button></div></div>`:''}</div>`;
 }
 AKCJE.autok=async()=>{AUTO_O=!AUTO_O;cenyPaliw();render()};
 let AUTO_W=null; // okno: {o, k: okres, od, dok}

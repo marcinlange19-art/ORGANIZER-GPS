@@ -214,7 +214,7 @@ const INSTRUKCJA=[
 • <b>Okres:</b> Ten miesiąc, poprzedni, ostatni rok albo własne daty. Kilometry są trzymane rok.<br>
 • <b>Kilometry</b> to cała trasa dnia razem z powrotem. Brakujące program sam po trochu dociąga z Google.<br>
 • <b>Cena paliwa:</b> Puste pole to średnia w Polsce z każdego tygodnia (dane Komisji Europejskiej). Twoja cena jest ważniejsza i liczy się nią cały okres.<br>
-• <b>VAT:</b> Od paliwa odjęta jest połowa VAT, według stawki z danego dnia (8% albo 23%).<br>
+• <b>VAT:</b> Od paliwa odjęta jest połowa VAT, według stawki z danego dnia (8% albo 23%). Duże kwoty są netto. Brutto pod spodem to cena na stacji, a przy dojazdach kwota z 23% VAT, który płacisz od swojej faktury, więc nie wchodzi do „Na plus”.<br>
 • <b>Budżet:</b> Samochód jest wspólny. Zmienisz go tu albo w Budżecie, a wygrywa nowszy wpis. ON/OFF ustawiasz w każdym programie osobno.`],
 ['szust',`🔍 Szukaj w Ustawieniach`,()=>`• Wpisz słowo albo kilka, na górze Ustawień. Możesz pisać bez polskich liter i w dowolnej kolejności.<br>
 • Pod spodem są dwie grupy: „W instrukcji” i „W ustawieniach”, z liczbą podpowiedzi. Stuknij grupę, potem podpowiedź, a program otworzy to miejsce. Podpowiedzi zostają na górze.`],
