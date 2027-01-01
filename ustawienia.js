@@ -154,7 +154,7 @@ function ekranUstawienia(){
  const czesc=([k,t,st,f])=>`<div class=pod><button class=tyt data-a=ust data-i=${k} aria-expanded=${UST===k}>${UST===k?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button>${UST===k?`<div class=ust_t>${f()}</div>`:''}</div>`;
  return`<h2 style="font-size:20px;margin:6px 0">Ustawienia</h2><input id=uq type=search autocomplete=off placeholder="🔍 Szukaj w Ustawieniach" aria-label="Szukaj w Ustawieniach" value="${esc(SZU)}"><div id=uw>${wynikiUst()}</div><div id=kafle><div data-dz=ust>${kafleKol().map(([k,c,n,d])=>{
   const o=otw===k,jedna=c.length===1&&cz(c[0]),t=jedna?jedna[1]:n,st=jedna?jedna[2]:d+(k==='planow'?' '+cz('etat')[2]:k==='plan'&&cz('powiad')[2]!=='ON'?' · powiadomienia '+cz('powiad')[2]:k==='bezp'&&TESTUJE?' WŁĄCZONY':'');
-  return`<div class="kf prz${o?' otw':''}" data-prz=${k}><div class=gl><button class=tyt data-a=${jedna?'ust':'kafel'} data-i=${jedna?c[0]:k} aria-expanded=${o}>${o?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button><button type=button class=uch data-u=${k} data-n="${t}" aria-label="Przesuń ${t}">≡</button></div>${o?`<div class=ust_t>${jedna?jedna[3]():c.map(i=>czesc(cz(i))).join('')}</div>`:''}</div>`}).join('')}</div></div><small style="display:block;margin-top:10px">ORGANIZER GPS · wersja ${APP_VERSION}</small>`;
+  return`<div class="kf prz${o?' otw':''}" data-prz=${k}><div class=gl><button class=tyt data-a=${jedna?'ust':'kafel'} data-i=${jedna?c[0]:k} aria-expanded=${o}>${o?'▾':'▸'} ${t}${st!==''?`<small>${esc(st)}</small>`:''}</button><button type=button class=uch data-u=${k} data-n="${t}" aria-label="Przesuń ${t}">≡</button></div>${o?`<div class=ust_t>${jedna?jedna[3]():c.map(i=>czesc(cz(i))).join('')}</div>`:''}</div>`}).join('')}</div></div><div id=kafel_auta>${kafelAuta()}</div><small style="display:block;margin-top:10px">ORGANIZER GPS · wersja ${APP_VERSION}</small>`;
 }
 // Otwarty kafel ma być widoczny od góry, gdy zamknięcie poprzedniego go przesunęło
 const pokazKafel=()=>{const e=[...document.querySelectorAll('.kf.otw')].pop();if(e&&e.scrollIntoView&&e.getBoundingClientRect().top<120)e.scrollIntoView({block:'start'})};
@@ -182,7 +182,7 @@ const nazwaKafla=k=>{const x=KAFLE.find(x=>x[1].includes(k));return x[1].length>
 function trafienia(q){
  const f=szukacz(q),szukaj=l=>{const a=l.filter(x=>f([x.n[1]])),b=l.filter(x=>!a.includes(x)&&f(x.n)),n=[...a,...b];return[...n,...l.filter(x=>!n.includes(x)&&f([...x.n,x.t()]))]};
  return{ins:szukaj(dzialyKol().flatMap(d=>tematyKol(d).map(t=>({i:d[0]+'|'+t[0],n:[d[1],t[1]],t:()=>samTekst(t[2]())})))),
-  ust:szukaj(SEKCJE().filter(x=>x[0]!=='help').map(x=>({i:x[0],n:[nazwaKafla(x[0]),x[1]],t:()=>x[2]+' '+samTekst(x[3]())})))};
+  ust:szukaj(SEKCJE().filter(x=>x[0]!=='help').map(x=>({i:x[0],n:[nazwaKafla(x[0]),x[1]],t:()=>x[2]+' '+samTekst(x[3]())})).concat({i:'samochod',n:['','🚗 Samochód'],t:()=>'spalanie paliwo cena diesel benzyna gaz kilometry dojazdy na plus '+((S.auto||{}).n||'')}))};
 }
 function wynikiUst(){
  if(!SZU.trim())return'';
@@ -194,6 +194,7 @@ const pokazWyniki=()=>{const e=$('#uw');if(e)e.innerHTML=wynikiUst()};
 document.addEventListener('input',e=>{if(e.target.id!=='uq')return;clearTimeout(pokazWyniki.t);pokazWyniki.t=setTimeout(()=>{SZU=e.target.value;pokazWyniki()},220)});
 AKCJE.szug=async({i})=>{SZUG=SZUG===i?'':i;pokazWyniki()};
 AKCJE.szus=async({b,i})=>{
+ if(i==='samochod')return AKCJE.auto();
  const ins=b.dataset.k==='ins',[d,t]=ins?i.split('|'):['',''];
  UST=ins?'help':i;KAF=(KAFLE.find(k=>k[1].length>1&&k[1].includes(UST))||[''])[0];DZI=d;INS=t;FIRMA='';
  (ins?[['ust','help'],['dzi',d],['ins',t]]:[['kafel',KAF],['ust',i]]).forEach(x=>notuj(x.join('|')));

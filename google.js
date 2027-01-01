@@ -101,9 +101,9 @@ async function gFetchPair(originCity, destinationCity) {
 }
 
 // Pyta Google o brakujące czasy, każdy przejazd tylko raz (w jedną stronę). Zwraca, czy coś doszło
-async function pobierzPary(pary) {
+async function pobierzPary(pary, jest = isRealPair) {
   const brak = new Map();
-  pary.forEach(([a, b]) => { if (a && b && a !== b && !isRealPair(a, b)) brak.set([a, b].sort().join('|'), [a, b]); });
+  pary.forEach(([a, b]) => { if (a && b && a !== b && !jest(a, b)) brak.set([a, b].sort().join('|'), [a, b]); });
   let lista = [...brak.values()], doszlo = false;
   const pytania = [];
   while (lista.length) { // najpierw miejsce, które powtarza się najczęściej, żeby pytań było mało
@@ -520,7 +520,7 @@ AKCJE.szsave = async () => {
 const K_WSP = 'petla3-wspolne', K_KOPIA = 'petla3-przed-laczeniem';
 const SY = { trwa: null, stan: '', opis: '', skrypt: 0, sprawdzono: 0, proby: 0, nacisk: false, pytano: false, pytanoH: false, wpis: 0, t: 0, t2: 0 };
 let PISZE = false; // w Ustawieniach są wpisane, jeszcze niezapisane pola
-const META = ['cloudVer', 'cloudSyncedAt', 'cloudDirty', 'wyslId', 'wyslTrwa'], PAMIEC = ['pairs', 'adr', 'geo'];
+const META = ['cloudVer', 'cloudSyncedAt', 'cloudDirty', 'wyslId', 'wyslTrwa'], PAMIEC = ['pairs', 'adr', 'geo', 'kmd'];
 const polaczony = () => !!(S.cfg && S.cfg.url && S.cfg.token);
 const klon = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
 
@@ -541,7 +541,7 @@ const godzKrotko = t => { if (!t) return '–'; const d = new Date(t); return d.
 
 let WSP = null; // { ver, data }: co było na Dysku po ostatniej synchronizacji
 function zapiszWspolne(ver, data) {
-  WSP = { ver: String(ver), data: bezPol(klon(data), ['pairs', 'adr', 'geo']) };
+  WSP = { ver: String(ver), data: bezPol(klon(data), PAMIEC) };
   try { pam.set(K_WSP, JSON.stringify(WSP)); } catch (_) { pam.del(K_WSP); }
 }
 function wczytajWspolne() {
@@ -694,11 +694,13 @@ function polacz(B0, L0, R0, wyb = {}) {
   const domek = x => ({ dom: x.dom || '', domAdr: x.domAdr || '', domPt: x.domPt || null }), nd = x => [x.dom, x.domAdr].filter(Boolean).join(', ') || 'brak';
   if ('dom' in L && 'dom' in R) Object.assign(W, trzy(domek(B), domek(L), domek(R), 'do', (x, y) => ({ tytul: 'Adres domu', l: nd(x), r: nd(y) }))); else if ('dom' in R) Object.assign(W, domek(R));
   if (R.cfg && R.cfg.token) W.cfg = L.cfg && L.cfg.token ? trzy(B.cfg, L.cfg, R.cfg) : R.cfg;
-  const znane = new Set([...META, ...PAMIEC, 'jobs', 'blocks', 'ords', 'cities', 'plan', 'kier', 'etat', 'base', 'baseAdr', 'basePt', 'dom', 'domAdr', 'domPt', 'cfg']);
+  const znane = new Set([...META, ...PAMIEC, 'jobs', 'blocks', 'ords', 'cities', 'plan', 'kier', 'etat', 'base', 'baseAdr', 'basePt', 'dom', 'domAdr', 'domPt', 'cfg', 'auto']);
   Object.keys(R).filter(k => !znane.has(k)).forEach(k => { W[k] = k in L ? trzy(B[k], L[k], R[k]) : R[k]; });
+  const auto = AutoLicz.nowsze(R.auto, L.auto); if (auto) W.auto = auto; else delete W.auto; // samochód: wygrywa nowszy wpis, także z Budżetu
   W.pairs = { ...(R0.pairs || {}), ...(L0.pairs || {}) };
   W.adr = { ...(R.adr || {}), ...(L.adr || {}) };
   W.geo = { ...(R.geo || {}), ...(L.geo || {}) };
+  W.kmd = { ...(R.kmd || {}), ...(L.kmd || {}) };
   return { dane: W, kon };
 }
 
@@ -773,6 +775,7 @@ function wezZDysku(d, swojeCfg) {
   poPobraniu(stare);
   if (swojeCfg) { S.cfg = stare.cfg; S.cloudDirty = !rowne(S.cfg, d.data.cfg); }
   PAMIEC.forEach(k => { S[k] = { ...(stare[k] || {}), ...(S[k] || {}) }; });
+  laczKm(stare.kmd);
   sprzatnijPary();
   save(false);
   if (inne) { zapiszGodz('o'); render(); }
@@ -791,7 +794,11 @@ async function przyjmij(d, op) {
     const B = moje ? R : WSP && WSP.ver === String(S.cloudVer || '0') ? WSP.data : bezPunktuWyjscia ? {} : null;
     if (!S.cloudDirty) return wezZDysku(d);
     if (!B && !S.jobs.length && !listaZ(S.blocks).length && !(S.ords || []).length) return wezZDysku(d, true);
-    if (taSama(S, R)) { zsynchronizowane(d); S.cloudDirty = false; save(false); return 'aktualne'; }
+    if (taSama(S, R)) {
+      zsynchronizowane(d); S.kmd = laczKm(R.kmd, S.kmd); policzKm();
+      if (!rowne(S.kmd, R.kmd || {})) { save(false); return ''; } // doszły tylko kilometry: też mają trafić na Dysk
+      S.cloudDirty = false; save(false); return 'aktualne';
+    }
     const w = B ? polacz(B, S, R, wyb) : null, pytac = !w || w.kon.some(x => !wyb[x.k]);
     if (pytac) {
       if (SY.pytano && !op.reczne) return 'pytanie';
@@ -815,6 +822,7 @@ async function przyjmij(d, op) {
     kopiaPrzed();
     if (moje) zapiszGodz('w'); else if (!taSama(S, w.dane)) zapiszGodz('o');
     const dni = moje ? [] : dniMieszane(w.dane, S, R);
+    laczKm(R.kmd);
     S = w.dane;
     zsynchronizowane(d);
     uzupelnij();
@@ -971,6 +979,8 @@ function startSynchro() {
   window.addEventListener('offline', pokazStan); // kafelek od razu robi się czerwony
   setTimeout(() => dokladneCzasy(), 5000);
   setInterval(() => { if (widac()) dokladneCzasy(); }, 120000);
+  setTimeout(() => { kmWTle(); cenyPaliw(); }, 15000);
+  setInterval(() => { if (widac()) { kmWTle(); cenyPaliw(); } }, 600000);
   document.addEventListener('input', e => {
     if (!e.target.closest || !e.target.closest('#app') || e.target.type === 'file') return;
     SY.wpis = Date.now();

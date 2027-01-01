@@ -1,5 +1,5 @@
 // Zapis danych, pomocniki, kopie do pliku
-const APP_VERSION='v3.91',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
+const APP_VERSION='v3.92',K='petla3',BASE=45,ST=['Do umówienia','Zaplanowane','Wykonane','Anulowane przez zleceniodawcę'];
 const pusteDane=()=>({jobs:[],blocks:[],ords:[],cities:{'Świecie':75}});
 let S=pusteDane(); // prawdziwe dane wczytuje wczytajDane(), po odblokowaniu
 let V='home',W=0,OPEN='',SO={},JQ='',jqTimer=null,isExiting=false;
@@ -106,8 +106,10 @@ async function ustawPin(pin){
 let nrZmiany=0; // rośnie przy każdej zmianie, po tym widać zmiany zrobione w trakcie wysyłania
 let poZmianie=()=>{}; // google.js wstawia tu wysyłanie na Dysk
 let poZapisie=()=>{}; // zlecenia.js wstawia tu plik dla Budżetu
+let przedZapisem=()=>false; // samochod.js liczy tu kilometry dni
 const save=(dirty=true)=>{
  if(!GOTOWE)return; // przed odblokowaniem w S nie ma jeszcze danych użytkownika
+ if(przedZapisem())dirty=true;
  if(dirty){S.cloudDirty=true;nrZmiany++;(S.jobs||[]).forEach(j=>{if(j.cz&&j.status!=='Do umówienia')delete j.cz})} // zlecenie z terminem już na nic nie czeka
  const t=JSON.stringify(S);
  try{pam.set(K,t)}catch(_){['petla3-przed-laczeniem','petla3-wspolne'].forEach(k=>pam.del(k));pam.set(K,t)} // brak miejsca: najważniejsze są dane

@@ -207,6 +207,15 @@ const INSTRUKCJA=[
 • <b>Co się cofa:</b> Zlecenia, blokady, adresy, cenniki, magazyn, etat i plan zarobku. Kolory, powiadomienia, PIN i połączenie z Google zostają takie, jak ustawisz.<br>
 • <b>W trakcie testu</b> zamknięte są: kopia do pliku, wczytanie kopii, połączenie z Google i hasło do szyfrowania. Dotyczą prawdziwych danych.<br>
 • <b>Ważne:</b> Potrzebny jest nowy skrypt Google. Sprawdzi to przycisk „Test” w „Połączenie z Google i szyfrowanie”.`],
+['samoch',`🚗 Samochód: paliwo i dojazdy`,()=>`• <b>Po co:</b> Widzisz, ile kilometrów wyszło, ile teoretycznie spaliło auto, ile zapłacili za dojazd i ile zostało na plus. To tylko podgląd: zarobków, zleceń i faktur nie zmienia.<br>
+• <b>Gdzie:</b> Ustawienia, kafel „Samochód” na samym dole. Stuknij go, potem „Otwórz i ustaw”. Wpisz auto, spalanie na 100 km i paliwo.<br>
+• <b>Za godzinę jazdy:</b> „Na plus” podzielone przez czas samej jazdy, bez montażu i bez 10 min zapasu. Kwota netto.<br>
+• <b>Co liczyć:</b> „Wykonane”, „Zaplanowane” i „Do umówienia” mają osobne ON/OFF. Anulowane nie liczą się nigdy. „Do umówienia” nie mają jeszcze dnia, więc każde liczy się jako osobny wyjazd tam i z powrotem, gdy okres obejmuje dzisiaj.<br>
+• <b>Okres:</b> Ten miesiąc, poprzedni, ostatni rok albo własne daty. Kilometry są trzymane rok.<br>
+• <b>Kilometry</b> to cała trasa dnia razem z powrotem. Brakujące program sam po trochu dociąga z Google.<br>
+• <b>Cena paliwa:</b> Puste pole to średnia w Polsce z każdego tygodnia (dane Komisji Europejskiej). Twoja cena jest ważniejsza i liczy się nią cały okres.<br>
+• <b>VAT:</b> Od paliwa odjęta jest połowa VAT, według stawki z danego dnia (8% albo 23%).<br>
+• <b>Budżet:</b> Samochód jest wspólny. Zmienisz go tu albo w Budżecie, a wygrywa nowszy wpis. ON/OFF ustawiasz w każdym programie osobno.`],
 ['szust',`🔍 Szukaj w Ustawieniach`,()=>`• Wpisz słowo albo kilka, na górze Ustawień. Możesz pisać bez polskich liter i w dowolnej kolejności.<br>
 • Pod spodem są dwie grupy: „W instrukcji” i „W ustawieniach”, z liczbą podpowiedzi. Stuknij grupę, potem podpowiedź, a program otworzy to miejsce. Podpowiedzi zostają na górze.`],
 ['kafle',`≡ Przestawianie kafli`,()=>`• Stuknij kafel, a rozwinie się w miejscu. Otwarty jest zawsze jeden. Drugie stuknięcie zwija.<br>

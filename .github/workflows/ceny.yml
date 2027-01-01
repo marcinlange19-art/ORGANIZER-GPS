@@ -1,0 +1,28 @@
+# Średnie ceny paliw dla okna „Samochód”. Program czyta ceny.json z gałęzi „ceny”. Gałęzi main ani programu nie rusza
+name: Ceny paliw
+on:
+  schedule:
+    - cron: '23 14 * * 1,4,5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ceny.yml']
+permissions:
+  contents: write
+concurrency: ceny
+jobs:
+  ceny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ceny
+      - run: python3 ceny.py
+      - run: |
+          git add ceny.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Ceny paliw'
+          git push
