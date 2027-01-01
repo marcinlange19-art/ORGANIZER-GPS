@@ -131,3 +131,28 @@ button.usw{display:flex;justify-content:space-between;align-items:center;gap:8px
 .dzs{padding:10px 12px}.dzs .kaf{background:#0b1220}.dzs>.card{background:#0b1220}.dzs .dn_h{margin:0}.dzs_g{cursor:pointer;margin:-10px -12px;padding:10px 12px}.dzs_g,.zar{user-select:none;-webkit-user-select:none}.dzs_g small{line-height:1.5}
 .ram_g{display:flex;align-items:center}.ram_t{flex:1;min-width:0;background:none;color:inherit;text-align:left;font-size:16px;padding:8px 0;min-height:44px}
 .schow{background:var(--c);border-radius:14px;padding:12px;min-height:44px;margin:6px 0}
+.dzs_g .wyjazd{margin-bottom:2px}
+.kolizja small{color:#fff;font-weight:600}
+/* Szukanie w Ustawieniach (v3.89) */
+#uq{max-width:760px;display:block;margin:6px 0 4px}#uw .kf{margin:8px 0}#uw>.card{max-width:760px}
+.traf{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;font-size:15px}.traf small{display:block;font-weight:400}
+/* ===== Rozwinięty kafel: pasek z nazwą wyraźnie jaśniejszy, treść pod spodem na ciemnym tle (v3.89) ===== */
+:root{--j:#48638f}
+.fgr{background:#0b1220;border-radius:10px;padding:10px;margin-top:8px}.fgt{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;font-size:16px}
+.lz{background:var(--c);text-align:left}
+button[aria-expanded=true]:not(.p),.pig button[aria-pressed=true],details[open]>summary,.kf.otw>.gl,.pod>.gl:has(>[aria-expanded=true]),.ins>.gl:has(>[aria-expanded=true]),.dzs.otw .dzs_g,.ram>.ram_g{background:var(--j);color:#fff}
+.gl>button[aria-expanded=true]:not(.p),.dzs_g button.dn[aria-expanded=true]{background:none}
+:is(button[aria-expanded=true]:not(.p),.gl:has(>[aria-expanded=true]),details[open]>summary,.dzs.otw .dzs_g) small{color:#e2eaf6}
+:is(button[aria-expanded=true]:not(.p),.pig button[aria-pressed=true]) [style*="--g"]{color:#d5ffe3!important}button[aria-expanded=true] [style*="#ff7b7b"]{color:#ffdada!important}button[aria-expanded=true] [style*="--y"]{color:#ffe7b5!important}
+.gl:has(>[aria-expanded=true]) .uch,.ram_g .krz{color:#fff}
+.kf.otw,.ram,.dzs.otw{background:#0b1220}.kf.otw>.gl{border-radius:12px 12px 0 0}.kf.otw>.ust_t{padding-top:4px}
+.pod>.tyt[aria-expanded=true],.pod>.gl:has(>[aria-expanded=true]),.ins>.gl:has(>[aria-expanded=true]),.ins>button[aria-expanded=true]{border-radius:10px 10px 0 0}
+.kf .pod .ins:has([aria-expanded=true]){background:#0b1220;border:1px solid #334155}.ins>.gl:has(>[aria-expanded=true])+div{padding-top:10px}
+.ram>.ram_g{margin:-10px -12px 8px;padding:0 4px 0 12px;border-radius:14px 14px 0 0}.ram>[data-a=rwr]{position:relative;margin:0 0 18px}
+.ram .kaf,.ram .fgr,.ram .bk,.dzs.otw .kaf,.dzs.otw>.card,.dzs.otw .powr,.dzs.otw .wyk[aria-expanded=false]{background:var(--c)}.ram .pig button:not([aria-pressed=true]){background:none}
+.fgr:has(>[aria-expanded=true]){padding-top:0}.fgt[aria-expanded=true]{margin:0 -10px;width:calc(100% + 20px);padding:10px;border-radius:10px 10px 0 0}
+.dzs.otw .dzs_g{border-radius:14px 14px 0 0;margin-bottom:6px}
+.sek[open]>summary,.rz[open]>summary,.pc[open]>summary,details[data-k][open]>summary{border-radius:10px 10px 0 0}.sek[open] input,.sek[open] select,.sek[open] textarea{background:var(--c)}
+.pod>.tyt{scroll-margin-top:130px}
+@media(min-width:900px){.dzk.otw{background:var(--j)}.dzk.otw small{color:#e2eaf6}.dzk.otw [style*="#ff7b7b"]{color:#ffdada!important}}
+.pc[open] .pc_t{color:#fff!important}

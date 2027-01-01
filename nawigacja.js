@@ -141,7 +141,7 @@ AKCJE.instal=async()=>{const e=INST;INST=null;pokazInstal();if(e)await e.prompt(
 
 function render(){
  const t=iso(new Date()),w=S.jobs.filter(j=>j.status==='Do umówienia');
- let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(V!=='home')SKOK='';if(V!=='cal')DZ='';if(V!=='set')UST=KAF='';
+ let h='';const ilu=w.filter(j=>!czekamy(j)).length;if(V!=='home')SKOK='';if(V!=='cal')DZ='';if(V!=='set')UST=KAF=SZU=SZUG='';
  $('#nav').innerHTML=[['home','Start'],['cal','Kalendarz'],['jobs','Zlecenia'+(ilu?' <span style="background:var(--r);color:#fff;border-radius:10px;padding:1px 8px">'+ilu+'</span>':'')],['set','Ustawienia']].map(([k,n])=>`<button data-v=${k} class="${V==k?'on':''}">${n}</button>`).join('')+guzikBlokady();
  const old=S.jobs.filter(j=>j.status==='Zaplanowane'&&j.date<t);
  if(V==='home')h=ekranStart(t,w,old);
@@ -156,12 +156,30 @@ function render(){
 }
 const naGore=()=>{if(window.scrollTo)window.scrollTo(0,0)};
 
-// „Wstecz” zamyka okno, potem wraca na Start. Zwraca false, gdy pora wychodzić: pokazuje napis, drugie „Wstecz” w ciągu 3 sekund wychodzi
+/* „Wstecz” przy rozwiniętym kaflu zwija ten kafel, od ostatnio rozwiniętego. Patrzy na to, co jest na ekranie:
+   guziki z aria-expanded, listy pod kolorowymi guzikami przypomnień i części okien (details). ROZWK pamięta kolejność rozwijania */
+let ROZWK=[];
+const notuj=(k,zwin)=>{ROZWK=ROZWK.filter(x=>x!==k);if(!zwin)ROZWK.push(k)};
+const kluczRoz=e=>e.dataset.a?e.dataset.a+'|'+(e.dataset.i||''):e.dataset.zam?'zam|'+e.dataset.zam:'d|'+(e.dataset.k||e.dataset.sek||e.dataset.d||'');
+function zwinKafel(w){
+ if(!w)return false;
+ const otw=[...w.querySelectorAll('details[open]')],ukryte=[...w.querySelectorAll('details')].filter(d=>!otw.includes(d)).flatMap(d=>[...d.querySelectorAll('details')]); // rozwinięte w środku zwiniętego: nie widać
+ const l=[...w.querySelectorAll('[aria-expanded=true],.pig [aria-pressed=true],details[open]')].filter(x=>!ukryte.includes(x));if(!l.length)return false;
+ const e=l.reduce((a,x)=>ROZWK.indexOf(kluczRoz(x))>=ROZWK.indexOf(kluczRoz(a))?x:a),k=kluczRoz(e),{a,i}=e.dataset;
+ notuj(k,true);
+ if(a)AKCJE[a]({b:e,a,i,j:S.jobs.find(x=>x.id===i)});else if(e.dataset.zam)e.click();else e.open=false;
+ // nazwa zwiniętego kafla ma zostać na ekranie
+ const n=e.isConnected?e:[...w.querySelectorAll('[aria-expanded],.pig button')].find(x=>kluczRoz(x)===k);
+ if(n&&n.scrollIntoView&&n.getBoundingClientRect().top<60)n.scrollIntoView({block:'center'});
+ return true;
+}
+// „Wstecz” najpierw zwija rozwinięty kafel, potem zamyka okno, potem wraca na Start. Zwraca false, gdy pora wychodzić: pokazuje napis, drugie „Wstecz” w ciągu 3 sekund wychodzi
 function cofnij(){
  const ovs=document.querySelectorAll('.ov');
+ if(!ZAMK&&zwinKafel(ovs.length?ovs[ovs.length-1]:$('#app')))return true;
  if(!ZAMK&&ovs.length){const top=ovs[ovs.length-1];if(top._onPop)top._onPop();else top.remove();return true}
  if(!ZAMK&&V==='cal'&&DZ){zDnia_();return true}
- if(!ZAMK&&V==='set'&&(UST||KAF)){UST=KAF='';render();naGore();return true}
+ if(!ZAMK&&V==='set'&&SZU){SZU=SZUG='';render();naGore();return true}
  if(!ZAMK&&V!=='home'){V='home';render();return true}
  isExiting=true; // drugie „Wstecz” wychodzi bez dodatkowych pytań
  const t='Naciśnij jeszcze raz, aby wyjść';
@@ -191,19 +209,20 @@ window.addEventListener('beforeunload',e=>{if(ZAPIS||!isExiting&&S.cloudDirty&&S
 
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a],[data-v]');if(!b)return;
- if(b.dataset.v){const v=b.dataset.v;if(V!==v||v==='cal'&&DZ||v==='set'&&(UST||KAF)){V=v;DZ='';UST=KAF='';render();naGore()}return}
+ if(b.dataset.v){const v=b.dataset.v;if(V!==v||v==='cal'&&DZ||v==='set'&&(UST||KAF||SZU)){V=v;DZ='';UST=KAF=SZU=SZUG='';render();naGore()}return}
  const a=b.dataset.a,i=b.dataset.i,j=S.jobs.find(x=>x.id===i);
  if(PAN&&b.closest('.pan')&&ZAMYKA_PANEL.has(a))zamknijPanel();
+ if(b.hasAttribute('aria-expanded')||b.closest('.pig'))notuj(kluczRoz(b),b.getAttribute(b.hasAttribute('aria-expanded')?'aria-expanded':'aria-pressed')==='true');
  if(AKCJE[a])await AKCJE[a]({b,a,i,j});
 });
 
-document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)SO[k]=e.target.open},true);
+document.addEventListener('toggle',e=>{const d=e.target,k=d.dataset&&d.dataset.k;if(k)SO[k]=d.open;if(d.tagName==='DETAILS'&&!(d.open&&k&&ROZWK.includes('d|'+k)))notuj(kluczRoz(d),!d.open)},true);
 
 // Przeglądarka ma nie proponować zapisywania ani wpisywania danych w żadnym polu programu
 document.addEventListener('focusin',e=>{const p=e.target;if(p.matches&&p.matches('input,textarea')&&!p.hasAttribute('list')&&!p.hasAttribute('autocomplete'))p.setAttribute('autocomplete','off')});
 
 // Pola typu „search” są po to, żeby Chrome nie pokazywał nad klawiaturą klucza do haseł. Esc nie ma ich czyścić, Enter działa jak w zwykłym polu
-document.addEventListener('focusin',e=>{const p=e.target;if(p.type==='search'&&p.id!=='jq'&&!p.hasAttribute('enterkeyhint'))p.setAttribute('enterkeyhint','next')});
+document.addEventListener('focusin',e=>{const p=e.target;if(p.type==='search'&&p.id!=='jq'&&p.id!=='uq'&&!p.hasAttribute('enterkeyhint'))p.setAttribute('enterkeyhint','next')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.type==='search')e.preventDefault()});
 
 document.addEventListener('keydown',e=>{

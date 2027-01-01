@@ -92,7 +92,7 @@ function returnInfo(s,js,baseName,dokad){
 const ROZW={};
 function kafelekWyk(js,s){
  const w=js.filter(j=>j.status==='Wykonane').sort((a,b)=>koniecZl(a)-koniecZl(b)),zl=w.reduce((a,j)=>a+rvj(j),0);
- return w.length?`<button class=wyk data-a=wykr data-i="${s}" aria-expanded=${!!ROZW[s]} style="border-left-color:${kolSt('fak')}">${ROZW[s]?'▾':'▸'} <b style="color:var(--g)">✔ Wykonane: ${w.length}</b>${zl?' · '+zlote(zl)+' zł':''}</button>${ROZW[s]?w.map(j=>kaf(j,true)).join(''):''}`:'';
+ return w.length?`<button class=wyk data-a=wykr data-i="${s}" aria-expanded=${!!ROZW[s]} style="border-left-color:${kolSt('fak')}">${ROZW[s]?'▾':'▸'} <b style="color:var(--g)">✔ Wykonane: ${w.length}</b>${zl?' · '+zlote(zl)+' zł':''}</button>${ROZW[s]?kafle(w,true):''}`:'';
 }
 AKCJE.wykr=async({i})=>{ROZW[i]=!ROZW[i];render()};
 // Powrót na koniec dnia. Stuknięcie włącza nawigację pod adres firmy (na II zmianie do zakładu). Gdy jest wpisany dom, są dwa kafelki: do firmy i do domu
@@ -113,6 +113,10 @@ function dojazdBl(s,b){
  const x=ivs(s).filter(x=>x.b<=tm(b.s)+.25+1e-9&&x.a<tm(b.s)).pop(),z=x?x.city:startLoc(s),k=mjB(b);
  return liniaTrasy({z,do:k,min:minJ(z,k),est:z!==k&&!isRealPair(z,k)});
 }
+// „Dziś” na Starcie jest rozwijane, na początku zwinięte. Zwinięte też mówi, co zostało, o której wyjechać i czy jest kolizja
+let DZISO=false;
+AKCJE.dzis=async()=>{DZISO=!DZISO;render()};
+const skrotDnia=(s,pl,bl)=>`<small>${pl.length?'do zrobienia: '+pl.length+' · '+[...new Set(pl.map(j=>j.city))].map(esc).join(', '):jobsOf(s).length?'wszystko wykonane':''}</small>${bl.map(b=>`<br><small>⛔ ${esc(b.note||'Blokada')} ${godzBl(b)}</small>`).join('')}${dayProblems(s).length?'<br><b style="color:#ff7b7b">⚠️ kolizja</b>':''}${pl.map(wyjazd).join('')}`;
 // Jeden dzień. pelny: osobny ekran dnia z dużymi guzikami, inaczej skrót na Starcie
 function day(s,tag,pelny){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),bl=S.blocks.filter(b=>s>=b.from&&s<=b.to),hl=hol1(s),p=c?L.tot/c:0,col=!c?'#475569':p>1?'var(--r)':p>.7?'var(--y)':'var(--g)';
  const plJobs=js.filter(j=>j.status==='Zaplanowane');
@@ -123,11 +127,13 @@ function day(s,tag,pelny){const c=cap(s),L=load(s),js=jobsOf(s).sort((a,b)=>(a.s
  }
  const tr=trasaDnia(s),guz=(a,t,kl='')=>`<button${kl?` class=${kl}`:''} data-a=${a} data-i="${s}">${t}</button>`;
  const tyt=`${tag?tag+' · ':''}${lab(s)}`;
- // Na Starcie dzień jest kaflem: cała góra (data, święto, kwota, pasek) otwiera dzień
+ // Na Starcie dzień jest kaflem. Góra „Dziś” (data, święto, kwota, pasek) rozwija i zwija, góra „Jutra” i pustego dnia otwiera dzień
  const wolny=js.length||bl.length?'':'<small>Wolny dzień</small>';
- return`${pelny?'':`<div class="card dzs"><div class=dzs_g data-a=opd data-i="${s}">`}<h3 class=dn_h>${pelny?`<span>${tyt}</span>`:`<button class=dn data-a=opd data-i="${s}">${tyt} <small>›</small></button>`} ${plakZm(s)} ${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)}${c?' z '+fh(c):''} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}${pelny?'':wolny+'</div>'}
-${bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small>${b.s?`<br><small>📍 ${b.city?esc(b.city+(b.addr?', '+b.addr:'')):'w domu'}</small>`:''}${dojazdBl(s,b)}${poPracyBlokada(s,b)?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(poPracyBlokada(s,b))+'</small>':''}${pelny?`<div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div>`:''}</div>`).join('')}${kafelekWyk(js,s)}${plJobs.map(j=>(wyjazd(j)||liniaTrasy(tr.id[j.id]))+kaf(j,true)).join('')}${liniaPowrotu(s,js,tr)}${pelny?`${wolny}
-<div class=siat style="margin-top:12px">${guz('addd','➕ Dodaj zlecenie','p')}${guz('findd','📞 Znajdź termin')}${plJobs.length>=2?guz('sched_day','⚡ Ułóż godziny dnia'):''}${grp(s).length?guz('ordd','🧭 Ułóż kolejność w mieście'):''}${plJobs.length?`<a href="${urlTrasy(plJobs)}" target=_blank rel=noopener><button>🧭 Nawiguj trasę</button></a>`:''}${js.length?guz('druk','🖨 Drukuj'):''}${guz('blkd','⛔ Zablokuj dzień')}</div>`:'</div>'}`}
+ const roz=!pelny&&tag==='Dziś'&&!!(js.length||bl.length);
+ const gora_=`${pelny?'':`<div class="card dzs${roz&&DZISO?' otw':''}"><div class=dzs_g data-a=${roz?'dzis':'opd'} data-i="${s}">`}<h3 class=dn_h>${pelny?`<span>${tyt}</span>`:roz?`<button class=dn data-a=dzis data-i="${s}" aria-expanded=${DZISO}>${DZISO?'▾':'▸'} ${tyt}</button>`:`<button class=dn data-a=opd data-i="${s}">${tyt} <small>›</small></button>`} ${plakZm(s)} ${hl?'<small>🎌 '+esc(hl)+'</small>':dt(s).getDay()==0?'<small>wolne</small>':''}</h3>${L.tot?`${rev(js,L)}<small>${fh(L.tot)}${c?' z '+fh(c):''} (dojazd ${fh(L.trav)})</small><div class=bar><i style="width:${Math.min(p*100,100)}%;background:${col}"></i></div>`:''}${pelny?'':wolny+(roz&&!DZISO?skrotDnia(s,plJobs,bl)+'</div></div>':'</div>')}`;
+ if(roz&&!DZISO)return gora_;
+ return gora_+`${bl.map(b=>`<div class=card>⛔ <b>${esc(b.note||'Blokada')}</b> <small>${b.from===b.to?'':b.from.slice(5)+' – '+b.to.slice(5)+' · '}${b.s?b.s+'–'+b.e:'cały dzień'}</small>${b.s?`<br><small>📍 ${b.city?esc(b.city+(b.addr?', '+b.addr:'')):'w domu'}</small>`:''}${dojazdBl(s,b)}${poPracyBlokada(s,b)?'<br><small style="color:var(--r);font-weight:700">⚠️ '+esc(poPracyBlokada(s,b))+'</small>':''}${pelny?`<div class=row><button data-a=bed data-i="${b.id}">✏ Edytuj</button><button class=d data-a=bdel data-i="${b.id}">Usuń</button></div>`:''}</div>`).join('')}${kafelekWyk(js,s)}${kafle(plJobs,true,j=>wyjazd(j)||liniaTrasy(tr.id[j.id]))}${liniaPowrotu(s,js,tr)}${pelny?`${wolny}
+<div class=siat style="margin-top:12px">${guz('addd','➕ Dodaj zlecenie','p')}${guz('findd','📞 Znajdź termin')}${plJobs.length>=2?guz('sched_day','⚡ Ułóż godziny dnia'):''}${grp(s).length?guz('ordd','🧭 Ułóż kolejność w mieście'):''}${plJobs.length?`<a href="${urlTrasy(plJobs)}" target=_blank rel=noopener><button>🧭 Nawiguj trasę</button></a>`:''}${js.length?guz('druk','🖨 Drukuj'):''}${guz('blkd','⛔ Zablokuj dzień')}</div>`:(roz?`<button class=dalej data-a=opd data-i="${s}">Cały dzień ›</button>`:'')+'</div>'}`}
 const plakZm=s=>{if(!etatDziala(s))return'';const sh=getShift(s),isOv=S.etat.days&&S.etat.days[s];return`<button data-a=shov data-i="${s}" style="padding:2px 7px;font-size:11px;min-height:auto;line-height:1.2;background:${sh==='morn'?'#0284c7':sh==='aft'?'#8b5cf6':sh==='sat_morn'?'#d97706':'#10b981'};color:#fff;border-radius:6px;margin-left:4px">${sh==='morn'?'☀️ I zm':sh==='aft'?'🌙 II zm':sh==='sat_morn'?'💼 Sobota':'🏖️ Wolne'}${isOv?' ✏️':''}</button>`};
 // Cała trasa w Mapach: od miejsca, gdzie stoisz, przez kolejne zlecenia. Mapy na telefonie przyjmują 3 punkty po drodze i cel
 function urlTrasy(l){

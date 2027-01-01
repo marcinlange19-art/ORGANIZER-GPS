@@ -974,7 +974,7 @@ function startSynchro() {
   document.addEventListener('input', e => {
     if (!e.target.closest || !e.target.closest('#app') || e.target.type === 'file') return;
     SY.wpis = Date.now();
-    if (V === 'set') PISZE = true;
+    if (V === 'set' && e.target.id !== 'uq') PISZE = true;
   });
   // druga karta z programem w tej samej przeglądarce: bierzemy jej zapis, jeśli tu nie ma niewysłanych zmian
   window.addEventListener('storage', e => {

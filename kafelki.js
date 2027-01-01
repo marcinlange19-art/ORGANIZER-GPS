@@ -83,9 +83,9 @@ function uwagiZl(j){
 }
 const kwotaZl=j=>cenaJ(j)||j.trav?[cenaJ(j)&&cenaJ(j)+' zł',j.trav&&(cenaJ(j)?'+ ':'')+'dojazd '+j.trav+' zł'].filter(Boolean).join(' '):'';
 // bezDaty: w widoku jednego dnia data jest w nagłówku
-function kaf(j,bezDaty){
+function kaf(j,bezDaty,bezKol){
  const i=` data-i="${j.id}"`,tel=telJ(j),zam=j.status==='Wykonane';
- return`<div class=kafw>${ptaszek(j)}<div class=kaf style="border-left-color:${kolZl(j)}"><button class=tr data-a=otw${i}>${znakTest(j)}<b>${esc(j.ord)}</b>${j.nr?' · nr '+esc(j.nr):''} · <b>${esc(j.city)}</b>${j.note?' 💬':''}<br><small>${[j.date&&!bezDaty&&lab(j.date),j.start&&(j.fix===false||zam?'':'🔒 ')+j.start+'–'+hm(tm(j.start)+ +j.h),esc(j.what||''),kwotaZl(j)].filter(Boolean).join(' · ')}</small>${uwagiZl(j)}</button><span class=szyb>${szybkieZl(j)}</span>${zam?'':(tel?`<a class=ik href="tel:${esc(tel)}" aria-label="Zadzwoń: ${esc(j.city)}">📞</a>`:`<button class="ik bt" data-a=edit data-sek=kon${i} aria-label="Brak telefonu, dopisz: ${esc(j.city)}">📵</button>`)+`<a class=ik href="${urlNaw(j)}" target=_blank rel=noopener aria-label="Nawiguj: ${esc(j.city)}">🧭</a>`}</div>${kolizja(j)}</div>`;
+ return`<div class=kafw>${ptaszek(j)}<div class=kaf style="border-left-color:${kolZl(j)}"><button class=tr data-a=otw${i}>${znakTest(j)}<b>${esc(j.ord)}</b>${j.nr?' · nr '+esc(j.nr):''} · <b>${esc(j.city)}</b>${j.note?' 💬':''}<br><small>${[j.date&&!bezDaty&&lab(j.date),j.start&&(j.fix===false||zam?'':'🔒 ')+j.start+'–'+hm(tm(j.start)+ +j.h),esc(j.what||''),kwotaZl(j)].filter(Boolean).join(' · ')}</small>${uwagiZl(j)}</button><span class=szyb>${szybkieZl(j)}</span>${zam?'':(tel?`<a class=ik href="tel:${esc(tel)}" aria-label="Zadzwoń: ${esc(j.city)}">📞</a>`:`<button class="ik bt" data-a=edit data-sek=kon${i} aria-label="Brak telefonu, dopisz: ${esc(j.city)}">📵</button>`)+`<a class=ik href="${urlNaw(j)}" target=_blank rel=noopener aria-label="Nawiguj: ${esc(j.city)}">🧭</a>`}</div>${bezKol?'':kolizja(j)}</div>`;
 }
 // Laptop ma miejsce na trzy najczęstsze guziki od razu na kafelku. Reszta jest w tym samym panelu co na telefonie
 function szybkieZl(j){
@@ -94,7 +94,27 @@ function szybkieZl(j){
  if(j.status==='Wykonane')return(doFakt(j)?wlg(0,'','🧾 Faktura wystawiona','fvj',i):wlg(1,'on-g','🧾 Faktura wystawiona','fvcof',i))+ed;
  return wlg(!doPotw(j),'on-g','✔ Potwierdzone','potw',i)+wlg(0,'','✔ Wykonane','done',i)+ed;
 }
-const kolizja=j=>{const p=j.status==='Zaplanowane'?jobProblem(j):'';return p?`<div class=kolizja>⚠️ Kolizja: ${esc(p)}<div class=row><button data-a=konf data-i="${j.date}">Przelicz dzień</button></div></div>`:''};
+// Kolizja dwóch zleceń to jedno ostrzeżenie z nazwami i godzinami obu, każda inna (blokada, etat, godziny klienta) ma swój opis
+const godzKol=j=>j.start+'–'+(j.status==='Wykonane'&&j.end?j.end:hm(tm(j.start)+ +j.h));
+function kolizja(j,zKim){
+ const p=j.status==='Zaplanowane'?jobProblem(j):'';if(!p)return'';
+ const k=zKim||kolizjaZ(j,p),[a,b]=k?[j,k].sort(byStart):[],kto=x=>`${esc(x.ord)}, ${esc(x.city)} ${godzKol(x)}`;
+ return`<div class=kolizja>⚠️ Kolizja: ${k?`${kto(a)}<br>i ${kto(b)}<br><small>${koniecZl(a)>tm(b.start)+1e-9?'godziny się nakładają':'za mało czasu między nimi'}</small>`:esc(p)}<div class=row><button data-a=konf data-i="${j.date}">Przelicz dzień</button></div></div>`;
+}
+// Lista kafelków. Ostrzeżenie o kolizji dwóch zleceń stoi raz, między nimi. Gdy drugiego nie ma na liście, pod tym jednym.
+// przed: co ma stać nad zleceniem (przejazd). byly: pary już pokazane, wspólne dla kilku list na jednym ekranie
+function kafle(l,bezDaty,przed,byly=new Set()){
+ const nr=new Map(l.map((j,i)=>[j.id,i])),miedzy={};
+ const html=l.map((j,i)=>{
+  const p=jobProblem(j),k=p&&kolizjaZ(j,p);if(!k)return kaf(j,bezDaty);
+  const para=[j.id,k.id].sort().join('|'),n=nr.get(k.id);
+  if(byly.has(para))return kaf(j,bezDaty,true);
+  byly.add(para);
+  if(n===undefined)return kaf(j,bezDaty,true).replace(/<\/div>$/,()=>kolizja(j,k)+'</div>');
+  const d=Math.max(i,n);miedzy[d]=(miedzy[d]||'')+kolizja(j,k);return kaf(j,bezDaty,true);
+ });
+ return l.map((j,i)=>(miedzy[i]||'')+(przed?przed(j):'')+html[i]).join('');
+}
 // „Musisz wyjechać o…”: tylko przy najbliższym zaplanowanym zleceniu dnia
 function wyjazd(j){
  if(j.status!=='Zaplanowane'||!j.start||j.date<iso(new Date())||jobProblem(j))return'';

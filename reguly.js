@@ -119,7 +119,7 @@ function tour(cs,s){cs=[...new Set(cs)].slice(0,9);const n=cs.length;if(!n)retur
 
 const loopR=(C,x,s)=>{const solo=odM(startLoc(s),x)+odM(endLoc(s),x);return solo?(tour(C.concat(x),s)-tour(C,s))/solo:0};
 
-function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start),b:(j.status==='Wykonane'&&j.end?tm(j.end):tm(j.start)+ +j.h)+.25,city:mj(j)}));
+function ivs(s,ex){const a=jobsOf(s,ex).filter(j=>j.start).map(j=>({a:tm(j.start),b:(j.status==='Wykonane'&&j.end?tm(j.end):tm(j.start)+ +j.h)+.25,city:mj(j),j}));
  S.blocks.forEach(b=>{if(s>=b.from&&s<=b.to&&b.s&&b.e)a.push({a:tm(b.s),b:tm(b.e),city:mjB(b),blk:true})});return a.sort((x,y)=>x.a-y.a)}
 
 const nowH=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};

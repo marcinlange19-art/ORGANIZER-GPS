@@ -555,7 +555,9 @@ ${guzikiSzukaj('go','go_j')}<div id=res></div>
 }
 
 function ekranStart(t,w,old){
- return`<div class=big><button class=p data-a=find>📞 Znajdź termin</button><button data-a=add>➕ Dodaj zlecenie</button></div><div id=dopr>${ramki('home')}</div>${bubbles(t)}${old.length?`<h3 style="color:var(--y)">⏳ Zrobione? Kliknij (${old.length})</h3><small>Minęła data. Stuknij i zatwierdź jako wykonane albo cofnij do umówienia.</small>${old.map(j=>kaf(j)).join('')}`:''}<div class=cols><div>${day(t,'Dziś')}${day(add(t,1),'Jutro')}</div><div class=lap><h3>Ten tydzień</h3>${wsum(mon(t))}<h3>Do umówienia (${w.length})</h3>${w.map(j=>kaf(j)).join('')||'<small>brak</small>'}<p><small>Skróty: N – nowe zlecenie, F – znajdź termin, ◀ ▶ – tydzień w kalendarzu, Esc – zamknij okno</small></p></div></div>`;
+ // Dopóki dziś zostało coś do zrobienia, „Dziś” stoi nad przypomnieniami
+ const dzis=day(t,'Dziś'),robota=jobsOf(t).some(j=>j.status==='Zaplanowane');
+ return`<div class=big><button class=p data-a=find>📞 Znajdź termin</button><button data-a=add>➕ Dodaj zlecenie</button></div>${robota?dzis:''}<div id=dopr>${ramki('home')}</div>${bubbles(t)}${old.length?`<h3 style="color:var(--y)">⏳ Zrobione? Kliknij (${old.length})</h3><small>Minęła data. Stuknij i zatwierdź jako wykonane albo cofnij do umówienia.</small>${old.map(j=>kaf(j)).join('')}`:''}<div class=cols><div>${robota?'':dzis}${day(add(t,1),'Jutro')}</div><div class=lap><h3>Ten tydzień</h3>${wsum(mon(t))}<h3>Do umówienia (${w.length})</h3>${w.map(j=>kaf(j)).join('')||'<small>brak</small>'}<p><small>Skróty: N – nowe zlecenie, F – znajdź termin, ◀ ▶ – tydzień w kalendarzu, Esc – zamknij okno</small></p></div></div>`;
 }
 
 AKCJE.add=async({b,a,i,j})=>{jobForm();};

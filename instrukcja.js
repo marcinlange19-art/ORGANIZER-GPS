@@ -1,13 +1,15 @@
 // Instrukcja: [klucz, dział, dopisek, tematy]. Temat: [klucz, nazwa, treść], sam napis = nagłówek między tematami. Klucze trzymają kolejność użytkownika, nie zmieniać
 const INSTRUKCJA=[
-['start',`🏠 Start`,`przypomnienia, zarobki`,[
+['start',`🏠 Start`,`przypomnienia, dziś, zarobki`,[
 ['przyp',`🔔 Przypomnienia`,()=>`• <b>Jedno naraz, od najważniejszego:</b> „Wystaw faktury”, „Do potwierdzenia”, „Brak telefonu do klienta”, „Do umówienia”. Guziki w środku mówią, co jest pilne, a co może poczekać.<br>
 • <b>Czerwona linijka na dole</b> pokazuje coś pilnego z innego przypomnienia. Stuknij ją, strzałka ← wraca.<br>
 • <b>Zwijanie:</b> Stuknij tytuł albo krzyżyk. Za pierwszym razem wybierasz „Tylko to” albo „Wszystkie”, na 15 minut albo do ponownego otwarcia. Potem, aż do zamknięcia programu, zwija się od razu, bez pytania.<br>
 • <b>Mała linijka „pokaż”</b> zostaje po schowaniu wszystkich. Stuknij ją, żeby rozwinąć. Gdy programu nie zamkniesz, przypomnienia wrócą same następnego dnia.<br>
 • <b>Zlecenia zostają</b> na swoich miejscach. Program nie wysyła powiadomień na telefon, przypomina tylko po otwarciu.`],
+['dzis',`🗓 „Dziś” i „Jutro”`,()=>`• <b>„Dziś” rozwija się i zwija</b> stuknięciem w górę kafla. Zwinięte pokazuje kwotę, ile zostało do zrobienia, gdzie, „Musisz wyjechać o…” i czy jest kolizja. Rozwinięte pokazuje zlecenia i przejazdy. „Cały dzień” na dole otwiera dzień w Kalendarzu.<br>
+• <b>Miejsce:</b> Dopóki masz dziś coś do zrobienia, „Dziś” stoi nad przypomnieniami. Po ostatnim „Wykonane” schodzi pod zarobki.<br>
+• <b>„Jutro”</b> i dzień bez zleceń otwierają się od razu jako cały dzień.`],
 ['zar',`🎯 Zarobki: paski i kółka`,()=>`• <b>Trzy paski:</b> dzień, tydzień i miesiąc. Mocny odcień to zarobione, czyli zlecenia z „Wykonane”. Jaśniejszy odcień tego samego koloru to prognoza, czyli umówione. Szary to brakujące do planu.<br>
-• <b>Dziś i jutro</b> są pod spodem jako kafle. Stuknij górę kafla, a otworzy się cały dzień.<br>
 • <b>Kolor mówi, czy nadążasz.</b> Czerwony: mniej niż połowa. Żółty: od połowy. Zielony: plan zrobiony. Liczy się tylko zarobione, umówione koloru nie poprawia.<br>
 • <b>Pasek dnia</b> porównuje z planem na dzień. Rano jest czerwony, dopóki nie klikniesz pierwszych „Wykonane”.<br>
 • <b>Pasek tygodnia i miesiąca</b> porównuje z tym, ile powinno być do dziś według dni roboczych. Przykład: plan 18 000 zł, jest 8 stycznia 2027, więc powinno być około 3 800 zł. Zarobione 2 000 zł to mocny żółty, a umówione 7 000 zł to jaśniejszy żółty.`]]],
@@ -46,7 +48,8 @@ const INSTRUKCJA=[
 • <b>Blokada między zleceniami</b> oznacza powrót do domu i ponowny wyjazd, oba przejazdy się liczą. Gdy w blokadzie jest wpisane miejsce, liczy się jazda tam i stamtąd. Tak samo po I zmianie: zakład, dom, klient.<br>
 • <b>„Ułóż kolejność w mieście”:</b> Najkrótsza trasa między adresami w jednym mieście, z podglądem przed zapisem.<br>
 • <b>Dosuwanie godzin:</b> Gdy zlecenie wypadnie, program pyta, czy przesunąć pozostałe na wcześniej. Po zmianie kilku zleceń naraz pyta raz.`],
-['koliz',`⚠️ Kolizje: „Nowy układ dnia”`,()=>`• Otwiera się automatycznie, gdy wpisana godzina lub zmiana na etacie powoduje nałożenie się zleceń.<br>
+['koliz',`⚠️ Kolizje: „Nowy układ dnia”`,()=>`• <b>Jedna kolizja, jedno ostrzeżenie:</b> Gdy dwa zlecenia się gryzą, czerwone pole stoi między nimi, z nazwami i godzinami obu. Jest na nim jeden guzik „Przelicz dzień”.<br>
+• Okno otwiera się automatycznie, gdy wpisana godzina lub zmiana na etacie powoduje nałożenie się zleceń.<br>
 • Twoja wpisana godzina zostaje, a pozostałe przesuwają się na później. Nic nie zapisze się bez kliknięcia „Zatwierdź”. Ostrzeżenia pokazują się też dla zleceń, które przenosisz na inny dzień, a pod zleceniem widać, dokąd trafia. Przy II zmianie na dole jest „Dojazd do pracy”.`]]],
 ['zlec',`📋 Zlecenia`,`szukanie, zmiana kilku, grupy`,[
 ['szuk',`🔍 Grupy, szukanie i filtry`,()=>`• <b>Grupy:</b> Każdy kafelek pokazuje, ile w nim jest zleceń. Stuknij, a zobaczysz listę pod spodem. Widać jedną grupę naraz.<br>
@@ -204,6 +207,8 @@ const INSTRUKCJA=[
 • <b>Co się cofa:</b> Zlecenia, blokady, adresy, cenniki, magazyn, etat i plan zarobku. Kolory, powiadomienia, PIN i połączenie z Google zostają takie, jak ustawisz.<br>
 • <b>W trakcie testu</b> zamknięte są: kopia do pliku, wczytanie kopii, połączenie z Google i hasło do szyfrowania. Dotyczą prawdziwych danych.<br>
 • <b>Ważne:</b> Potrzebny jest nowy skrypt Google. Sprawdzi to przycisk „Test” w „Połączenie z Google i szyfrowanie”.`],
+['szust',`🔍 Szukaj w Ustawieniach`,()=>`• Wpisz słowo albo kilka, na górze Ustawień. Możesz pisać bez polskich liter i w dowolnej kolejności.<br>
+• Pod spodem są dwie grupy: „W instrukcji” i „W ustawieniach”, z liczbą podpowiedzi. Stuknij grupę, potem podpowiedź, a program otworzy to miejsce. Podpowiedzi zostają na górze.`],
 ['kafle',`≡ Przestawianie kafli`,()=>`• Stuknij kafel, a rozwinie się w miejscu. Otwarty jest zawsze jeden. Drugie stuknięcie zwija.<br>
 • <b>Kolejność:</b> Przytrzymaj ≡ po prawej i przeciągnij kafel tam, gdzie ma stać. Telefon i laptop pamiętają swoją kolejność osobno.<br>
 • <b>Instrukcja:</b> Tak samo przestawisz działy, a w otwartym dziale także tematy.`]]],
@@ -214,7 +219,8 @@ const INSTRUKCJA=[
 • <b>Guziki, które się włączają:</b> „Potwierdzone”, „Wykonane”, „Faktura wystawiona” i „Czekamy”. Włączony jest kolorowy. Drugie kliknięcie cofa i zlecenie wraca do tego, co było przed nim.<br>
 • <b>„Wykonane”</b> to jedno kliknięcie, bez pytania o godzinę. Od razu też potwierdza. Możesz klikać po każdym aucie albo wszystko wieczorem, w dowolnej kolejności. Godzinę zakończenia zmienisz w „Edytuj”. Gdy je cofniesz, niepotwierdzone znowu będzie niepotwierdzone. Jeśli faktura jest już odhaczona, program najpierw zapyta.<br>
 • <b>„Cofnij”:</b> Po każdej zmianie przez kilka sekund widać pasek z tym guzikiem, także po „Wypadło”, „Nie pasuje” i „Usuń”. Znika przy następnym stuknięciu.`],
-['wstecz',`◀ „Wstecz” w telefonie`,()=>`• Zamyka otwarte okno albo panel. Z ekranu dnia wraca o krok, w Ustawieniach zwija otwarty kafel, z innej zakładki na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
+['wstecz',`◀ „Wstecz” w telefonie`,()=>`• <b>Rozwinięty kafel</b> ma jaśniejszy pasek z nazwą. „Wstecz” najpierw go zwija, od ostatnio rozwiniętego, także w otwartym oknie.<br>
+• Potem zamyka okno albo panel. Z ekranu dnia wraca o krok, w Ustawieniach czyści szukanie, z innej zakładki na Start. Na Starcie pokazuje „Naciśnij jeszcze raz, aby wyjść”. Drugie „Wstecz” w ciągu 3 sekund zamyka program.<br>
 • O niewysłanych zmianach przypomina żółty pasek na górze, widoczny także po przewinięciu.`],
 ['laptop',`💻 Laptop: jedno okno i skróty klawiszowe`,()=>`• <b>Laptop, jedno okno naraz:</b> Gdy Organizer jest już otwarty, drugie okno pokaże tylko „Organizer GPS jest już otwarty w drugim oknie”. Zamknij tamto albo wróć do niego. Gdy zamkniesz pierwsze, drugie samo poprosi o PIN. Telefon może być otwarty równocześnie. Okno bez paska adresu zawsze otwiera się na cały ekran.<br>
 • <b>N</b> – Nowe zlecenie · <b>F</b> – Szukaj terminu · <b>◀ / ▶</b> – Tydzień w kalendarzu · <b>Esc</b> – Zamyka aktywne okno na wierzchu`]]]

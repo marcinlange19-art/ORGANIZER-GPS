@@ -360,6 +360,12 @@ function jobProblem(j){
  return checkAt(j.date,mj(j),+j.h||1,j.id,j.price,tm(j.start),oknoKl(j));
 }
 
+// Z którym zleceniem jest ta kolizja. null: z blokadą, etatem albo godzinami klienta. Kolejność jak w checkAt, p = jej opis
+function kolizjaZ(j,p){
+ if(!/^(nakłada się|za mało czasu przed)/.test(p))return null;
+ const m=mj(j),st=tm(j.start),x=ivs(j.date,j.id).find(x=>x.a<=st?st<x.b+tv(x.city,m)-1e-9:st+(+j.h||1)+.25+tv(m,x.city)>x.a+1e-9);
+ return x&&x.j||null;
+}
 const dayProblems=s=>jobsOf(s).filter(j=>jobProblem(j));
 
 

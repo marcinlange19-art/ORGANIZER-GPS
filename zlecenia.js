@@ -4,10 +4,11 @@ const filtrDK=()=>!!(FILTR.od||FILTR.doo||FILTR.min||FILTR.max),filtrOn=()=>FILT
 const filtruj=(l,bezFirm)=>{const f=FILTR;return l.filter(j=>(bezFirm||!f.ord.length||f.ord.includes(j.ord))&&(!f.od||(j.date&&j.date>=f.od))&&(!f.doo||(j.date&&j.date<=f.doo))&&(f.min===''||cenaJ(j)>=+f.min)&&(f.max===''||cenaJ(j)<=+f.max))};
 // Szukanie: bez wielkości i polskich liter, słowa w dowolnej kolejności, cyfry bez względu na spacje i kreski między nimi
 const bezOg=t=>String(t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,''),zwarte=t=>t.replace(/(\d)[\s-]+(?=\d)/g,'$1');
-function znajdz(l,q){
+function szukacz(q){
  const s=bezOg(q).trim(),cyfry=/^\+?[\d\s-]+$/.test(s),sl=(cyfry?[zwarte(s)]:s.split(/\s+/)).filter(Boolean);
- return l.filter(j=>{const p=[j.ord,j.nr,j.city,j.what,j.note,j.person,j.phone,j.person2,j.phone2,j.addr,j.formatted].map(bezOg),t=p.join('\n')+'\n'+p.map(zwarte).join('\n');return sl.every(x=>t.includes(x)||t.includes(zwarte(x)))});
+ return pola=>{const p=pola.map(bezOg),t=p.join('\n')+'\n'+p.map(zwarte).join('\n');return sl.every(x=>t.includes(x)||t.includes(zwarte(x)))};
 }
+const znajdz=(l,q)=>{const f=szukacz(q);return l.filter(j=>f([j.ord,j.nr,j.city,j.what,j.note,j.person,j.phone,j.person2,j.phone2,j.addr,j.formatted]))};
 // Szukanie przegląda wszystkie zlecenia i nie patrzy na filtry
 const pasujace=()=>JQ.trim()?znajdz(S.jobs,JQ):filtruj(S.jobs);
 const ptaszek=j=>TRYB?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:15px"><input type=checkbox data-zaz="${j.id}" ${ZAZN.has(j.id)?'checked':''} style="width:24px;height:24px;margin:0"> zaznacz</label>`:'';
@@ -34,11 +35,12 @@ const ktoraGr=G=>GRUPA||['dp','um','appr','fak','plan'].find(k=>G[k].length)||'u
 function jobsList(){
  const q=JQ.trim(),L=pasujace(),G=grupyZl(L);
  if(q&&!L.length)return`<div class=card><b>Nic nie pasuje do wyszukiwania</b><br><small>${S.jobs.length?'Twoje zlecenia są całe ('+S.jobs.length+'), tylko ukryte.':'Nie masz jeszcze żadnych zleceń.'}</small><div class=row><button class=p data-a=jall>Pokaż wszystkie</button></div></div>`;
- if(q)return`<h3>🔍 Znalezione we wszystkich zleceniach (${L.length})</h3><div class=row><button data-a=jall>Pokaż wszystkie</button></div>`+KOLEJ_GR.filter(k=>k!=='bt'&&G[k].length).map(k=>`<h4 style="color:var(--m);margin:12px 0 0">${nazwaGr(k)} (${G[k].length})</h4>${G[k].map(j=>kaf(j)).join('')}`).join('');
+ const byly=new Set(); // ta sama kolizja raz, także gdy zlecenia są w różnych grupach
+ if(q)return`<h3>🔍 Znalezione we wszystkich zleceniach (${L.length})</h3><div class=row><button data-a=jall>Pokaż wszystkie</button></div>`+KOLEJ_GR.filter(k=>k!=='bt'&&G[k].length).map(k=>`<h4 style="color:var(--m);margin:12px 0 0">${nazwaGr(k)} (${G[k].length})</h4>${kafle(G[k],false,null,byly)}`).join('');
  const k=ktoraGr(G),l=G[k],sh=k==='done'?l.slice(0,40):l,duzy=(a,t)=>`<button class="p duzy" data-a=${a}>${t}</button>`;
  return`<div class=grk>${KOLEJ_GR.map(x=>`<button data-a=grz data-i=${x} aria-pressed=${x===k} style="border-left-color:${kolSt(x)}"><span>${nazwaGr(x)}</span><b>${G[x].length}</b></button>`).join('')}</div>
 <h3>${nazwaGr(k)} (${l.length})</h3>${k==='done'?plikHtml():''}${l.length?`${k==='um'?duzy('tydz','🗓 Zaplanuj tydzień'):''}${k==='dp'?'<small>Zadzwoń do klienta, stuknij zlecenie i kliknij „Potwierdzone” albo „Nie pasuje”.</small>':''}${k==='appr'?'<small>Data już minęła. Stuknij i kliknij „Wykonane”, „Przesuń” albo „Wypadło”.</small>':''}
-${k==='fak'?fakturyHtml(l)+'<button class=duzy data-a=fvdruk data-i=zl>🖨 Drukuj zestawienie</button><h4 style="color:var(--m);margin:14px 0 0">Pojedyncze zlecenia</h4>':''}${k==='done'?`<button class=duzy style="background:var(--c);text-align:left" data-a=listaz aria-expanded=${LISTAZ}>${LISTAZ?'▾':'▸'} Lista zleceń (${l.length})</button>`:''}${k==='done'&&!LISTAZ?'':sh.map(j=>k==='bt'&&!TRYB?wierszBk(j):kaf(j)).join('')}`:`<small>${filtrOn()?'W tej grupie nic nie pasuje do filtra':'pusto'}</small>`}${sh.length<l.length&&LISTAZ?'<small>Pokazuję 40 najnowszych. Resztę znajdziesz wyszukiwarką.</small>':''}`;
+${k==='fak'?fakturyHtml(l)+'<button class=duzy data-a=fvdruk data-i=zl>🖨 Drukuj zestawienie</button><h4 style="color:var(--m);margin:14px 0 0">Pojedyncze zlecenia</h4>':''}${k==='done'?`<button class="duzy lz" data-a=listaz aria-expanded=${LISTAZ}>${LISTAZ?'▾':'▸'} Lista zleceń (${l.length})</button>`:''}${k==='done'&&!LISTAZ?'':k==='bt'&&!TRYB?sh.map(wierszBk).join(''):kafle(sh)}`:`<small>${filtrOn()?'W tej grupie nic nie pasuje do filtra':'pusto'}</small>`}${sh.length<l.length&&LISTAZ?'<small>Pokazuję 40 najnowszych. Resztę znajdziesz wyszukiwarką.</small>':''}`;
 }
 AKCJE.grz=async({i})=>{GRUPA=i;render()};
 AKCJE.listaz=async()=>{LISTAZ=!LISTAZ;render()};
@@ -203,7 +205,7 @@ function ramkaDp(wroc){
  const L=S.jobs.filter(doPotw).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''));
  if(!L.length||schowanaDp())return DPR.html='';
  const G=[[],[],[]];L.forEach(j=>{const n=zaIle(j.date);G[n<=1?0:n<=4?1:2].push(j)});
- return DPR.html=`<div class="card ram">${gora(`☎ Do potwierdzenia (${L.length})`,'dp',wroc)}${pigulki(GRUPY_DP,G,DPR.g,'dpg')}${(DPR.g>=0?G[DPR.g]:[]).map(j=>kaf(j)).join('')}${linijkaUm()}</div>`;
+ return DPR.html=`<div class="card ram">${gora(`☎ Do potwierdzenia (${L.length})`,'dp',wroc)}${pigulki(GRUPY_DP,G,DPR.g,'dpg')}${kafle(DPR.g>=0?G[DPR.g]:[])}${linijkaUm()}</div>`;
 }
 // Odświeża samą ramkę, bez ruszania reszty ekranu
 const pokazDp=()=>pokazRamki('home');
@@ -384,7 +386,7 @@ document.addEventListener('keydown',e=>{
 });
 const fakturyHtml=L=>grupyF(L).map(([k,l])=>{
  const otw=!!FVR.otw[k],[d]=k.split('|');
- return`<div style="background:#0b1220;border-radius:10px;padding:10px;margin-top:8px"><button data-a=fvg data-i="${esc(k)}" aria-expanded=${otw} style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;padding:4px 0;text-align:left;font-size:16px"><span>${otw?'▾':'▸'} <b>${esc(l[0].ord)}</b><br><small style="font-weight:400">${lab(d)} · zleceń: ${l.length}</small>${brakiF(l)?`<br><small style="color:#ff7b7b;font-weight:800">${brakiF(l)}</small>`:''}${powtNr(l)}</span><b style="color:var(--g);white-space:nowrap">${kwF(sumaF(l))}</b></button>
+ return`<div class=fgr><button class=fgt data-a=fvg data-i="${esc(k)}" aria-expanded=${otw}><span>${otw?'▾':'▸'} <b>${esc(l[0].ord)}</b><br><small style="font-weight:400">${lab(d)} · zleceń: ${l.length}</small>${brakiF(l)?`<br><small style="color:#ff7b7b;font-weight:800">${brakiF(l)}</small>`:''}${powtNr(l)}</span><b style="color:var(--g);white-space:nowrap">${kwF(sumaF(l))}</b></button>
 ${otw?l.map(j=>`<div style="border-top:1px solid #334155;padding:8px 0;overflow:hidden">${edRam(j)}${nrHtml(j)}<b>${j.what?esc(j.what):'<span style="color:#ff7b7b">brak opisu</span>'}</b>${uslHtml(j)}<div>${j.us?'':+j.price?'Wpisane w zleceniu: '+kwF(+j.price):'<b style="color:#ff7b7b">brak kwoty</b>'}</div>${+j.trav?'Dojazd: '+kwF(+j.trav)+'<br>':brakDoj(j)?'Dojazd: <b style="color:#ff7b7b">brak kwoty</b><br>':''}<small>${esc(j.city)}${j.addr?', '+esc(j.addr):''}</small></div>`).join('')+`<div style="border-top:1px solid #334155;padding:8px 0"><b>Razem: ${kwF(sumaF(l))}</b></div>`:''}
 <button data-a=fvok data-i="${esc(k)}" style="width:100%;margin-top:6px;background:var(--g);color:#04210f">✔ Faktura wystawiona</button></div>`}).join('');
 function ramkaFv(){
