@@ -440,7 +440,7 @@ const plikDane=()=>{
   if((j.us||[]).length)j.us.forEach(u=>w(nazU(u.k),u.n,u.c));else w('bez podziału',1,+j.price||0);
   if(+j.trav)w('DOJAZD',1,+j.trav);
  });
- return{v:1,test:TESTUJE?1:0,plan:S.plan.m,poz}};
+ return{v:1,test:TESTUJE?1:0,plan:S.plan.m,poz,...AutoLicz.kmDane(S),auto:S.auto||null}};
 const plikUmie=()=>LAPTOP&&'showDirectoryPicker'in window;
 const K_FOL='petla3-folder'; // sama nazwa folderu, do napisu na ekranie
 const PLB={ost:'',stan:'',kiedy:'',trwa:null,jeszcze:false,pytal:false,mowil:''}; // ost: co leży w pliku, stan: '' | ok | zgoda | haslo | folder | blad
