@@ -209,6 +209,7 @@ const INSTRUKCJA=[
 • <b>Ważne:</b> Potrzebny jest nowy skrypt Google. Sprawdzi to przycisk „Test” w „Połączenie z Google i szyfrowanie”.`],
 ['samoch',`🚗 Samochód: paliwo i dojazdy`,()=>`• <b>Po co:</b> Widzisz, ile kilometrów wyszło, ile teoretycznie spaliło auto, ile zapłacili za dojazd i ile zostało na plus. To tylko podgląd: zarobków, zleceń i faktur nie zmienia.<br>
 • <b>Gdzie:</b> Ustawienia, kafel „Samochód” na samym dole. Stuknij go, potem „Otwórz i ustaw”. Wpisz auto, spalanie na 100 km i paliwo.<br>
+• <b>Za godzinę jazdy:</b> „Na plus” podzielone przez czas samej jazdy, bez montażu i bez 10 min zapasu. Kwota netto.<br>
 • <b>Co liczyć:</b> „Wykonane”, „Zaplanowane” i „Do umówienia” mają osobne ON/OFF. Anulowane nie liczą się nigdy. „Do umówienia” nie mają jeszcze dnia, więc każde liczy się jako osobny wyjazd tam i z powrotem, gdy okres obejmuje dzisiaj.<br>
 • <b>Okres:</b> Ten miesiąc, poprzedni, ostatni rok albo własne daty. Kilometry są trzymane rok.<br>
 • <b>Kilometry</b> to cała trasa dnia razem z powrotem. Brakujące program sam po trochu dociąga z Google.<br>

@@ -12,6 +12,7 @@ function odcinkiDnia(s,lista){
  [...lista.map(j=>t.id[j.id]),t.powrot].forEach(x=>{if(p!==x.z)o.push([p,x.z]);o.push([x.z,x.do]);p=x.do});
  return o.filter(([a,b])=>a&&b&&a!==b);
 }
+const sumaMin=o=>Math.round(o.reduce((a,[x,y])=>a+(+minJ(x,y)||0),0));
 // Bez dokładnego przejazdu: kilometry między samymi miejscowościami, jeśli są. Dalej liczy się jako brakujący
 function sumaKm(o){
  let km=0,bez=0;o.forEach(([a,b])=>{if(maKm(a,b))km+=+pe(a,b).km;else{bez++;const x=miasto(a),y=miasto(b);if(x!==y&&maKm(x,y))km+=+pe(x,y).km}});
@@ -30,9 +31,9 @@ function policzKm(){
  [...new Set(S.jobs.filter(j=>j.date>=od&&(j.status==='Wykonane'||j.status==='Zaplanowane')).map(j=>j.date))].forEach(d=>{
   const l=kolejDnia(d),w=wykPoKolei(d);if(!l.length)return;
   wpis(d,skrotKm(l.map(j=>[...zlec(j),j.status])),d<dzis?'':skrotKm([startLoc(d),endLoc(d),l.map(j=>[mj(j),j.start||'']),blokiPoza(d).map(b=>[mjB(b),b.s,b.e])]),
-   ()=>{const[km,bw]=sumaKm(odcinkiDnia(d,w)),[c,bc]=sumaKm(odcinkiDnia(d,l));return{w:km,c,bw,bc}});
+   ()=>{const ow=odcinkiDnia(d,w),oc=odcinkiDnia(d,l),[km,bw]=sumaKm(ow),[c,bc]=sumaKm(oc);return{w:km,c,bw,bc,mw:sumaMin(ow),mc:sumaMin(oc)}});
  });
- S.jobs.filter(j=>j.status==='Do umówienia'&&j.city).forEach(j=>wpis('j:'+j.id,skrotKm([zlec(j),mj(j),dom(),baza()]),'',()=>{const[c,b]=sumaKm(odcinkiBez(j));return{c,b}}));
+ S.jobs.filter(j=>j.status==='Do umówienia'&&j.city).forEach(j=>wpis('j:'+j.id,skrotKm([zlec(j),mj(j),dom(),baza()]),'',()=>{const o=odcinkiBez(j),[c,b]=sumaKm(o);return{c,b,m:sumaMin(o)}}));
  if(!zm&&Object.keys(K).length===Object.keys(N).length)return false;
  S.kmd=N;return true;
 }
@@ -74,7 +75,7 @@ function wynikAutaHtml(r){
  const w=(n,v,d='')=>`<div class=au_w><span>${n}${d?`<small>${d}</small>`:''}</span><b>${v}</b></div>`;
  if(!r.gotowe)return w('Kilometry',zlote(r.km)+' km')+w('Zapłacili za dojazd',zlote(r.zap)+' zł')+`<p style="color:var(--y);font-weight:700;margin:10px 0 0">${S.auto&&+S.auto.sp>0?'Nie ma jeszcze średniej ceny paliwa. Wpisz swoją albo włącz internet.':'Wpisz spalanie, a policzę paliwo.'}</p>`;
  return w('Kilometry',zlote(r.km)+' km')+w('Paliwo',zlote(r.koszt)+' zł',`po odliczeniu połowy VAT, na stacji ${zlote(r.brutto)} zł`)+w('Zapłacili za dojazd',zlote(r.zap)+' zł','netto, kwoty wpisane w zleceniach')
-  +`<div class="au_w au_p" style="color:var(--${r.plus<0?'r':'g'})"><span>${r.plus<0?'Na minus':'Na plus'}</span><b>${zlote(Math.abs(r.plus))} zł</b></div>`;
+  +`<div class="au_w au_p" style="color:var(--${r.plus<0?'r':'g'})"><span>${r.plus<0?'Na minus':'Na plus'}</span><b>${zlote(Math.abs(r.plus))} zł</b></div>`+(r.min?w('Za godzinę jazdy',(r.godz<0?'−':'')+zlote(Math.abs(r.godz))+' zł','netto, jazda: '+fh(r.min/60)):'');
 }
 const bezKm=r=>r.bez?`<small style="display:block;color:var(--y);margin-top:8px">${czlP(r.bez,'przejazd','przejazdy','przejazdów')} bez dokładnych kilometrów. Program sam je po trochu dociąga z Google.</small>`:'';
 let AUTO_O=false; // kafel rozwinięty
