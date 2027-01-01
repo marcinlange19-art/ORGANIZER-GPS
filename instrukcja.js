@@ -3,9 +3,11 @@ const INSTRUKCJA=[
 ['start',`🏠 Start`,`przypomnienia, zarobki`,[
 ['przyp',`🔔 Przypomnienia`,()=>`• <b>Jedno naraz, od najważniejszego:</b> „Wystaw faktury”, „Do potwierdzenia”, „Brak telefonu do klienta”, „Do umówienia”. Guziki w środku mówią, co jest pilne, a co może poczekać.<br>
 • <b>Czerwona linijka na dole</b> pokazuje coś pilnego z innego przypomnienia. Stuknij ją, strzałka ← wraca.<br>
-• <b>Krzyżyk:</b> Wybierasz „Tylko to” albo „Wszystkie”, na 15 minut albo do ponownego otwarcia. Gdy programu nie zamkniesz, wrócą następnego dnia. Po schowaniu wszystkich zostaje mała linijka „pokaż”.<br>
+• <b>Zwijanie:</b> Stuknij tytuł albo krzyżyk. Za pierwszym razem wybierasz „Tylko to” albo „Wszystkie”, na 15 minut albo do ponownego otwarcia. Potem, aż do zamknięcia programu, zwija się od razu, bez pytania.<br>
+• <b>Mała linijka „pokaż”</b> zostaje po schowaniu wszystkich. Stuknij ją, żeby rozwinąć. Gdy programu nie zamkniesz, przypomnienia wrócą same następnego dnia.<br>
 • <b>Zlecenia zostają</b> na swoich miejscach. Program nie wysyła powiadomień na telefon, przypomina tylko po otwarciu.`],
 ['zar',`🎯 Zarobki: paski i kółka`,()=>`• <b>Trzy paski:</b> dzień, tydzień i miesiąc. Mocny odcień to zarobione, czyli zlecenia z „Wykonane”. Jaśniejszy odcień tego samego koloru to prognoza, czyli umówione. Szary to brakujące do planu.<br>
+• <b>Dziś i jutro</b> są pod spodem jako kafle. Stuknij górę kafla, a otworzy się cały dzień.<br>
 • <b>Kolor mówi, czy nadążasz.</b> Czerwony: mniej niż połowa. Żółty: od połowy. Zielony: plan zrobiony. Liczy się tylko zarobione, umówione koloru nie poprawia.<br>
 • <b>Pasek dnia</b> porównuje z planem na dzień. Rano jest czerwony, dopóki nie klikniesz pierwszych „Wykonane”.<br>
 • <b>Pasek tygodnia i miesiąca</b> porównuje z tym, ile powinno być do dziś według dni roboczych. Przykład: plan 18 000 zł, jest 8 stycznia 2027, więc powinno być około 3 800 zł. Zarobione 2 000 zł to mocny żółty, a umówione 7 000 zł to jaśniejszy żółty.`]]],

@@ -126,3 +126,8 @@ button.usw{display:flex;justify-content:space-between;align-items:center;gap:8px
 .uss{display:flex;justify-content:space-between;gap:8px;padding:3px 0;margin-top:3px;border-top:1px dashed #475569}
 .nrb{margin:0 0 4px;min-height:44px;padding:4px 12px;background:none;border:2px solid #ff7b7b;color:#ff7b7b;font-size:16px;font-weight:800}.nrp{display:flex;gap:8px;clear:both;margin:4px 0}.nrp input{flex:1;min-width:0;margin:0;font-size:20px;font-weight:700}.nrp button{margin:0;min-height:48px}
 #wydruk small{color:#000}
+/* Start: zarobki i dni jako kafle, ramka przypomnienia zwijana tytułem (v3.88) */
+.zar{padding:10px 12px}.zar .bil_l,.zar .bil_p,.zar .bil_k{margin:0 0 4px}.zar .kolo>div{background:var(--c)}.zar>small{margin:6px 0 0!important}
+.dzs{padding:10px 12px}.dzs .kaf{background:#0b1220}.dzs>.card{background:#0b1220}.dzs .dn_h{margin:0}.dzs_g{cursor:pointer;margin:-10px -12px;padding:10px 12px}.dzs_g,.zar{user-select:none;-webkit-user-select:none}.dzs_g small{line-height:1.5}
+.ram_g{display:flex;align-items:center}.ram_t{flex:1;min-width:0;background:none;color:inherit;text-align:left;font-size:16px;padding:8px 0;min-height:44px}
+.schow{background:var(--c);border-radius:14px;padding:12px;min-height:44px;margin:6px 0}

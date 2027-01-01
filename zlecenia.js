@@ -197,7 +197,7 @@ const kiedyDp=d=>{const n=zaIle(d);return n<0?'Termin minął':n===0?'DZIŚ':n==
 const DPR={g:-1,doKiedy:0,dzien:'',html:''};
 const schowanaDp=()=>!!POWOFF.dp||DPR.doKiedy>Date.now()||DPR.dzien===iso(new Date());
 const GRUPY_DP=[['dziś i jutro','#b91c1c','#fff','#ff7b7b'],['za 2–4 dni','#f59e0b','#1c1100','#f59e0b'],['za 5 dni i dalej','#ec4899','#1a0010','#f9a8d4']];
-const gora=(t,k,wroc)=>`${wroc?`<button data-a=rwr style="padding:8px 12px;font-size:14px">← ${wroc}</button>`:''}<div style="display:flex;justify-content:space-between;align-items:center"><b>${t}</b><button data-a=ramx data-i=${k} aria-label="Schowaj przypomnienie" class=krz>✕</button></div>`;
+const gora=(t,k,wroc)=>`${wroc?`<button data-a=rwr style="padding:8px 12px;font-size:14px">← ${wroc}</button>`:''}<div class=ram_g><button data-a=ramx data-i=${k} class=ram_t>${t}</button><button data-a=ramx data-i=${k} aria-label="Schowaj przypomnienie" class=krz>✕</button></div>`;
 const pigulki=(GR,G,g,a)=>`<div class=pig>${GR.map(([n,tlo],i)=>`<button data-a=${a} data-i="${i}" aria-pressed=${g===i&&!!G[i].length} style="border-color:${G[i].length?tlo:'#334155'}"><b>${G[i].length}</b> ${n}</button>`).join('')}</div>`;
 function ramkaDp(wroc){
  const L=S.jobs.filter(doPotw).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''));
@@ -211,17 +211,22 @@ const odswiezRamki=pokazDp;
 setInterval(odswiezRamki,20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')odswiezRamki()});
 AKCJE.dpg=async({i})=>{DPR.g=DPR.g===+i?-1:+i;pokazDp()};
-/* Krzyżyk w ramce: tylko ta albo wszystkie naraz, na 15 minut albo do ponownego otwarcia */
+/* Krzyżyk albo tytuł ramki: tylko ta albo wszystkie naraz, na 15 minut albo do ponownego otwarcia.
+   Pyta tylko za pierwszym razem. JAKSCH pamięta wybór do zamknięcia programu, r.zw: ta ramka była już chowana.
+   Następne stuknięcie chowa od razu tę ramkę i wszystkie, które były już chowane, więc po „pokaż” zwija się znowu do małej linijki */
+let JAKSCH='';
+const schowajRam=l=>{l.forEach(k=>{const r=RAMY()[k];r.zw=true;if(JAKSCH==='15')r.doKiedy=Date.now()+9e5;else r.dzien=iso(new Date())});SKOK='';pokazRamki('home',true)};
 const RAMY=()=>({fv:FVR,dp:DPR,bk:BKR,um:UMR}),KOL_RAM=['fv','dp','bk','um'];
 const ileRam={fv:()=>grupyF(listaFv()).length,dp:()=>S.jobs.filter(doPotw).length,bk:()=>S.jobs.filter(brakTel).length,um:()=>listaUm().length};
 const schowana=k=>{const r=RAMY()[k];return r.doKiedy>Date.now()||r.dzien===iso(new Date())};
 const widoczneRam=()=>KOL_RAM.filter(k=>!POWOFF[k]&&!schowana(k)&&ileRam[k]());
 AKCJE.ramx=async({i})=>{
- const w=widoczneRam(),n=w.length,para=k=>`<div class=siat><button data-r=${k} data-c=15 class=p>15 minut</button><button data-r=${k} data-c=otw class=p>Do ponownego otwarcia</button></div>`;
- const o=modal(`<h3>Schować przypomnienie?</h3><small>Zlecenia zostają na swoich miejscach w Zleceniach.</small>${n>1?'<h4 style="margin:14px 0 0">Tylko to</h4>':''}${para('to')}${n>1?`<h4 style="margin:16px 0 0">Wszystkie (${n})</h4>${para('wsz')}`:''}<div class=row style="margin-top:14px"><button id=x>Anuluj</button></div>`);
+ const w=widoczneRam();
+ if(JAKSCH)return schowajRam([...new Set([i,...w.filter(k=>RAMY()[k].zw)])]);
+ const n=w.length,para=k=>`<div class=siat><button data-r=${k} data-c=15 class=p>15 minut</button><button data-r=${k} data-c=otw class=p>Do ponownego otwarcia</button></div>`;
+ const o=modal(`<h3>Schować przypomnienie?</h3><small>Zlecenia zostają na swoich miejscach w Zleceniach. Do zamknięcia programu już o to nie zapyta.</small>${n>1?'<h4 style="margin:14px 0 0">Tylko to</h4>':''}${para('to')}${n>1?`<h4 style="margin:16px 0 0">Wszystkie (${n})</h4>${para('wsz')}`:''}<div class=row style="margin-top:14px"><button id=x>Anuluj</button></div>`);
  o.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
-  (b.dataset.r==='wsz'?w:[i]).forEach(k=>{const r=RAMY()[k];if(b.dataset.c==='15')r.doKiedy=Date.now()+9e5;else r.dzien=iso(new Date())});
-  SKOK='';o.close();pokazRamki('home',true)});
+  JAKSCH=b.dataset.c;o.close();schowajRam(b.dataset.r==='wsz'?w:[i])});
 };
 AKCJE.rampok=async()=>{KOL_RAM.forEach(k=>{const r=RAMY()[k];r.doKiedy=0;r.dzien=''});pokazRamki('home',true)};
 // Gdy wszystko jest schowane, zostaje mała szara linijka

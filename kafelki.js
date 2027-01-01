@@ -172,7 +172,7 @@ function bilans(t,jak=wyg('bil')){
  :`<div class=bil_l>${O.map(x=>`<div><small>${x.n}</small><br><b>${zlote(x.v)} zł</b>${pas(x)}<small>z ${zlote(x.plan)}</small></div>`).join('')}</div>`;
 }
 const legenda=t=>{const m=okresy(t)[2];const o=(c,n)=>`<span style="white-space:nowrap"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:5px"></i>${n}</span>`;return`<small style="display:flex;gap:16px;justify-content:center;margin:6px 0 10px">${o(m.kol,'mocny: zarobione')}${o(m.jas,'jaśniejszy: prognoza')}</small>`};
-const bubbles=t=>bilans(t)+legenda(t);
+const bubbles=t=>`<div class="card zar">${bilans(t)}${legenda(t)}</div>`;
 
 /* ===== PRZECIĄGANIE =====
    Uchwyt [data-u] w wierszu .prz, miejsca [data-dz]. Listy mogą być jedna w drugiej, liczą się tylko własne wiersze. po(id, dzien, przedKtorym) dostaje wynik. Przewija samo okno przy krawędzi. */
